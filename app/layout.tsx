@@ -32,8 +32,8 @@ export const metadata: Metadata = {
     title: "ELXIE",
   },
   icons: {
-    icon: "/icon-192.png",
-    apple: "/apple-icon.png",
+    icon: [{ url: "/favicon.ico", sizes: "16x16 32x32", type: "image/x-icon" }, { url: "/brand/elxie-favicon-32.png", sizes: "32x32", type: "image/png" }],
+    apple: "/brand/elxie-apple.png",
   },
 };
 

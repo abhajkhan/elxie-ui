@@ -19,7 +19,7 @@ function worker() {
   };
   runInNewContext(readFileSync("public/sw.js", "utf8"), {
     self: { location: { origin: "https://elxie.test" }, addEventListener: (type: string, fn: (event: WorkerEvent) => void) => handlers.set(type, fn) },
-    caches: { open: async () => cache, keys: async () => ["robo-controller-v1", "elxie-public-v1", "elxie-public-v2", "unrelated"], delete: async (name: string) => { deleted.push(name); } },
+    caches: { open: async () => cache, keys: async () => ["robo-controller-v1", "elxie-public-v1", "elxie-public-v2", "elxie-public-v3", "unrelated"], delete: async (name: string) => { deleted.push(name); } },
     URL, Response, fetch,
   });
   function lifecycle(type: string) {
@@ -36,14 +36,14 @@ function worker() {
 }
 test("precache excludes protected pages and activation removes only owned caches", async () => {
   const w = worker(); await w.lifecycle("install"); await w.lifecycle("activate");
-  assert.deepEqual(w.precache.sort(), ["/apple-icon.png", "/elxie-offline.html", "/icon-192.png", "/icon-512.png"].sort());
-  assert.deepEqual(w.deleted.sort(), ["elxie-public-v1", "robo-controller-v1"].sort());
+  assert.deepEqual(w.precache.sort(), ["/elxie-offline.html", "/brand/elxie-mascot.webp", "/brand/elxie-192.png", "/brand/elxie-512.png", "/brand/elxie-apple.png", "/brand/elxie-maskable-512.png", "/brand/elxie-favicon-32.png", "/favicon.ico"].sort());
+  assert.deepEqual(w.deleted.sort(), ["elxie-public-v1", "elxie-public-v2", "robo-controller-v1"].sort());
 });
 test("private and cross-origin requests bypass the cache", () => {
   const w = worker();
-  for (const path of ["/api/progress", "/__clerk/session", "/playground?_rsc=1", "/private.js", "https://other.test/icon-192.png"]) assert.equal(w.request(path), undefined);
+  for (const path of ["/api/progress", "/__clerk/session", "/playground?_rsc=1", "/private.js", "https://other.test/brand/elxie-192.png"]) assert.equal(w.request(path), undefined);
   assert.equal(w.request("/_next/static/chunk.js", "cors", new Headers({ RSC: "1" })), undefined);
-  assert.equal(w.request("/icon-192.png", "cors", new Headers({ Authorization: "Bearer example" })), undefined);
+  assert.equal(w.request("/brand/elxie-192.png", "cors", new Headers({ Authorization: "Bearer example" })), undefined);
   assert.equal(w.request("/api/progress", "cors", new Headers(), "POST"), undefined);
 });
 test("navigations never write to cache and offline uses generic fallback", async () => {

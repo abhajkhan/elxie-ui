@@ -3,8 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import {
-  Bot,
-  Compass,
+    Compass,
   Gauge,
   Palette,
   TriangleAlert,
@@ -43,6 +42,7 @@ import ColorWheelModal from "@/components/ColorWheelModal";
 
 import { useBleControls } from "@/context/BleContext";
 import { JoyStickDir } from "@/types/protocol";
+import { ElxieRobot } from "@/components/ui/ElxieRobot";
 import { Button, Card, StatusPill } from "@/components/ui/primitives";
 
 type ControlPanelMode = "free-ride" | "training" | "challenge";
@@ -327,7 +327,7 @@ export default function ControlPanel({
           <span className="elxie-caption">Front</span>
           <div className="elxie-sensor-grid">
             {sensors.slice(0, 2).map(([label, detected]) => <SensorStatus key={label} label={label} detected={isConnected ? detected : undefined} />)}
-            <div className="elxie-sensor-robot"><Bot size={38} aria-hidden="true" style={{ transform: `rotate(${isConnected ? heading ?? 0 : 0}deg)` }} /></div>
+            <div className="elxie-sensor-robot"><ElxieRobot size={38} style={{ transform: `rotate(${isConnected ? heading ?? 0 : 0}deg)` }} /></div>
             {sensors.slice(2).map(([label, detected]) => <SensorStatus key={label} label={label} detected={isConnected ? detected : undefined} />)}
           </div>
           <span className="elxie-caption">Rear</span>
@@ -443,7 +443,7 @@ export default function ControlPanel({
                   }}
                 >
                   <div className="absolute top-1.5 h-0 w-0 border-x-[6px] border-x-transparent border-b-[8px] border-b-accent" />
-                  <Bot size={compact ? 22 : 26} strokeWidth={1.65} className="text-primary" />
+                  <ElxieRobot size={compact ? 22 : 26} />
                 </div>
               </div>
 

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Bot } from "lucide-react";
+import { ElxieRobot } from "./ElxieRobot";
 
 export const authAppearance = {
   elements: {
@@ -20,7 +20,7 @@ export const authAppearance = {
 export function AuthScreen({ description, children }: { description: string; children: ReactNode }) {
   return <main className="elxie-theme elxie-screen elxie-auth">
     <div className="elxie-content elxie-stack">
-      <div className="elxie-auth-heading"><span className="elxie-auth-icon"><Bot size={30} aria-hidden="true" /></span><h1 className="elxie-title">ELXIE</h1><p className="elxie-caption">{description}</p></div>
+      <div className="elxie-auth-heading"><ElxieRobot size={112} floating /><h1 className="elxie-title">ELXIE</h1><p className="elxie-caption">{description}</p></div>
       <div className="elxie-auth-form">{children}</div>
     </div>
   </main>;

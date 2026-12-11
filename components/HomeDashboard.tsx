@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { ElxieRobot } from "@/components/ui/ElxieRobot";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { memo, useEffect, useState, useSyncExternalStore } from "react";
@@ -14,12 +14,12 @@ import { fetchAndSyncProgress, getServerTrustLevel, getTrustLevel, subscribeTrus
 import { calculateGameProgress } from "@/lib/colourQuest";
 
 function petExpression(connected: boolean, trust: number) {
-  if (!connected) return { image: "/sleep.png", label: "Resting", tip: "Connect your robot when you are ready to play." };
-  if (trust <= 20) return { image: "/sad.png", label: "Quiet", tip: "Try a gentle touch or explore a game together." };
-  if (trust <= 40) return { image: "/warning.png", label: "Curious", tip: "Try one of ELXIE’s games or take a free ride." };
-  if (trust <= 60) return { image: "/happy.png", label: "Happy", tip: "What would you like to explore next?" };
-  if (trust <= 80) return { image: "/star.png", label: "Excited", tip: "Try a new challenge whenever you like." };
-  return { image: "/heart.png", label: "Cheerful", tip: "Choose a game, build a program or take a break." };
+  if (!connected) return { label: "Resting", tip: "Connect your robot when you are ready to play." };
+  if (trust <= 20) return { label: "Quiet", tip: "Try a gentle touch or explore a game together." };
+  if (trust <= 40) return { label: "Curious", tip: "Try one of ELXIE’s games or take a free ride." };
+  if (trust <= 60) return { label: "Happy", tip: "What would you like to explore next?" };
+  if (trust <= 80) return { label: "Excited", tip: "Try a new challenge whenever you like." };
+  return { label: "Cheerful", tip: "Choose a game, build a program or take a break." };
 }
 
 const games = gameCatalog.filter(game => game.progressSupported);
@@ -95,7 +95,7 @@ export default function HomeDashboard() {
     <Card tone="teal" className="elxie-stack">
       <div className="elxie-modal-heading"><StatusPill tone={connected ? "success" : "neutral"} icon={<Bluetooth />}>{connected ? "Robot connected" : status === "connecting" ? "Connecting…" : "Robot offline"}</StatusPill><IconButton label="Fullscreen robot face" icon={<Maximize2 />} onClick={() => setDialog("pet")} /></div>
       <div className="elxie-pet-hero">
-        <div className="elxie-pet-face"><Image src={mood.image} alt={`ELXIE expression: ${mood.label}`} width={256} height={256} sizes="(max-width: 359px) 112px, 144px" className="elxie-pet-image" priority /></div>
+        <div className="elxie-pet-face"><ElxieRobot size={144} alt="ELXIE robot" className="elxie-pet-image" /></div>
         <div className="elxie-stack elxie-pet-copy"><h2 className="elxie-section-title">Meet ELXIE</h2><p>{mood.label}</p><p className="elxie-caption">{mood.tip}</p></div>
       </div>
       <div className="elxie-pet-actions">
@@ -116,6 +116,6 @@ export default function HomeDashboard() {
     <ChallengeProgress />
     {dialog === "lights" && <ColorWheelModal onClose={() => setDialog(null)} sendRgb={sendRgb} />}
     {dialog === "trust" && <Modal title="Robot trust" onClose={() => setDialog(null)}><ProgressBar label="Trust level" value={trust} /><p>This is ELXIE’s in-app play indicator. It is not a score of how good a friend you are.</p><p className="elxie-caption">You can interact using the touch sensor or explore challenges. Play at your own pace.</p></Modal>}
-    {dialog === "pet" && <Modal title="ELXIE" fullscreen onClose={() => setDialog(null)}><div className="elxie-pet-fullscreen"><div className="elxie-pet-face"><Image src={mood.image} alt={`ELXIE expression: ${mood.label}`} width={384} height={384} sizes="(max-width: 480px) 80vw, 384px" className="elxie-pet-image" /></div><h2 className="elxie-title">{mood.label}</h2><p>{mood.tip}</p></div></Modal>}
+    {dialog === "pet" && <Modal title="ELXIE" fullscreen onClose={() => setDialog(null)}><div className="elxie-pet-fullscreen"><div className="elxie-pet-face"><ElxieRobot size={192} alt="ELXIE robot" className="elxie-pet-image" /></div><h2 className="elxie-title">{mood.label}</h2><p>{mood.tip}</p></div></Modal>}
   </section>;
 }

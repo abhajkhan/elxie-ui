@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { UserButton } from "@clerk/nextjs";
-import { Bluetooth, Battery, Cpu } from "lucide-react";
+import { Bluetooth, Battery } from "lucide-react";
+import { ElxieRobot } from "@/components/ui/ElxieRobot";
 import { useBleConnection, useBleBattery } from "@/context/BleContext";
 
 function BatteryStatus({ label, pct }: { label: string; pct?: number | null }) {
@@ -17,7 +18,7 @@ export default function AppHeader() {
   return <header className="elxie-theme elxie-chrome elxie-topbar">
     <div className="elxie-topbar-inner">
       <div className="elxie-topbar-row">
-        <Link href="/settings" className="elxie-brand" aria-label="ELXIE settings"><Cpu size={22} aria-hidden="true" /><span>ELXIE</span></Link>
+        <Link href="/settings" className="elxie-brand" aria-label="ELXIE settings"><ElxieRobot size={30} /><span>ELXIE</span></Link>
         <button type="button" className="elxie-connect" data-connected={connected || undefined} onClick={openModal} disabled={connected} aria-label={connected ? "Robot connected" : "Connect ELXIE"}>
           <Bluetooth size={17} aria-hidden="true" /><span>{connected ? "Connected" : status === "connecting" ? "Connecting" : "Connect"}</span>
         </button>

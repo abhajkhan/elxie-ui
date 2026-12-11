@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Bluetooth, LoaderCircle, X } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
+import { ElxieRobot } from "@/components/ui/ElxieRobot";
 import { Button, IconButton } from "@/components/ui/primitives";
 const subscribe = () => () => {};
 const getSupport = () => window.isSecureContext && "bluetooth" in navigator;
@@ -19,7 +20,7 @@ function ConnectionDialog({ close, connect, connecting, lost }: { close: () => v
   return <dialog ref={ref} className="elxie-theme elxie-connection-dialog" aria-labelledby="elxie-connect-title" onCancel={event => { event.preventDefault(); close(); }}>
     <div className="elxie-stack">
       <div className="elxie-row" style={{ justifyContent: "space-between" }}>
-        <Bluetooth size={28} aria-hidden="true" /><IconButton label="Close connection dialog" icon={<X />} onClick={close} />
+        <ElxieRobot size={64} /><IconButton label="Close connection dialog" icon={<X />} onClick={close} />
       </div>
       <h2 id="elxie-connect-title" className="elxie-title">Connect ELXIE</h2>
       <p>{lost ? "Your robot disconnected. Reconnect before driving." : "Turn on your robot and keep it nearby."}</p>

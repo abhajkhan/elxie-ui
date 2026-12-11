@@ -41,3 +41,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+
+# Generated from public/brand/elxie-mascot.webp
+/public/brand/elxie-*.png
+/public/favicon.ico

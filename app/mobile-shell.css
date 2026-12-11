@@ -35,4 +35,4 @@
 .elxie-connection-dialog { position:fixed; inset:0; margin:auto; width:min(27rem,calc(100% - 2rem)); max-height:calc(100dvh - 2rem - var(--elxie-safe-top) - var(--elxie-safe-bottom)); padding:1.25rem; overflow-y:auto; border:1px solid var(--elxie-line); border-radius:1.5rem; box-shadow:0 12px 40px rgb(23 43 64 / .2); }
 .elxie-connection-dialog::backdrop { background:rgb(23 43 64 / .55); }
 .elxie-rc-content { height:max(36rem,calc(var(--elxie-content-height) - 1.5rem)); }
-@media(max-width:359px){ .elxie-brand{font-size:1.125rem} .elxie-brand svg{display:none} }
+@media(max-width:359px){ .elxie-brand{font-size:1.125rem} }

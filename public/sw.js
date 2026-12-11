@@ -1,8 +1,8 @@
 /* ELXIE PWA: cache public assets only; never cache authenticated HTML or RSC. */
 const PREFIX = "elxie-public-";
-const CACHE = PREFIX + "v2";
+const CACHE = PREFIX + "v3";
 const OFFLINE = "/elxie-offline.html";
-const PUBLIC = new Set([OFFLINE, "/icon-192.png", "/icon-512.png", "/apple-icon.png"]);
+const PUBLIC = new Set([OFFLINE, "/brand/elxie-mascot.webp", "/brand/elxie-192.png", "/brand/elxie-512.png", "/brand/elxie-apple.png", "/brand/elxie-maskable-512.png", "/brand/elxie-favicon-32.png", "/favicon.ico"]);
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll([...PUBLIC])));
