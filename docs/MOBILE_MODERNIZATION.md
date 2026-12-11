@@ -1,6 +1,6 @@
 # ELXIE mobile modernization — Phase 1 audit and handoff
 
-Status: Phases 1–4 audit, architecture, design system and shell/PWA foundation implemented; runtime verification pending. 
+Status: Phases 1–5 audit, architecture, design system, shell/PWA and core screen redesign implemented; runtime verification pending. 
 Baseline: main @ d862959a97d0f3f8288a3198a5f26e02e0c93fa2.
 Working branch: modernization/mobile-pwa. No changes to main.
 
@@ -52,8 +52,8 @@ B: React/Vite SPA with separate protected API (including Clerk verification, Mon
 2. Architecture decision and performance plan: done; runtime baseline pending.
 3. Design system and primitives: implemented; visual/build verification pending.
 4. Route-aware mobile shell and PWA foundation: implemented; verification pending.
-5. Dashboard, connectivity, robot controls and settings.
-6. Games, learning screens and Blockly.
+5. Dashboard, connectivity, robot controls and settings: implemented; device verification pending.
+6. Games, learning screens and Blockly: next.
 7. Performance and accessibility tuning.
 8. Device/firmware regression, production testing and deployment.
 
@@ -115,3 +115,12 @@ Next: migrate route-aware shell and safe-area layout, load fonts at the appropri
 - Implementation commits: 4bf20ce (PWA), 0eca6c3 (shell).
 - Copied committed service worker and test source into isolated local runtime and verified Git blob SHAs; Node 22 experimental type stripping ran all four mocked SW tests successfully. Verified shellRoutes.ts blob SHA and all 13 route classification assertions using Node. Full npm test suite, build, lint, typecheck and real browser/robot tests remain pending locally.
 - GitHub Vercel status for 0eca6c3 at time of audit: success; this is not evidence of physical BLE or PWA installability. Before updating an installed app, close all controlled windows/tabs so the waiting SW can activate and purge the known legacy cache.
+
+## Phase 5 — core screen redesign
+- f02dbdf: Home and Settings rebuilt using light semantic tokens and primitives. Existing face images/thresholds and trust state retained; neutral child-facing copy avoids emotional pressure. Native dialogs for trust and fullscreen pet view. Four activity entry points (free ride, challenges, programs, robot lights); direct Programs link follows current unlocked policy. No product photo or prototype asset published.
+- Home progress reads existing per-game local progress and calls fetchAndSyncProgress for all five supported games. Uses existing calculateGameProgress and stars; manual navigation replaces 4.5-second auto-rotation, avoids invented placeholder game results. Games played summary counts games with at least one completed (starred) level; cached/merged values are not proof of remote persistence.
+- Settings retains account/avatar, existing local cache cleanup at sign-out, connection/disconnect and firmware updater link. Connection uses the shared capability-aware dialog rather than directly bypassing it.
+- 60f1703: Free ride has a dedicated opt-in companion presentation with steering-first layout, explicit obstacle alerts, heading/distance and four sensor readings, lights, honk and performance toggle. Light joystick appearance uses the existing pointer handlers. Responsive portrait scroll and landscape grid; no fixed-height clipping container in the free ride page. Existing compact training/challenge presentation stays untouched. LED wheel uses a native dialog, responsive canvas, pointer capture, cancellation and labelled presets; live RGB send semantics preserved.
+- Source comparison verified byte-for-byte identical movement/action handlers, joystick pointer handlers, preset RGB values and legacy ControlPanel render markup. Protocol, firmware, scoring, and database code unchanged. Vercel reported successful preview deployments for both implementation commits (f02dbdf and 60f1703).
+- Build deployment success does not establish physical movement safety, actual joystick latency or layout quality. Full lint/test suite, visual checks on 320–480px phones and real robot testing still pending; release/cancel/visibility/failsafe and BLE queue issues deferred to dedicated performance/safety regression phase. No measured 60 FPS claim.
+- Next Phase 6: migrate Playground, mode/training/level cards, all five challenge UIs, shared results/overlays and Blockly theme. Maintain existing gameplay and protocol contracts; do not invent new missions.
