@@ -13,7 +13,7 @@ async function icon(size, ratio) {
 }
 async function main() {
   await mkdir(dir, { recursive: true });
-  for (const [name, size, ratio] of [['elxie-192.png',192,.84],['elxie-512.png',512,.84],['elxie-apple.png',180,.84],['elxie-maskable-512.png',512,.56],['elxie-favicon-32.png',32,.94]]) {
+  for (const [name, size, ratio] of [['elxie-192.png',192,.84],['elxie-512.png',512,.84],['elxie-apple.png',180,.84],['elxie-maskable-512.png',512,.92],['elxie-favicon-32.png',32,.94]]) {
     await writeFile(path.join(dir, name), await icon(size, ratio));
   }
   const images = await Promise.all([16,32].map(size => icon(size,.94)));
