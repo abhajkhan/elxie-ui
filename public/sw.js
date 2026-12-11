@@ -1,108 +1,49 @@
-const CACHE_NAME = "robo-controller-v1";
+/* ELXIE PWA: cache public assets only; never cache authenticated HTML or RSC. */
+const PREFIX = "elxie-public-";
+const CACHE = PREFIX + "v2";
+const OFFLINE = "/elxie-offline.html";
+const PUBLIC = new Set([OFFLINE, "/icon-192.png", "/icon-512.png", "/apple-icon.png"]);
 
-const PRECACHE_ASSETS = [
-  "/",
-  "/playground",
-  "/profile",
-  "/icon-192.png",
-  "/icon-512.png",
-  "/apple-icon.png",
-];
-
-// INSTALL EVENT: Precache application shell
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_ASSETS))
-      .then(() => self.skipWaiting())
-  );
+self.addEventListener("install", event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll([...PUBLIC])));
+  // Do not skipWaiting: updates must not replace an active robot session.
 });
-
-// ACTIVATE EVENT: Clean up stale caches and claim clients immediately
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((cacheNames) =>
-        Promise.all(
-          cacheNames
-            .filter((name) => name !== CACHE_NAME)
-            .map((name) => caches.delete(name))
-        )
-      )
-      .then(() => self.clients.claim())
-  );
+self.addEventListener("activate", event => {
+  event.waitUntil(caches.keys().then(names => Promise.all(names
+    .filter(name => name === "robo-controller-v1" || (name.startsWith(PREFIX) && name !== CACHE))
+    .map(name => caches.delete(name)))));
 });
-
-// FETCH EVENT: Serve cached assets offline while keeping BLE and API completely untouched
-self.addEventListener("fetch", (event) => {
-  const { request } = event;
-  const url = new URL(request.url);
-
-  // Only intercept GET requests
+function isPublicAsset(url, request) {
+  if (url.search || request.headers.has("RSC") || request.headers.has("Authorization")) return false;
+  return PUBLIC.has(url.pathname) ||
+    (url.pathname.startsWith("/_next/static/") && /\.(?:js|css|woff2?|ttf|png|jpe?g|webp|avif|svg|ico)$/.test(url.pathname));
+}
+async function navigate(request) {
+  try { return await fetch(request); }
+  catch {
+    const cache = await caches.open(CACHE).catch(() => null);
+    const fallback = await cache?.match(OFFLINE);
+    return fallback || new Response("ELXIE is offline. Reconnect and try again.", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  }
+}
+async function asset(request) {
+  const cache = await caches.open(CACHE).catch(() => null);
+  const hit = await cache?.match(request);
+  if (hit) return hit;
+  const response = await fetch(request);
+  const policy = response.headers.get("Cache-Control") || "";
+  const type = response.headers.get("Content-Type") || "";
+  if (cache && response.ok && response.type === "basic" && !response.redirected &&
+      !/\b(private|no-store)\b/i.test(policy) && !/text\/html|text\/x-component/i.test(type)) {
+    await cache.put(request, response.clone()).catch(() => {});
+  }
+  return response;
+}
+self.addEventListener("fetch", event => {
+  const request = event.request;
   if (request.method !== "GET") return;
-
-  // Exclude non-http/https (e.g. chrome-extension, data URIs)
-  if (!url.protocol.startsWith("http")) return;
-
-  // Exclude API calls, Clerk auth endpoints, and external Clerk scripts
-  if (
-    url.pathname.startsWith("/api/") ||
-    url.pathname.startsWith("/sign-in") ||
-    url.pathname.startsWith("/sign-up") ||
-    url.hostname.includes("clerk")
-  ) {
-    return;
-  }
-
-  // Strategy for Next.js static assets (JS, CSS, images, fonts): Stale-While-Revalidate
-  if (
-    url.pathname.startsWith("/_next/static/") ||
-    url.pathname.match(/\.(png|jpg|jpeg|svg|ico|css|js|woff2)$/i)
-  ) {
-    event.respondWith(
-      caches.match(request).then((cachedResponse) => {
-        const fetchPromise = fetch(request)
-          .then((networkResponse) => {
-            if (networkResponse && networkResponse.status === 200) {
-              const responseToCache = networkResponse.clone();
-              caches.open(CACHE_NAME).then((cache) => {
-                cache.put(request, responseToCache);
-              });
-            }
-            return networkResponse;
-          })
-          .catch(() => cachedResponse);
-
-        return cachedResponse || fetchPromise;
-      })
-    );
-    return;
-  }
-
-  // Strategy for Navigation/Page Requests: Network-First falling back to Cache
-  if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const responseToCache = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(request, responseToCache);
-            });
-          }
-          return networkResponse;
-        })
-        .catch(() => {
-          return caches.match(request).then((cachedResponse) => {
-            if (cachedResponse) {
-              return cachedResponse;
-            }
-            // Fallback to home app shell if page match is not found
-            return caches.match("/");
-          });
-        })
-    );
-  }
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/") || url.pathname.startsWith("/__clerk/")) return;
+  if (request.mode === "navigate") { event.respondWith(navigate(request)); return; }
+  if (isPublicAsset(url, request)) event.respondWith(asset(request));
 });

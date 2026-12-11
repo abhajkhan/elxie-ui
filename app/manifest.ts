@@ -5,11 +5,13 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "ELXIE",
     short_name: "ELXIE",
     description: "ELXIE Robot Controller",
+    id: "/",
     start_url: "/",
+    scope: "/",
     display: "standalone",
-    background_color: "#080b14",
-    theme_color: "#080b14",
-    orientation: "portrait",
+    background_color: "#F7F3EA",
+    theme_color: "#F7F3EA",
+    orientation: "any",
     icons: [
       {
         src: "/icon-192.png",
@@ -20,12 +22,6 @@ export default function manifest(): MetadataRoute.Manifest {
         src: "/icon-512.png",
         sizes: "512x512",
         type: "image/png",
-      },
-      {
-        src: "/icon-512.png",
-        sizes: "512x512",
-        type: "image/png",
-        purpose: "maskable",
       },
     ],
   };
