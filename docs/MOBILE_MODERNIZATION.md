@@ -1,6 +1,6 @@
 # ELXIE mobile modernization — Phase 1 audit and handoff
 
-Status: Phases 1–5 audit, architecture, design system, shell/PWA and core screen redesign implemented; runtime verification pending. 
+Status: Phases 1–6 audit, architecture, design system, shell/PWA, core screens and game UI modernization implemented (Blockly integration explicitly deferred); runtime verification pending. 
 Baseline: main @ d862959a97d0f3f8288a3198a5f26e02e0c93fa2.
 Working branch: modernization/mobile-pwa. No changes to main.
 
@@ -53,8 +53,8 @@ B: React/Vite SPA with separate protected API (including Clerk verification, Mon
 3. Design system and primitives: implemented; visual/build verification pending.
 4. Route-aware mobile shell and PWA foundation: implemented; verification pending.
 5. Dashboard, connectivity, robot controls and settings: implemented; device verification pending.
-6. Games, learning screens and Blockly: next.
-7. Performance and accessibility tuning.
+6. Games and learning screens: implemented; Blockly standalone integration deferred by user.
+7. Performance and accessibility tuning: next.
 8. Device/firmware regression, production testing and deployment.
 
 ## Handoff
@@ -124,3 +124,10 @@ Next: migrate route-aware shell and safe-area layout, load fonts at the appropri
 - Source comparison verified byte-for-byte identical movement/action handlers, joystick pointer handlers, preset RGB values and legacy ControlPanel render markup. Protocol, firmware, scoring, and database code unchanged. Vercel reported successful preview deployments for both implementation commits (f02dbdf and 60f1703).
 - Build deployment success does not establish physical movement safety, actual joystick latency or layout quality. Full lint/test suite, visual checks on 320–480px phones and real robot testing still pending; release/cancel/visibility/failsafe and BLE queue issues deferred to dedicated performance/safety regression phase. No measured 60 FPS claim.
 - Next Phase 6: migrate Playground, mode/training/level cards, all five challenge UIs, shared results/overlays and Blockly theme. Maintain existing gameplay and protocol contracts; do not invent new missions.
+
+## Phase 6 — game UI modernization (Blockly excluded)
+- User explicitly requested leaving standalone Blockly app unchanged; integrating it into React requires separate careful planning. Do not migrate, rewrite, restyle or change its VM bridge, assets, iframe route or unlock policy in the current modernization. Only the existing entry card is presented alongside the new Playground cards.
+- 5cca4c2: redesigned Playground catalog, game hub, training instructions, level selection, unavailable screens and shared results. New GamePage, GameUnavailable and GameStars primitives; use existing catalog, progress, unlock and runtime routing. Removed card animation timers and hidden-on-mount styling. Result modal no longer labels every game Colour Quest; score, stars, replay/next/back callbacks and unlock conditions retained. New native dialog close action invokes existing back-to-levels callback. 320px single-column level fallback, readable labels, shared touch targets.
+- ee022e9: scoped navy live-game arena on all five challenge pages and both driving overlays (intentional contrast with ivory browsing screens). Shared typography, borders, spacing, focus, selected legacy palette tokens and readable secondary text; larger overlay close targets, reduced motion, and safe-area-aware scroll offsets. Actual signal colors/mapping data and timers are retained; no gameplay behavior intentionally changed. Short-height driving overlay permits scrolling rather than forcing clipping; real-device control reachability/safety remains a required test.
+- Compared recursive trees before/after: no changes to public/elxie-blocks, ElxieBlocksFrame, Blockly route, blocksUnlock, BLE, game registry/session, protocol types, catalog or APIs. Compared all seven live game/overlay source files against expected presentation-only string transformations; all seven matched. Vercel catalog commit success; live game commit status at check: success. Full test runner/lint, browser screenshots, device/game timing and physical robot verification remain pending; no frame-rate claim. Auth screens and firmware updater still need a separate appearance review; firmware integration unchanged.
+- Next Phase 7: isolate BLE subscriptions and rendering; audit movement stop lifecycle and write queue, account isolation, performance and accessibility. Keep Blockly bridge unchanged; if needed plan Blockly integration as separate future work, not automatic migration.
