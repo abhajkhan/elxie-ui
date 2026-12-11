@@ -11,12 +11,12 @@ export default function ModeHubPage() {
   const params = useParams<{ mode: string }>();
   const game = getGameDefinition(params.mode);
 
-  if (!game) return <main className="min-h-screen"><SubPageHeader title="Unknown mode" backHref="/" /><div className="mx-auto max-w-md px-4 pb-10 pt-24"><p className="text-sm text-white/50">We couldn&apos;t find that mode. Head back home and pick one from the list.</p><Link href="/" className="mt-4 inline-block text-sm font-semibold text-primary">Back to home</Link></div></main>;
+  if (!game) return <main className="min-h-0"><SubPageHeader title="Unknown mode" backHref="/" /><div className="mx-auto max-w-md px-4 pb-10 pt-0"><p className="text-sm text-white/50">We couldn&apos;t find that mode. Head back home and pick one from the list.</p><Link href="/" className="mt-4 inline-block text-sm font-semibold text-primary">Back to home</Link></div></main>;
 
   return (
-    <main className="min-h-screen">
+    <main className="min-h-0">
       <SubPageHeader title={game.title} subtitle={game.comingSoon ? "Coming Soon" : game.description} backHref="/playground" />
-      <div className="mx-auto min-h-screen max-w-md px-4 pb-10 pt-24">
+      <div className="mx-auto min-h-0 max-w-md px-4 pb-10 pt-0">
         <section>
           <p className="text-sm font-medium text-accent">{game.title}</p>
           <h2 className="mt-2 text-3xl font-black tracking-tight">{game.comingSoon ? "Coming Soon" : "Choose what you want to do"}</h2>

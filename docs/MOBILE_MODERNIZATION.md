@@ -1,6 +1,6 @@
 # ELXIE mobile modernization — Phase 1 audit and handoff
 
-Status: Phases 1–3 source audit, architecture decision and design-system foundation implemented; runtime verification pending. 
+Status: Phases 1–4 audit, architecture, design system and shell/PWA foundation implemented; runtime verification pending. 
 Baseline: main @ d862959a97d0f3f8288a3198a5f26e02e0c93fa2.
 Working branch: modernization/mobile-pwa. No changes to main.
 
@@ -51,7 +51,7 @@ B: React/Vite SPA with separate protected API (including Clerk verification, Mon
 1. Static audit: done (this document); runtime baseline pending.
 2. Architecture decision and performance plan: done; runtime baseline pending.
 3. Design system and primitives: implemented; visual/build verification pending.
-4. Route-aware mobile shell and PWA foundation: next.
+4. Route-aware mobile shell and PWA foundation: implemented; verification pending.
 5. Dashboard, connectivity, robot controls and settings.
 6. Games, learning screens and Blockly.
 7. Performance and accessibility tuning.
@@ -103,3 +103,10 @@ Visual decisions: reference ivory #F7F3EA, navy #172B40, teal #4D9C91, coral #E8
 Added lib/ui/designTokens.test.ts and included it in npm test to check semantic contrast, target size declaration and reduced motion. Independently evaluated all 21 declared normal-text color pairs and 4 outline pairs against the committed CSS; all meet the declared thresholds. Target-size and reduced-motion declarations are present. Full test runner remains unexecuted. Static checks are not a substitute for accessibility/viewport testing. Network access to clone/install is unavailable in this environment; Next bundled agent docs are unavailable. Used established repo imports/conventions; build, lint, typecheck, full npm test and visual verification remain pending. Existing app viewport zoom setting and PWA issues are Phase 4 tasks.
 
 Next: migrate route-aware shell and safe-area layout, load fonts at the appropriate shared boundary, implement PWA safe caching/update lifecycle and migrate only verified routes to light theme. Retain old screens' contrast during incremental conversion.
+
+## Phase 4 — mobile shell and PWA foundation
+- Route classification prevents duplicate top headers: root tabs get AppHeader, nested game/RC pages use SubPageHeader, auth/firmware/Blockly/design preview own layout. Shared safe-area offsets replace old route padding. Old fixed Bluetooth banner no longer mounted; headers provide connection entry. Navigation retains Home/Playground/Settings. Light chrome and dark legacy content are intentional during migration. RC page reserves scrollable space for short screens; physical reachability remains unverified.
+- Shared Fredoka/Nunito, zoom restored, battery/account UI preserved, clear connection state and 48px primary targets. Native dialog checks secure context and Web Bluetooth support; shows connection errors. No protocol/input semantics changed.
+- PWA manifest stable ID/scope, standalone, orientation any, ivory theme; removed unverified maskable declaration. Existing icons retained. Service worker production registration immediately on mount, caches only allowlisted public assets and Next static chunks; navigations network-first with generic offline fallback, no authenticated HTML/RSC/API cache. Only owned caches and known legacy cache are removed on activation. No forced skipWaiting, claim or reload; waiting updates activate once controlled app tabs/windows close. Legacy cache exists until new worker activates. Native browser install menu; custom install/update UX and signed-in offline play not implemented.
+- Added shell route tests and mocked service worker tests to npm test. Full build/lint/typecheck/test cannot run locally: git ls-remote DNS failure confirmed. Browser, auth hydration, native dialog, small-height RC and hardware verification pending. No user data added.
+- Next Phase 5: migrate dashboard, free ride/ControlPanel and settings to light components, improve control reachability and retain hardware behavior.

@@ -1,0 +1,38 @@
+:root {
+  --elxie-header-height: 5rem;
+  --elxie-nav-height: 4rem;
+  --elxie-safe-top: env(safe-area-inset-top, 0px);
+  --elxie-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --elxie-content-height: calc(100vh - var(--elxie-header-height) - var(--elxie-nav-height) - var(--elxie-safe-top) - var(--elxie-safe-bottom));
+}
+@supports (height: 100dvh) {
+  :root { --elxie-content-height: calc(100dvh - var(--elxie-header-height) - var(--elxie-nav-height) - var(--elxie-safe-top) - var(--elxie-safe-bottom)); }
+}
+.elxie-app-shell { min-height:100vh; min-height:100dvh; padding-block-start:calc(var(--elxie-header-height) + var(--elxie-safe-top)); padding-block-end:calc(var(--elxie-nav-height) + var(--elxie-safe-bottom)); padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px); }
+.elxie-app-content { min-width:0; min-height:max(0px,var(--elxie-content-height)); padding-block-start:.75rem; }
+.elxie-chrome { position:fixed; inset-inline:0; z-index:30; background:var(--elxie-surface); }
+.elxie-topbar { top:0; padding-top:var(--elxie-safe-top); border-bottom:1px solid var(--elxie-line); }
+.elxie-topbar-inner { height:var(--elxie-header-height); max-width:30rem; margin-inline:auto; padding:.25rem max(.75rem,env(safe-area-inset-right,0px)) .25rem max(.75rem,env(safe-area-inset-left,0px)); display:flex; flex-direction:column; justify-content:center; gap:.125rem; }
+.elxie-topbar-row { display:flex; align-items:center; gap:.375rem; min-width:0; }
+.elxie-brand { flex:1 1 auto; display:flex; align-items:center; gap:.375rem; min-width:0; min-height:3rem; color:var(--elxie-ink); text-decoration:none; font-family:var(--elxie-font-display); font-size:1.25rem; font-weight:600; }
+.elxie-brand svg { flex:none; color:var(--elxie-action); }
+.elxie-connect,.elxie-back { display:inline-flex; align-items:center; justify-content:center; gap:.25rem; min-width:3rem; min-height:3rem; padding:.375rem .5rem; flex:none; border:1px solid var(--elxie-outline); border-radius:.875rem; color:var(--elxie-ink); background:var(--elxie-surface); font-size:.8125rem; font-weight:800; text-decoration:none; }
+.elxie-connect[data-connected] { background:var(--elxie-success-soft); color:var(--elxie-success); border-color:transparent; }
+.elxie-connect-icon,.elxie-back { width:3rem; padding:0; }
+.elxie-account { display:grid; place-items:center; min-width:3rem; min-height:3rem; flex:none; }
+.elxie-topbar-detail { display:flex; gap:.5rem; align-items:center; justify-content:space-between; min-width:0; font-size:.75rem; color:var(--elxie-muted); }
+.elxie-device-name { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; flex:1; }
+.elxie-battery { display:flex; gap:.125rem; align-items:center; flex:none; font-weight:700; }
+.elxie-battery[data-low] { color:var(--elxie-danger); }
+.elxie-subtitle-group { flex:1; min-width:0; }
+.elxie-subtitle { font-weight:800; font-size:.9375rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.elxie-subdescription,.elxie-substatus { font-size:.75rem; color:var(--elxie-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.elxie-substatus { text-align:center; }
+.elxie-bottomnav { bottom:0; padding-bottom:var(--elxie-safe-bottom); border-top:1px solid var(--elxie-line); }
+.elxie-nav-inner { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); max-width:30rem; height:var(--elxie-nav-height); margin-inline:auto; padding:.25rem max(.5rem,env(safe-area-inset-right,0px)) .25rem max(.5rem,env(safe-area-inset-left,0px)); gap:.25rem; }
+.elxie-nav-link { display:flex; flex-direction:column; justify-content:center; align-items:center; gap:.125rem; min-width:0; min-height:3rem; border-radius:.875rem; font-size:.75rem; font-weight:800; text-decoration:none; color:var(--elxie-muted); }
+.elxie-nav-link[data-active] { background:var(--elxie-teal-soft); color:var(--elxie-action); }
+.elxie-connection-dialog { position:fixed; inset:0; margin:auto; width:min(27rem,calc(100% - 2rem)); max-height:calc(100dvh - 2rem - var(--elxie-safe-top) - var(--elxie-safe-bottom)); padding:1.25rem; overflow-y:auto; border:1px solid var(--elxie-line); border-radius:1.5rem; box-shadow:0 12px 40px rgb(23 43 64 / .2); }
+.elxie-connection-dialog::backdrop { background:rgb(23 43 64 / .55); }
+.elxie-rc-content { height:max(36rem,calc(var(--elxie-content-height) - 1.5rem)); }
+@media(max-width:359px){ .elxie-brand{font-size:1.125rem} .elxie-brand svg{display:none} }

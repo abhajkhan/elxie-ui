@@ -426,7 +426,7 @@ function sanitizeProgress(
 
   if (!isUnlocked) {
     return (
-      <main className="min-h-screen bg-background pb-12 pt-20">
+      <main className="min-h-0 bg-background pb-12 pt-0">
         <SubPageHeader
           title={`Direction Invert · Level ${currentLevelId}`}
           subtitle="Level Locked"
@@ -524,7 +524,7 @@ function sanitizeProgress(
   const bestStars = levelProgressMap[currentLevelId]?.stars ?? 0;
 
   return (
-    <main className="min-h-screen bg-background pt-20">
+    <main className="min-h-0 bg-background pt-0">
       <SubPageHeader
         title={`Direction Invert · Level ${currentLevelId}`}
         subtitle={levelConfig.title}

@@ -10,7 +10,7 @@ export default function Playground() {
   const blocks = getBlocksUnlockStatus(progress);
 
   return (
-    <div className="mx-auto min-h-screen max-w-md px-4 pb-10 pt-24">
+    <div className="mx-auto min-h-0 max-w-md px-4 pb-10 pt-0">
       <section className="animate-fade-in">
         <p className="text-sm font-medium text-accent">Welcome back, Player</p>
         <h2 className="mt-2 text-3xl font-black text-white">Ready to play?</h2>

@@ -16,9 +16,9 @@ export default function ChallengeLevelRoute() {
     return <Challenge />;
   }
   const title = game?.title ?? "Unknown game";
-  return <main className="min-h-screen">
+  return <main className="min-h-0">
     <SubPageHeader title={game ? `${title} · Challenge` : title} subtitle="Coming Soon" backHref={game ? `/playground/${game.slug}/challenges` : "/playground"} />
-    <div className="mx-auto min-h-screen max-w-md px-4 pb-10 pt-24">
+    <div className="mx-auto min-h-0 max-w-md px-4 pb-10 pt-0">
       <div className="flex flex-col items-center rounded-3xl border border-border bg-surface p-6 text-center shadow-xl">
         <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-accent/30 bg-accent/15 text-accent"><Sparkles size={32} /></div>
         <span className="mt-4 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-bold uppercase tracking-widest text-accent">Under Development</span>

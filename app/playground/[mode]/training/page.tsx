@@ -11,13 +11,13 @@ const trainingIcons = { palette: Palette, eye: Eye, sparkles: Sparkles, help: He
 export default function TrainingPage() {
   const params = useParams<{ mode: string }>();
   const game = getGameDefinition(params.mode);
-  if (!game) return <main className="min-h-screen"><SubPageHeader title="Unknown game" backHref="/playground" /></main>;
+  if (!game) return <main className="min-h-0"><SubPageHeader title="Unknown game" backHref="/playground" /></main>;
   const hasTraining = game.trainingSteps.length > 0;
 
   return (
-    <main className="min-h-screen">
+    <main className="min-h-0">
       <SubPageHeader title={`${game.title} · Training`} subtitle={hasTraining ? "Game Rules & Guide" : "Coming Soon"} backHref={`/playground/${game.slug}`} />
-      <div className="mx-auto min-h-screen max-w-md px-4 pb-10 pt-24">
+      <div className="mx-auto min-h-0 max-w-md px-4 pb-10 pt-0">
         {!hasTraining ? (
           <div className="flex flex-col items-center rounded-3xl border border-border bg-surface p-6 text-center shadow-xl">
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-accent/30 bg-accent/15 text-accent"><Sparkles size={32} /></div>

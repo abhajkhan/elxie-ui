@@ -398,14 +398,14 @@ export default function DrivingProChallengePage() {
   );
 
   return (
-    <main className="min-h-screen pb-16 select-none">
+    <main className="min-h-0 pb-16 select-none">
       <SubPageHeader
         title={`${game?.title ?? "Driving Pro"} \u00b7 Level ${levelId}`}
         subtitle="Continuous Drive · Collision Avoidance & Precision Steering"
         backHref={`/playground/${params.mode}/challenges`}
       />
 
-      <div className="mx-auto min-h-screen max-w-md px-4 pb-10 pt-24 space-y-5">
+      <div className="mx-auto min-h-0 max-w-md px-4 pb-10 pt-0 space-y-5">
         {/* Header Overview Card */}
         <section className="rounded-3xl border border-white/10 bg-surface p-5 shadow-xl flex flex-col items-center text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-primary/20 text-primary mb-3 shadow-inner shadow-primary/20">

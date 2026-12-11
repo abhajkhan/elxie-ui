@@ -39,7 +39,7 @@ export default function ChallengesPage() {
 
   if (!game) {
     return (
-      <main className="min-h-screen">
+      <main className="min-h-0">
         <SubPageHeader title="Unknown game" backHref="/playground" />
       </main>
     );
@@ -48,13 +48,13 @@ export default function ChallengesPage() {
   const hasLevels = game.levels.length > 0;
 
   return (
-    <main className="min-h-screen">
+    <main className="min-h-0">
       <SubPageHeader
         title={`${game.title} \u00b7 Challenge`}
         subtitle={hasLevels ? "Pick a level" : "Coming Soon"}
         backHref={`/playground/${game.slug}`}
       />
-      <div className="mx-auto min-h-screen max-w-md px-4 pb-10 pt-24">
+      <div className="mx-auto min-h-0 max-w-md px-4 pb-10 pt-0">
         {!hasLevels ? (
           <div className="flex flex-col items-center rounded-3xl border border-border bg-surface p-6 text-center shadow-xl">
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-accent/30 bg-accent/15 text-accent">

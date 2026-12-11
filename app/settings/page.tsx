@@ -30,7 +30,7 @@ export default function SettingsPage() {
     "No email address";
 
   return (
-    <main className="mx-auto min-h-screen max-w-md px-4 pb-24 pt-24">
+    <main className="mx-auto min-h-0 max-w-md px-4 pb-24 pt-0">
       <header className="mb-5">
         <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-accent">
           Preferences

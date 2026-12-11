@@ -195,13 +195,13 @@ export default function ColorQuestChallengePage() {
 
   if (!levelMeta) {
     return (
-      <main className="min-h-screen">
+      <main className="min-h-0">
         <SubPageHeader
           title="Unknown level"
           backHref={`/playground/${params.mode}/challenges`}
         />
 
-        <div className="mx-auto min-h-screen max-w-md px-4 pb-10 pt-24">
+        <div className="mx-auto min-h-0 max-w-md px-4 pb-10 pt-0">
           <p className="text-sm text-white/50">
             That level doesn&apos;t exist. Head back and pick another one.
           </p>
@@ -211,14 +211,14 @@ export default function ColorQuestChallengePage() {
   }
 
   return (
-    <main className="min-h-screen pb-16">
+    <main className="min-h-0 pb-16">
       <SubPageHeader
         title={`${game?.title ?? "Colour Quest"} \u00b7 Level ${levelMeta.id}`}
         subtitle={`${levelMeta.difficulty} difficulty \u00b7 ${levelMeta.timing} speed`}
         backHref={`/playground/${params.mode}/challenges`}
       />
 
-      <div className="mx-auto min-h-screen max-w-md px-4 pb-10 pt-24">
+      <div className="mx-auto min-h-0 max-w-md px-4 pb-10 pt-0">
         {/* Header Section */}
         <section className="rounded-2xl border border-white/10 bg-surface p-5 shadow-lg flex flex-col items-center text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-primary/20 text-primary mb-4 shadow-inner shadow-primary/20">

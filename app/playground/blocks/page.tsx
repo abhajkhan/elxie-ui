@@ -27,7 +27,7 @@ export default function ElxieBlocksPage() {
   return (
     <main className="min-h-screen">
       <SubPageHeader title="Elxie Blocks" subtitle="Locked" backHref="/playground" />
-      <div className="mx-auto min-h-screen max-w-md px-4 pb-10 pt-24">
+      <div className="mx-auto min-h-screen max-w-md px-4 pb-10 pt-[calc(var(--elxie-header-height)+var(--elxie-safe-top)+1rem)]">
         <div className="flex flex-col items-center rounded-3xl border border-border bg-surface p-6 text-center shadow-xl">
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-accent/30 bg-accent/15 text-accent"><Lock size={30} /></div>
           <h3 className="mt-4 text-xl font-extrabold text-white">Elxie Blocks is locked</h3>
