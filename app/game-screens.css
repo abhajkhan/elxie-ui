@@ -1,0 +1,20 @@
+.elxie-mode-card,.elxie-level-card { display:flex; gap:.75rem; align-items:center; min-width:0; min-height:3rem; padding:1rem; border:1px solid var(--elxie-line); border-radius:1.25rem; background:var(--elxie-surface); text-decoration:none; color:var(--elxie-ink); overflow-wrap:anywhere; }
+.elxie-mode-card>svg { flex:none; color:var(--elxie-muted); }
+.elxie-mode-body { display:grid; gap:.375rem; flex:1; min-width:0; }
+.elxie-mode-body h3,.elxie-level-card h3,.elxie-training-step h3 { font-size:1.125rem; }
+.elxie-game-icon { display:grid; place-items:center; width:3rem; height:3rem; flex:none; border-radius:1rem; color:var(--elxie-action); background:var(--elxie-teal-soft); }
+.elxie-game-icon[data-accent="accent"] { color:var(--elxie-blue-ink); background:var(--elxie-blue-soft); }
+.elxie-game-icon[data-accent="warning"] { color:var(--elxie-warning); background:var(--elxie-amber-soft); }
+.elxie-level-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; }
+.elxie-level-card { flex-direction:column; align-items:stretch; gap:.5rem; }
+.elxie-level-card[data-locked] { background:var(--elxie-soft); }
+.elxie-level-card .elxie-status { align-self:flex-start; }
+.elxie-level-number { display:grid; place-items:center; min-width:2.5rem; min-height:2.5rem; border-radius:.75rem; background:var(--elxie-teal-soft); color:var(--elxie-action); font-size:1.125rem; font-weight:800; }
+.elxie-game-stars { display:inline-flex; gap:.25rem; color:var(--elxie-outline); flex-wrap:wrap; }
+.elxie-game-stars svg[data-earned] { color:var(--elxie-warning); fill:var(--elxie-amber); }
+.elxie-game-stars[data-large] { gap:.75rem; }
+.elxie-training-step { display:flex; align-items:flex-start; gap:.75rem; }
+.elxie-training-step>div { min-width:0; display:grid; gap:.375rem; }
+.elxie-result-summary { display:grid; gap:.5rem; text-align:center; justify-items:center; }
+.elxie-result-summary>svg { color:var(--elxie-warning); }
+@media(max-width:359px) { .elxie-level-grid { grid-template-columns:minmax(0,1fr); } .elxie-mode-card { padding:.75rem; gap:.5rem; } }
