@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { memo, useEffect, useState, useSyncExternalStore } from "react";
 import { Bluetooth, ChevronLeft, ChevronRight, Gamepad2, Heart, Maximize2, Palette, Star, Trophy, Blocks } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
 import ColorWheelModal from "@/components/ColorWheelModal";
@@ -30,7 +30,7 @@ function summarize(levels: ReturnType<typeof readLocalProgress>, total: number):
   return { done: summary.completedLevels, total: summary.totalLevels, percent: summary.progressPercentage, stars: Object.values(levels).reduce((sum, level) => sum + level.stars, 0) };
 }
 
-function ChallengeProgress() {
+const ChallengeProgress = memo(function ChallengeProgress() {
   const [progress, setProgress] = useState<ProgressMap>({});
   const [index, setIndex] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -75,7 +75,7 @@ function ChallengeProgress() {
     {loading && <p className="elxie-caption" role="status">Checking saved progress…</p>}
     <ButtonLink fullWidth href="/playground">All games</ButtonLink>
   </Card>;
-}
+});
 
 export default function HomeDashboard() {
   const { status, openModal, setLedColor } = useBleConnection();

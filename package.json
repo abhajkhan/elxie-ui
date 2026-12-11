@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test lib/colourQuest.test.ts lib/ui/designTokens.test.ts lib/ui/serviceWorker.test.ts lib/ui/shellRoutes.test.ts"
+    "test": "tsx --test lib/colourQuest.test.ts lib/ui/designTokens.test.ts lib/ui/serviceWorker.test.ts lib/ui/shellRoutes.test.ts lib/ui/joystickMath.test.ts"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.8.4",

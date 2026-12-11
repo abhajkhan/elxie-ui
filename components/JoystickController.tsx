@@ -1,12 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { Gamepad2 } from "lucide-react";
 
-export type JoystickDirection = {
-  dx: number;
-  dy: number;
-};
+import { joystickSample, type JoystickDirection } from "@/lib/ui/joystickMath";
+export type { JoystickDirection } from "@/lib/ui/joystickMath";
 
 type JoystickControllerProps = {
   disabled?: boolean;
@@ -18,7 +16,6 @@ type JoystickControllerProps = {
 const DEAD_ZONE = 0.08;
 const DIAGONAL_AXIS_THRESHOLD = 0.2;
 const DIAGONAL_CONTRIBUTION_RATIO = 0.35;
-const MAX_TRAVEL_RATIO = 0.55;
 
 function directionLabel({ dx, dy }: JoystickDirection): string {
   if (Math.abs(dx) < DEAD_ZONE && Math.abs(dy) < DEAD_ZONE) {
@@ -58,94 +55,90 @@ export default function JoystickController({
 }: JoystickControllerProps) {
   const padRef = useRef<HTMLDivElement>(null);
   const activePointerId = useRef<number | null>(null);
-  const [direction, setDirection] = useState<JoystickDirection>({ dx: 0, dy: 0 });
+  const callbacks = useRef({ disabled, onDirectionChange, onRelease });
+  const [sample, setSample] = useState({ direction: { dx: 0, dy: 0 }, offsetX: 0, offsetY: 0 });
   const [isDragging, setIsDragging] = useState(false);
-
+  const { direction, offsetX, offsetY } = sample;
+  const thumbTransform = `translate(-50%, -50%) translate3d(${offsetX}px, ${offsetY}px, 0)`;
   const rafRef = useRef<number | null>(null);
   const pendingPointRef = useRef<{ x: number; y: number } | null>(null);
 
+  const cancelScheduledUpdate = useCallback(() => {
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    rafRef.current = null;
+    pendingPointRef.current = null;
+  }, []);
+
+  const finishInteraction = useCallback((resetVisual = true) => {
+    cancelScheduledUpdate();
+    const pointerId = activePointerId.current;
+    if (pointerId === null) return;
+    activePointerId.current = null;
+    const pad = padRef.current;
+    if (pad?.hasPointerCapture(pointerId)) {
+      try { pad.releasePointerCapture(pointerId); } catch { /* pointer already ended */ }
+    }
+    if (resetVisual) {
+      setIsDragging(false);
+      setSample({ direction: { dx: 0, dy: 0 }, offsetX: 0, offsetY: 0 });
+    }
+    callbacks.current.onRelease?.();
+  }, [cancelScheduledUpdate]);
+
+  // Scheduled pointer work always uses the latest committed handlers, not a stale render.
+  useLayoutEffect(() => {
+    callbacks.current = { disabled, onDirectionChange, onRelease };
+    if (disabled) finishInteraction();
+  }, [disabled, onDirectionChange, onRelease, finishInteraction]);
+
+  useEffect(() => {
+    const interrupt = () => finishInteraction();
+    const visibility = () => { if (document.hidden) interrupt(); };
+    window.addEventListener("blur", interrupt);
+    window.addEventListener("pagehide", interrupt);
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      window.removeEventListener("blur", interrupt);
+      window.removeEventListener("pagehide", interrupt);
+      document.removeEventListener("visibilitychange", visibility);
+      finishInteraction(false);
+    };
+  }, [finishInteraction]);
+
   const applyPoint = (clientX: number, clientY: number) => {
     const pad = padRef.current;
-    if (!pad) return;
-
-    const bounds = pad.getBoundingClientRect();
-    const radius = Math.min(bounds.width, bounds.height) / 2;
-    const maxTravel = radius * MAX_TRAVEL_RATIO;
-    const rawX = clientX - bounds.left - bounds.width / 2;
-    const rawY = clientY - bounds.top - bounds.height / 2;
-    const distance = Math.hypot(rawX, rawY);
-    const scale = distance > maxTravel && distance > 0 ? maxTravel / distance : 1;
-    const nextDirection = {
-      dx: (rawX * scale) / maxTravel,
-      dy: (-rawY * scale) / maxTravel,
-    };
-
-    setDirection(nextDirection);
-    onDirectionChange?.(nextDirection);
-  };
-
-  const updateFromPointer = (event: PointerEvent<HTMLDivElement>) => {
-    applyPoint(event.clientX, event.clientY);
-  };
-
-  const scheduleUpdateFromPointer = (event: PointerEvent<HTMLDivElement>) => {
-    pendingPointRef.current = { x: event.clientX, y: event.clientY };
-
-    if (rafRef.current !== null) return;
-
-    rafRef.current = requestAnimationFrame(() => {
-      rafRef.current = null;
-      const point = pendingPointRef.current;
-      if (point) applyPoint(point.x, point.y);
-    });
-  };
-
-  const cancelScheduledUpdate = () => {
-    if (rafRef.current !== null) {
-      cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-    }
-    pendingPointRef.current = null;
-  };
-
-  useEffect(() => cancelScheduledUpdate, []);
-
-  const finishInteraction = (pointerId: number) => {
-    if (activePointerId.current !== pointerId) return;
-
-    cancelScheduledUpdate();
-    activePointerId.current = null;
-    setIsDragging(false);
-    setDirection({ dx: 0, dy: 0 });
-    onRelease?.();
+    if (!pad || callbacks.current.disabled || activePointerId.current === null) return;
+    const next = joystickSample(pad.getBoundingClientRect(), clientX, clientY);
+    if (!next) { finishInteraction(); return; }
+    setSample(next);
+    callbacks.current.onDirectionChange?.(next.direction);
   };
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (disabled || event.button !== 0) return;
-
+    if (disabled || event.button !== 0 || activePointerId.current !== null) return;
     event.preventDefault();
+    try { event.currentTarget.setPointerCapture(event.pointerId); } catch { return; }
     activePointerId.current = event.pointerId;
-    event.currentTarget.setPointerCapture(event.pointerId);
     setIsDragging(true);
-    updateFromPointer(event);
+    applyPoint(event.clientX, event.clientY);
   };
-
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (disabled || activePointerId.current !== event.pointerId) return;
-
     event.preventDefault();
-    scheduleUpdateFromPointer(event);
+    pendingPointRef.current = { x: event.clientX, y: event.clientY };
+    if (rafRef.current !== null) return;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null;
+      const point = pendingPointRef.current;
+      pendingPointRef.current = null;
+      if (point) applyPoint(point.x, point.y);
+    });
   };
-
   const handlePointerEnd = (event: PointerEvent<HTMLDivElement>) => {
     if (activePointerId.current !== event.pointerId) return;
-
     event.preventDefault();
-    finishInteraction(event.pointerId);
+    finishInteraction();
   };
-
-  const thumbOffsetX = direction.dx * MAX_TRAVEL_RATIO * 50;
-  const thumbOffsetY = -direction.dy * MAX_TRAVEL_RATIO * 50;
 
   if (appearance === "companion") {
     return <div className="elxie-joystick" data-disabled={disabled || undefined}>
@@ -156,7 +149,7 @@ export default function JoystickController({
         <span className="elxie-joystick-arrow" data-direction="right" aria-hidden="true">→</span>
         <span className="elxie-joystick-arrow" data-direction="down" aria-hidden="true">↓</span>
         <span className="elxie-joystick-arrow" data-direction="left" aria-hidden="true">←</span>
-        <div className="elxie-joystick-thumb" data-dragging={isDragging || undefined} aria-hidden="true" style={{ left: `${50 + thumbOffsetX}%`, top: `${50 + thumbOffsetY}%` }}><Gamepad2 size={26} /></div>
+        <div className="elxie-joystick-thumb" data-dragging={isDragging || undefined} aria-hidden="true" style={{ transform: thumbTransform }}><Gamepad2 size={26} /></div>
       </div>
       <p className="elxie-caption elxie-joystick-label">{disabled ? "Robot disconnected" : directionLabel(direction) === "IDLE" ? "Ready to steer" : directionLabel(direction)}</p>
     </div>;
@@ -227,17 +220,14 @@ export default function JoystickController({
 
           <div
             aria-hidden="true"
-            className={`absolute left-1/2 top-1/2 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 ${isDragging
+            className={`absolute left-1/2 top-1/2 flex h-7 w-7 items-center justify-center rounded-full border-2 ${isDragging
               ? "border-primary bg-primary shadow-[0_0_22px_rgba(124,92,255,0.5)]"
               : "border-primary/55 bg-surface-light"
               } ${isDragging
-                ? "transition-[left,top] duration-75 ease-out"
-                : "transition-[left,top] duration-[180ms] ease-[cubic-bezier(0.215,0.61,0.355,1)]"
+                ? "transition-none"
+                : "transition-transform duration-[180ms] ease-[cubic-bezier(0.215,0.61,0.355,1)]"
               }`}
-            style={{
-              left: `${50 + thumbOffsetX}%`,
-              top: `${50 + thumbOffsetY}%`,
-            }}
+            style={{ transform: thumbTransform }}
           >
             <span
               className={`h-1.5 w-1.5 rounded-full ${isDragging ? "bg-white" : "bg-primary/80"

@@ -47,7 +47,7 @@
 .elxie-joystick-arrow[data-direction="right"] { left:88%; top:50%; }
 .elxie-joystick-arrow[data-direction="down"] { left:50%; top:88%; }
 .elxie-joystick-arrow[data-direction="left"] { left:12%; top:50%; }
-.elxie-joystick-thumb { position:absolute; width:31%; aspect-ratio:1; border:2px solid var(--elxie-ink); border-radius:50%; background:var(--elxie-surface); color:var(--elxie-ink); display:grid; place-items:center; transform:translate(-50%,-50%); pointer-events:none; box-shadow:0 3px 0 rgb(23 43 64 / .15); }
+.elxie-joystick-thumb { position:absolute; left:50%; top:50%; width:31%; aspect-ratio:1; border:2px solid var(--elxie-ink); border-radius:50%; background:var(--elxie-surface); color:var(--elxie-ink); display:grid; place-items:center; transform:translate(-50%,-50%); pointer-events:none; box-shadow:0 3px 0 rgb(23 43 64 / .15); }
 .elxie-joystick-thumb[data-dragging] { background:var(--elxie-ink); color:var(--elxie-surface); }
 .elxie-joystick-label { text-align:center; font-weight:800; }
 .elxie-sensor-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }

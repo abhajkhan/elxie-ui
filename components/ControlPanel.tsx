@@ -255,9 +255,9 @@ export default function ControlPanel({
   };
 
   const handleJoystickRelease = () => {
-    if (activeMovementDirection.current === null || !isConnected) return;
-
+    if (activeMovementDirection.current === null) return;
     activeMovementDirection.current = null;
+    if (!isConnected) return;
     void sendJoystickInput("none", isRobotInGame ? undefined : 0).catch((error: unknown) => {
       console.error("[CONTROL PANEL] Joystick release stop failed", error);
     });
