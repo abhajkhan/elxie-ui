@@ -1,6 +1,6 @@
 # ELXIE mobile modernization — Phase 1 audit and handoff
 
-Status: Phase 1 source audit completed; runtime baseline pending. 
+Status: Phases 1–2 source audit and architecture decision completed; runtime baseline pending. 
 Baseline: main @ d862959a97d0f3f8288a3198a5f26e02e0c93fa2.
 Working branch: modernization/mobile-pwa. No changes to main.
 
@@ -49,8 +49,8 @@ B: React/Vite SPA with separate protected API (including Clerk verification, Mon
 
 ## Roadmap / status
 1. Static audit: done (this document); runtime baseline pending.
-2. Architecture decision, baseline and performance plan: next.
-3. Design system and primitives.
+2. Architecture decision and performance plan: done; runtime baseline pending.
+3. Design system and primitives: next.
 4. Route-aware mobile shell and PWA foundation.
 5. Dashboard, connectivity, robot controls and settings.
 6. Games, learning screens and Blockly.
@@ -59,3 +59,37 @@ B: React/Vite SPA with separate protected API (including Clerk verification, Mon
 
 ## Handoff
 Read this file first in future sessions. Keep main untouched; commit each phase separately to the working branch; update this file with decisions, commit IDs and evidence. No production code was changed in Phase 1. No browser screenshot, build, physical device or performance baseline was executed during this source audit. Prototype and product photos were inspected as references but are not committed to the public repository.
+
+## Phase 2 — architecture decision (accepted working direction)
+
+### ADR-001: Keep Next.js; optimize React, not the framework
+Retain Next.js App Router, React 19, TypeScript, Tailwind 4, Clerk, MongoDB server routes and Vercel. Existing APIs and auth are same-origin; a Vite SPA would require separate API hosting/auth verification, route migration and independent PWA integration, with no demonstrated rendering gain. Revisit only if measured bottlenecks attributable to Next.js or a separately approved native/SPA product requirement justify the migration. Do not introduce a new state library before a measured need.
+
+### Client architecture
+- Server boundary: auth, user/progress APIs, database access and secrets stay server-only. Client islands own BLE, interactive controls and game presentation. Keep existing dynamic challenge registry; Blockly remains on-demand iframe with existing VM bridge and independently themed assets.
+- BLE connection owner: exactly one ProtocolClient/transport per active app session. Keep existing JSON protocol, handshake, subscriptions, command acknowledgment and VM channel contracts; no change to firmware behavior.
+- State boundary: stable commands/actions and connection snapshot separate from fast-changing telemetry and ordered game events. Introduce a provider-owned external store with cached immutable snapshots and narrow hooks using React useSyncExternalStore (or split contexts for slow-changing slices). SSR snapshot must be stable and disconnected; instantiate per provider, not a mutable server singleton. Migrate consumers incrementally; compatibility hook temporary. App header/nav only subscribe to what they display; telemetry widgets subscribe to their own field(s). No prop-wide subscriptions in unrelated screens.
+- Distinguish latest-value display telemetry from discrete touch, obstacle transitions, game feedback/results, ACKs and sync events. Do not throttle/drop events required by gameplay/trust/safety. Coalesce presentation snapshots only where safe; measure render counts. Preserve sequencing and reconnect reset semantics, including current useGameSession baseline/message behavior until tests permit replacement.
+- Input: keep pointer capture + RAF already present; use transforms for joystick visual feedback; measure input-to-write latency and queue depth. transport.ts has a shared GATT write queue and drops oldest app entries when over 16 (VM writes protected). Investigate safety/control ordering: only coalesce explicitly replaceable movement commands, never blindly drop stop, game, ack or VM commands. Do not change queue until protocol and firmware behavior are validated. Verify release, pointercancel, lost capture, navigation, background and disconnect; frontend cannot guarantee a stop after link loss, so verify firmware watchdog/failsafe on hardware.
+- Progress: retain existing APIs and result semantics; audit localStorage account isolation and sync failures; introduce per-user cache only after migration/identity policy. Never silently mark unsynced results as saved; avoid new child-data collection pending product approval.
+
+### PWA architecture
+- Route-aware shell with one header and bottom-nav owner; normal page scroll vs dedicated full-screen control/game/editor layout; safe areas, keyboard, dynamic viewport, orientation and reduced motion. Keep child-facing copy simple and existing controls functional.
+- Next manifest + service worker; cache only explicit same-origin public static assets and immutable versioned chunks. No protected HTML, RSC/auth/API responses, personalized data or firmware updater navigation in cache. Dedicated generic offline fallback, not cached signed-in home. Offline startup means safe app fallback; signed-in offline gameplay is a separate capability to validate, not promised.
+- Scoped versioned caches; remove only owned obsolete caches. Register reliably after mount (including after load); user-controlled updates when idle, never interrupt active driving/game/VM upload. Handle account changes, storage cleanup and old unsafe cache migration explicitly.
+- Android Chrome first for full BLE functionality; HTTPS and user-initiated chooser. Feature detect unsupported browsers and provide clear guidance. iOS Safari/PWA BLE is not supported by standard Web Bluetooth; native BLE bridge/wrapper only if product requires iOS control. No automatic reconnect claim; verify resume, reconnect and permissions on actual hardware.
+
+### Baseline evidence and measurement protocol
+- Baseline main commit d862959a97d0f3f8288a3198a5f26e02e0c93fa2 has successful Vercel deployment status (GitHub commit status); deployment success is not evidence of device performance, security or test coverage.
+- GitHub Actions API returned zero existing runs. Local environment Node v22.16.0/npm 10.9.2; attempted git ls-remote but DNS to github.com failed. Cannot install/build/profile here; no tests claimed passed.
+- Baseline commands on a networked checkout: npm ci; npm run lint; npm test; npx next typegen && npx tsc --noEmit; npm run build (with configured Clerk/MongoDB environment as required); npm start. Record each command independently and retain existing failures as baseline, not regressions. Use production or equivalent preview for device profiling.
+- Run viewport/interaction matrix from Phase 1; record device/browser/OS/build SHA, cold/warm startup, transferred JS and assets, INP and LCP, dropped frames/long tasks, profiler commits for stable vs telemetry components, input-to-GATT write and ack where supported (median/p95), queue depth, sustained-use memory. No invented measurements. Suggested targets: 60fps on representative devices, p75 INP <=200ms, p75 LCP <=2.5s; BLE thresholds require firmware/device measurements. Compare before/after on same device/conditions, at least 5 repeated runs for lab metrics; separate real-user percentile targets from lab samples.
+- Test real movement with controlled safe space, supervision and accessible stop; verify disconnected/unsupported/handshake pending states do not enable motion. Exercise game results, VM upload, authentication and account isolation. Build/lint/typecheck/tests, viewport visual checks and physical BLE evidence are release gates.
+
+### References
+- https://react.dev/reference/react/useSyncExternalStore
+- https://nextjs.org/docs/app/guides/progressive-web-apps
+- https://developer.mozilla.org/en-US/docs/Web/API/Web_Bluetooth_API
+
+### Status / next
+Phase 2 architecture decision complete; baseline execution remains pending due network and hardware constraints. Next Phase 3: define accessible semantic light theme, typography, iconography, spacing, components and design samples; preserve gameplay semantics. No runtime code changes yet.
