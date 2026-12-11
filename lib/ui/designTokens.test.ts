@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const css = readFileSync(new URL("../../app/elxie-design.css", import.meta.url), "utf8");
+const css = readFileSync("app/elxie-design.css", "utf8");
 function token(name: string) {
   const value = css.match(new RegExp("--elxie-" + name + ":\\s*(#[0-9a-fA-F]{6})\\s*;"))?.[1];
   assert.ok(value, "Missing color token: " + name);

@@ -27,7 +27,7 @@ export default function DesignSystemPage() {
       <Card tone="teal" className="elxie-stack">
         <StatusPill tone="info" icon={<Bluetooth />}>Sample connection</StatusPill>
         <SectionHeading title="Ready to play?" description="Choose an adventure with ELXIE." />
-        <Button fullWidth icon={<Gamepad2 />} onClick={() => setMessage("Play button pressed.")}>Let's play</Button>
+        <Button fullWidth icon={<Gamepad2 />} onClick={() => setMessage("Play button pressed.")}>Let&apos;s play</Button>
       </Card>
       <section className="elxie-stack" aria-label="Sample activity cards">
         <SectionHeading title="Your activities" />
