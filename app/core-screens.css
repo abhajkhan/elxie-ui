@@ -72,3 +72,8 @@
   .elxie-ride-content { max-width:52rem; }
   .elxie-ride { grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); }
 }
+
+.elxie-auth { display:grid; align-content:center; }
+.elxie-auth-heading { display:grid; justify-items:center; gap:.5rem; text-align:center; }
+.elxie-auth-icon { display:grid; place-items:center; width:3.5rem; height:3.5rem; border-radius:1rem; background:var(--elxie-teal-soft); color:var(--elxie-action); }
+.elxie-auth-form { min-width:0; display:flex; justify-content:center; }

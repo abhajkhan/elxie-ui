@@ -182,7 +182,7 @@ export async function fetchAndSyncProgress(
   const localMap = readLocalProgress(gameSlugOrId);
 
   try {
-    const res = await fetch(`/api/progress?game=${normGame}`);
+    const res = await fetch(`/api/progress?game=${encodeURIComponent(normGame)}`, { cache: "no-store" });
     if (res.ok) {
       const data: UserGameProgressResponse = await res.json();
       if (data.success && data.levels) {
@@ -306,7 +306,7 @@ export async function submitAndPersistLevelResult(
 
   // 2. Submit to API asynchronously
   try {
-    await fetch("/api/progress/submit", {
+    const response = await fetch("/api/progress/submit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -316,6 +316,7 @@ export async function submitAndPersistLevelResult(
         stars: awardedStars,
       }),
     });
+    if (!response.ok) console.warn("[PROGRESS STORE] Result saved locally; server rejected submission", response.status);
   } catch (err) {
     console.warn("[PROGRESS STORE] Remote submission error (saved locally):", err);
   }

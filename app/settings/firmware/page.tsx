@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Monitor, Usb } from "lucide-react";
+import { ButtonLink, Card } from "@/components/ui/primitives";
 
 const FIRMWARE_UPDATER_URL = "https://asnasb.github.io/elxie-web-flasher/";
 
@@ -16,32 +17,19 @@ export default function FirmwarePage() {
   }, []);
 
   if (deviceType === "checking") {
-    return <main className="fixed inset-0 z-[60] bg-background" aria-label="Loading firmware updater" />;
+    return <main className="elxie-theme elxie-screen elxie-auth"><p role="status">Checking firmware updater compatibility…</p></main>;
   }
 
   if (deviceType === "mobile") {
     return (
-      <main className="fixed inset-0 z-[60] flex items-center justify-center bg-background px-6 py-10">
-        <section className="w-full max-w-sm rounded-3xl border border-border bg-surface p-6 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 text-primary">
-            <Monitor size={27} />
-          </div>
-          <h1 className="mt-5 text-xl font-black tracking-tight">Use a desktop to update firmware</h1>
-          <p className="mt-3 text-sm leading-6 text-white/60">
-            Firmware updates require a USB connection to your robot. Open the firmware updater on a desktop computer with the robot connected by USB.
-          </p>
-          <div className="mt-5 flex items-center justify-center gap-2 rounded-xl bg-black/20 px-3 py-2.5 text-xs font-medium text-white/50">
-            <Usb size={15} />
-            USB connection required
-          </div>
-          <Link
-            href="/settings"
-            className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-white transition hover:bg-primary/90"
-          >
-            <ArrowLeft size={17} />
-            Return to the app
-          </Link>
-        </section>
+      <main className="elxie-theme elxie-screen elxie-auth">
+        <div className="elxie-content"><Card className="elxie-stack">
+          <span className="elxie-auth-icon"><Monitor size={27} aria-hidden="true" /></span>
+          <h1 className="elxie-title">Use a computer to update firmware</h1>
+          <p>Firmware updates require a USB connection. Ask a grown-up to open the firmware updater on a desktop computer and connect your robot.</p>
+          <p className="elxie-row elxie-caption"><Usb size={18} aria-hidden="true" />USB connection required</p>
+          <ButtonLink fullWidth href="/settings" icon={<ArrowLeft />}>Return to the app</ButtonLink>
+        </Card></div>
       </main>
     );
   }
