@@ -10,6 +10,7 @@ export type JoystickDirection = {
 
 type JoystickControllerProps = {
   disabled?: boolean;
+  appearance?: "legacy" | "companion";
   onDirectionChange?: (direction: JoystickDirection) => void;
   onRelease?: () => void;
 };
@@ -51,6 +52,7 @@ function directionLabel({ dx, dy }: JoystickDirection): string {
 
 export default function JoystickController({
   disabled = false,
+  appearance = "legacy",
   onDirectionChange,
   onRelease,
 }: JoystickControllerProps) {
@@ -144,6 +146,21 @@ export default function JoystickController({
 
   const thumbOffsetX = direction.dx * MAX_TRAVEL_RATIO * 50;
   const thumbOffsetY = -direction.dy * MAX_TRAVEL_RATIO * 50;
+
+  if (appearance === "companion") {
+    return <div className="elxie-joystick" data-disabled={disabled || undefined}>
+      <div className="elxie-joystick-pad" ref={padRef} role="slider" aria-label="Robot movement joystick" aria-valuemin={0} aria-valuemax={1} aria-valuenow={Math.max(Math.abs(direction.dx), Math.abs(direction.dy))} aria-valuetext={directionLabel(direction)} aria-disabled={disabled}
+        onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerEnd} onPointerCancel={handlePointerEnd} onLostPointerCapture={handlePointerEnd}>
+        <div className="elxie-joystick-ring" aria-hidden="true" />
+        <span className="elxie-joystick-arrow" data-direction="up" aria-hidden="true">↑</span>
+        <span className="elxie-joystick-arrow" data-direction="right" aria-hidden="true">→</span>
+        <span className="elxie-joystick-arrow" data-direction="down" aria-hidden="true">↓</span>
+        <span className="elxie-joystick-arrow" data-direction="left" aria-hidden="true">←</span>
+        <div className="elxie-joystick-thumb" data-dragging={isDragging || undefined} aria-hidden="true" style={{ left: `${50 + thumbOffsetX}%`, top: `${50 + thumbOffsetY}%` }}><Gamepad2 size={26} /></div>
+      </div>
+      <p className="elxie-caption elxie-joystick-label">{disabled ? "Robot disconnected" : directionLabel(direction) === "IDLE" ? "Ready to steer" : directionLabel(direction)}</p>
+    </div>;
+  }
 
   return (
     <section

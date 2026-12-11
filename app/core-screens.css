@@ -27,3 +27,48 @@
 .elxie-profile-row { display:flex; align-items:center; gap:.75rem; min-width:0; }
 .elxie-avatar { width:3.5rem; height:3.5rem; flex:none; border-radius:1rem; background:var(--elxie-teal-soft); display:grid; place-items:center; object-fit:cover; }
 @media (max-width:359px) { .elxie-page { padding-inline:.75rem; } .elxie-pet-hero { grid-template-columns:minmax(0,1fr); text-align:center; gap:.5rem; } .elxie-pet-face { max-width:7rem; } .elxie-activity { padding:.75rem; } }
+
+/* Free ride: compact steering first, independent telemetry card. */
+.elxie-ride-content { width:100%; max-width:30rem; margin-inline:auto; }
+.elxie-ride { display:grid; gap:.75rem; min-width:0; align-items:start; }
+.elxie-ride-steering { gap:.75rem; min-width:0; }
+.elxie-ride .elxie-card { gap:.625rem; }
+.elxie-ride .elxie-card .elxie-section-title { font-size:1.25rem; }
+.elxie-ride-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
+.elxie-ride-actions .elxie-button { padding-inline:.5rem; }
+.elxie-ride-alert { display:flex; align-items:center; gap:.5rem; background:var(--elxie-danger-soft); color:var(--elxie-danger); padding:.625rem; border-radius:.75rem; font-weight:800; }
+.elxie-ride-alert svg { flex:none; }
+.elxie-joystick { display:grid; justify-items:center; gap:.5rem; min-width:0; }
+.elxie-joystick[data-disabled] .elxie-joystick-pad { opacity:.55; cursor:not-allowed; }
+.elxie-joystick-pad { position:relative; aspect-ratio:1; width:min(100%,clamp(10rem,34dvh,14rem)); border:2px solid var(--elxie-outline); border-radius:50%; background:var(--elxie-blue-soft); touch-action:none; user-select:none; cursor:grab; }
+.elxie-joystick-ring { position:absolute; inset:22.5%; border:1px dashed var(--elxie-blue-ink); border-radius:50%; pointer-events:none; }
+.elxie-joystick-arrow { position:absolute; font-size:1.375rem; font-weight:800; color:var(--elxie-blue-ink); transform:translate(-50%,-50%); pointer-events:none; }
+.elxie-joystick-arrow[data-direction="up"] { left:50%; top:12%; }
+.elxie-joystick-arrow[data-direction="right"] { left:88%; top:50%; }
+.elxie-joystick-arrow[data-direction="down"] { left:50%; top:88%; }
+.elxie-joystick-arrow[data-direction="left"] { left:12%; top:50%; }
+.elxie-joystick-thumb { position:absolute; width:31%; aspect-ratio:1; border:2px solid var(--elxie-ink); border-radius:50%; background:var(--elxie-surface); color:var(--elxie-ink); display:grid; place-items:center; transform:translate(-50%,-50%); pointer-events:none; box-shadow:0 3px 0 rgb(23 43 64 / .15); }
+.elxie-joystick-thumb[data-dragging] { background:var(--elxie-ink); color:var(--elxie-surface); }
+.elxie-joystick-label { text-align:center; font-weight:800; }
+.elxie-sensor-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
+.elxie-sensor-metrics>div { display:grid; gap:.25rem; background:var(--elxie-soft); border-radius:.875rem; padding:.625rem; }
+.elxie-sensor-metrics span { color:var(--elxie-muted); font-size:.875rem; }
+.elxie-sensor-metrics strong { font-size:1.125rem; font-variant-numeric:tabular-nums; }
+.elxie-sensor-radar { display:grid; gap:.5rem; justify-items:center; }
+.elxie-sensor-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; gap:.5rem; }
+.elxie-sensor-robot { display:grid; place-items:center; grid-column:1/-1; color:var(--elxie-blue-ink); padding:.25rem; }
+.elxie-sensor-status { display:grid; gap:.125rem; border:1px solid var(--elxie-line); border-radius:.75rem; padding:.5rem; text-align:center; font-size:.8125rem; background:var(--elxie-surface); }
+.elxie-sensor-status strong { color:var(--elxie-muted); }
+.elxie-sensor-status[data-detected] { background:var(--elxie-danger-soft); border-color:var(--elxie-danger); }
+.elxie-sensor-status[data-detected] strong { color:var(--elxie-danger); }
+.elxie-led-swatch { display:inline-block; width:1.5rem; height:1.5rem; border:1px solid var(--elxie-outline); border-radius:50%; flex:none; }
+.elxie-color-wheel { position:relative; width:min(100%,13.75rem); aspect-ratio:1; margin-inline:auto; }
+.elxie-color-wheel canvas { display:block; width:100%; height:100%; border-radius:50%; touch-action:none; cursor:crosshair; }
+.elxie-color-indicator { position:absolute; width:1rem; height:1rem; border:2px solid white; border-radius:50%; transform:translate(-50%,-50%); box-shadow:0 0 0 1px #172B40; pointer-events:none; }
+.elxie-color-presets { display:grid; grid-template-columns:repeat(auto-fit,minmax(3rem,1fr)); gap:.5rem; }
+.elxie-color-presets button { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:3.5rem; gap:.25rem; font-size:.8125rem; font-weight:800; border:1px solid var(--elxie-line); border-radius:.75rem; background:var(--elxie-surface); }
+.elxie-color-presets button span { width:1.5rem; height:1.5rem; border-radius:50%; border:1px solid var(--elxie-outline); }
+@media (orientation:landscape) and (min-width:600px) {
+  .elxie-ride-content { max-width:52rem; }
+  .elxie-ride { grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); }
+}

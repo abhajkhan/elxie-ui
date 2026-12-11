@@ -61,7 +61,7 @@ function ChallengeProgress() {
     </div>
     <div className="elxie-progress-summary">
       <div><Star size={20} aria-hidden="true" /><strong>{Object.keys(progress).length ? totalStars : "—"}</strong><span>Stars</span></div>
-      <div><Gamepad2 size={20} aria-hidden="true" /><strong>{Object.keys(progress).length ? playedGames + "/" + games.length : "—"}</strong><span>Games started</span></div>
+      <div><Gamepad2 size={20} aria-hidden="true" /><strong>{Object.keys(progress).length ? playedGames + "/" + games.length : "—"}</strong><span>Games played</span></div>
     </div>
     <div className="elxie-game-preview">
       <div className="elxie-progress-nav">
