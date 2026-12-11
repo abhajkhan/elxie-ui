@@ -1,0 +1,29 @@
+.elxie-page { min-width:0; padding: .25rem 1rem 1.25rem; }
+.elxie-modal-heading { display:flex; align-items:center; justify-content:space-between; gap:.5rem; min-width:0; }
+.elxie-modal { position:fixed; inset:0; margin:auto; width:min(27rem,calc(100% - 2rem)); max-height:calc(100dvh - 2rem - var(--elxie-safe-top) - var(--elxie-safe-bottom)); border:1px solid var(--elxie-line); border-radius:1.5rem; padding:1.25rem; overflow:auto; }
+.elxie-modal::backdrop { background:rgb(23 43 64 / .55); }
+.elxie-modal[data-fullscreen] { width:100%; max-width:none; height:100dvh; max-height:none; border:0; border-radius:0; padding:max(1rem,env(safe-area-inset-top,0px)) max(1rem,env(safe-area-inset-right,0px)) max(1rem,env(safe-area-inset-bottom,0px)) max(1rem,env(safe-area-inset-left,0px)); }
+.elxie-pet-hero { display:grid; grid-template-columns:minmax(0, .85fr) minmax(0,1.15fr); gap:1rem; align-items:center; }
+.elxie-pet-face { background:#080b14; border-radius:1.25rem; overflow:hidden; aspect-ratio:1; width:100%; max-width:9rem; justify-self:center; }
+.elxie-pet-image { width:100%; height:100%; object-fit:cover; display:block; }
+.elxie-pet-copy { gap:.25rem; }
+.elxie-pet-actions,.elxie-activity-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; }
+.elxie-pet-actions .elxie-button { padding-inline:.5rem; font-size:.875rem; }
+.elxie-activity { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; min-width:0; min-height:7.5rem; gap:.375rem; padding:1rem; border-radius:1.25rem; color:var(--elxie-ink); text-align:left; text-decoration:none; background:var(--elxie-blue-soft); overflow-wrap:anywhere; font:inherit; cursor:pointer; touch-action:manipulation; }
+.elxie-activity[data-tone="amber"] { background:var(--elxie-amber-soft); }
+.elxie-activity[data-tone="coral"] { background:var(--elxie-coral-soft); }
+.elxie-activity[data-tone="teal"] { background:var(--elxie-teal-soft); }
+.elxie-activity strong { font-family:var(--elxie-font-display); font-weight:600; font-size:1.125rem; }
+.elxie-activity span { font-size:.875rem; color:var(--elxie-muted); }
+.elxie-activity:active { transform:scale(.98); }
+.elxie-progress-summary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; }
+.elxie-progress-summary>div { background:var(--elxie-soft); border-radius:1rem; display:grid; justify-items:center; gap:.25rem; padding:.75rem; text-align:center; }
+.elxie-progress-summary strong { font-size:1.25rem; }
+.elxie-progress-summary span { font-size:.875rem; color:var(--elxie-muted); }
+.elxie-game-preview { display:grid; gap:.75rem; min-width:0; }
+.elxie-progress-nav { display:grid; grid-template-columns:3rem minmax(0,1fr) 3rem; align-items:center; gap:.5rem; text-align:center; }
+.elxie-pet-fullscreen { display:grid; justify-items:center; align-content:center; gap:1rem; min-height:calc(100dvh - 10rem); text-align:center; }
+.elxie-pet-fullscreen .elxie-pet-face { max-width:min(24rem,65dvh); }
+.elxie-profile-row { display:flex; align-items:center; gap:.75rem; min-width:0; }
+.elxie-avatar { width:3.5rem; height:3.5rem; flex:none; border-radius:1rem; background:var(--elxie-teal-soft); display:grid; place-items:center; object-fit:cover; }
+@media (max-width:359px) { .elxie-page { padding-inline:.75rem; } .elxie-pet-hero { grid-template-columns:minmax(0,1fr); text-align:center; gap:.5rem; } .elxie-pet-face { max-width:7rem; } .elxie-activity { padding:.75rem; } }

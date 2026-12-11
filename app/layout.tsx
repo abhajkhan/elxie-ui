@@ -4,6 +4,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import "./globals.css";
 import "./elxie-design.css";
 import "./mobile-shell.css";
+import "./core-screens.css";
 import { BleProvider } from "@/context/BleContext";
 import AppShell from "@/components/AppShell";
 import UserSync from "@/components/UserSync";
