@@ -1,11 +1,11 @@
 "use client";
 import Link from "next/link";
 import { ChevronLeft, Bluetooth } from "lucide-react";
-import { useBleContext } from "@/context/BleContext";
+import { useBleConnection } from "@/context/BleContext";
 
 type SubPageHeaderProps = { title: string; subtitle?: string; backHref: string };
 export default function SubPageHeader({ title, subtitle, backHref }: SubPageHeaderProps) {
-  const { status, openModal } = useBleContext();
+  const { status, openModal } = useBleConnection();
   const connected = status === "connected";
   return <header className="elxie-theme elxie-chrome elxie-topbar">
     <div className="elxie-topbar-inner">

@@ -3,14 +3,14 @@
 import { useClerk, useUser } from "@clerk/nextjs";
 import { Bluetooth, Cpu, LogOut, Unplug, User as UserIcon, CircleHelp } from "lucide-react";
 import Image from "next/image";
-import { useBleContext } from "@/context/BleContext";
+import { useBleConnection } from "@/context/BleContext";
 import { clearAllLocalProgress } from "@/lib/progressStore";
 import { Button, ButtonLink, Card, SectionHeading, StatusPill } from "@/components/ui/primitives";
 
 export default function SettingsPage() {
   const { user } = useUser();
   const { signOut } = useClerk();
-  const { status, deviceInfo, disconnect, openModal } = useBleContext();
+  const { status, deviceInfo, disconnect, openModal } = useBleConnection();
   const connected = status === "connected";
   const connecting = status === "connecting";
   const email = user?.emailAddresses.find(item => item.id === user.primaryEmailAddressId)?.emailAddress ?? user?.emailAddresses[0]?.emailAddress ?? "No email address";

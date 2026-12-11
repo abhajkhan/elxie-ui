@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Bluetooth, LoaderCircle, X } from "lucide-react";
-import { useBleContext } from "@/context/BleContext";
+import { useBleConnection } from "@/context/BleContext";
 import { Button, IconButton } from "@/components/ui/primitives";
 const subscribe = () => () => {};
 const getSupport = () => window.isSecureContext && "bluetooth" in navigator;
@@ -31,7 +31,7 @@ function ConnectionDialog({ close, connect, connecting, lost }: { close: () => v
   </dialog>;
 }
 export default function BluetoothConnectionGate() {
-  const { status, connectionLost, connect, isModalOpen, closeModal } = useBleContext();
+  const { status, connectionLost, connect, isModalOpen, closeModal } = useBleConnection();
   if (status === "connected" || !isModalOpen) return null;
   return <ConnectionDialog close={closeModal} connect={connect} connecting={status === "connecting"} lost={connectionLost} />;
 }

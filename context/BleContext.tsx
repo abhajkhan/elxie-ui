@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -87,6 +88,13 @@ const TRUST_DECAY_INTERVAL_MS = 30000;
 const TRUST_DECAY_AMOUNT = -3;
 
 const BleContext = createContext<BleContextValue | null>(null);
+type ConnectionSnapshot = Pick<BleContextValue, "status" | "connectionLost" | "isHandshakeComplete" | "deviceName" | "deviceInfo" | "isModalOpen" | "openModal" | "closeModal" | "connect" | "disconnect" | "setLedColor">;
+type BatterySnapshot = { robot: number | null; remote: number | null };
+type ControlSnapshot = Pick<BleContextValue, "status" | "telemetry" | "robotState" | "sendJoystickInput" | "setLedColor" | "honk">;
+const ConnectionContext = createContext<ConnectionSnapshot | null>(null);
+const BatteryContext = createContext<BatterySnapshot | null>(null);
+const ControlContext = createContext<ControlSnapshot | null>(null);
+
 
 export function BleProvider({ children }: { children: ReactNode }) {
   const clientRef = useRef<ProtocolClient | null>(null);
@@ -376,6 +384,16 @@ export function BleProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  // Preserve the complete legacy snapshot for game events and the standalone VM bridge.
+  // Stable slices keep unrelated UI from subscribing to every incoming message.
+  const connection = useMemo<ConnectionSnapshot>(() => ({
+    status, connectionLost, isHandshakeComplete, deviceName, deviceInfo,
+    isModalOpen, openModal, closeModal, connect, disconnect, setLedColor,
+  }), [status, connectionLost, isHandshakeComplete, deviceName, deviceInfo, isModalOpen, openModal, closeModal, connect, disconnect, setLedColor]);
+  const robotBattery = telemetry?.battery?.robot ?? null;
+  const remoteBattery = telemetry?.battery?.remote ?? null;
+  const battery = useMemo<BatterySnapshot>(() => ({ robot: robotBattery, remote: remoteBattery }), [robotBattery, remoteBattery]);
+  const control = useMemo<ControlSnapshot>(() => ({ status, telemetry, robotState, sendJoystickInput, setLedColor, honk }), [status, telemetry, robotState, sendJoystickInput, setLedColor, honk]);
   return (
     <BleContext.Provider
       value={{
@@ -414,7 +432,11 @@ export function BleProvider({ children }: { children: ReactNode }) {
         stop,
       }}
     >
-      {children}
+      <ConnectionContext.Provider value={connection}>
+        <BatteryContext.Provider value={battery}>
+          <ControlContext.Provider value={control}>{children}</ControlContext.Provider>
+        </BatteryContext.Provider>
+      </ConnectionContext.Provider>
     </BleContext.Provider>
   );
 }
@@ -427,4 +449,22 @@ export function useBleContext() {
   }
 
   return context;
+}
+
+export function useBleConnection() {
+  const value = useContext(ConnectionContext);
+  if (!value) throw new Error("useBleConnection must be used inside BleProvider");
+  return value;
+}
+
+export function useBleBattery() {
+  const value = useContext(BatteryContext);
+  if (!value) throw new Error("useBleBattery must be used inside BleProvider");
+  return value;
+}
+
+export function useBleControls() {
+  const value = useContext(ControlContext);
+  if (!value) throw new Error("useBleControls must be used inside BleProvider");
+  return value;
 }

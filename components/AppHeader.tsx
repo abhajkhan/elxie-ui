@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { UserButton } from "@clerk/nextjs";
 import { Bluetooth, Battery, Cpu } from "lucide-react";
-import { useBleContext } from "@/context/BleContext";
+import { useBleConnection, useBleBattery } from "@/context/BleContext";
 
 function BatteryStatus({ label, pct }: { label: string; pct?: number | null }) {
   const value = typeof pct === "number" && Number.isFinite(pct) ? Math.round(Math.max(0, Math.min(100, pct))) : null;
@@ -11,7 +11,8 @@ function BatteryStatus({ label, pct }: { label: string; pct?: number | null }) {
   </span>;
 }
 export default function AppHeader() {
-  const { status, deviceInfo, telemetry, openModal } = useBleContext();
+  const { status, deviceInfo, openModal } = useBleConnection();
+  const battery = useBleBattery();
   const connected = status === "connected";
   return <header className="elxie-theme elxie-chrome elxie-topbar">
     <div className="elxie-topbar-inner">
@@ -24,8 +25,8 @@ export default function AppHeader() {
       </div>
       <div className="elxie-topbar-detail">
         <span className="elxie-device-name" title={deviceInfo?.name}>{connected ? deviceInfo?.name ?? "ELXIE robot" : "Robot offline"}</span>
-        <BatteryStatus label="Bot" pct={connected ? telemetry?.battery?.robot : undefined} />
-        <BatteryStatus label="RC" pct={connected ? telemetry?.battery?.remote : undefined} />
+        <BatteryStatus label="Bot" pct={connected ? battery.robot : undefined} />
+        <BatteryStatus label="RC" pct={connected ? battery.remote : undefined} />
       </div>
     </div>
   </header>;

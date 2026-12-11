@@ -41,7 +41,7 @@ import JoystickController, {
 } from "@/components/JoystickController";
 import ColorWheelModal from "@/components/ColorWheelModal";
 
-import { useBleContext } from "@/context/BleContext";
+import { useBleControls } from "@/context/BleContext";
 import { JoyStickDir } from "@/types/protocol";
 import { Button, Card, StatusPill } from "@/components/ui/primitives";
 
@@ -150,7 +150,7 @@ export default function ControlPanel({
   compact = false,
   appearance = "legacy",
 }: ControlPanelProps) {
-  const { status, telemetry, robotState, sendJoystickInput, setLedColor: sendLedColor, honk } = useBleContext();
+  const { status, telemetry, robotState, sendJoystickInput, setLedColor: sendLedColor, honk } = useBleControls();
 
   const [colorWheelOpen, setColorWheelOpen] = useState(false);
   const [ledColor, setLedColor] = useState<{ r: number; g: number; b: number } | null>(null);

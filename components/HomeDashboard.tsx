@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Bluetooth, ChevronLeft, ChevronRight, Gamepad2, Heart, Maximize2, Palette, Star, Trophy, Blocks } from "lucide-react";
-import { useBleContext } from "@/context/BleContext";
+import { useBleConnection } from "@/context/BleContext";
 import ColorWheelModal from "@/components/ColorWheelModal";
 import { Button, ButtonLink, Card, IconButton, ProgressBar, SectionHeading, StatusPill } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/Modal";
@@ -78,7 +78,7 @@ function ChallengeProgress() {
 }
 
 export default function HomeDashboard() {
-  const { status, openModal, setLedColor } = useBleContext();
+  const { status, openModal, setLedColor } = useBleConnection();
   const router = useRouter();
   const connected = status === "connected";
   const trust = useSyncExternalStore(subscribeTrustLevel, getTrustLevel, getServerTrustLevel);
