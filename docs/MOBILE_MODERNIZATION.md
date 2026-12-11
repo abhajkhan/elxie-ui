@@ -1,6 +1,6 @@
 # ELXIE mobile modernization — Phase 1 audit and handoff
 
-Status: Phases 1–2 source audit and architecture decision completed; runtime baseline pending. 
+Status: Phases 1–3 source audit, architecture decision and design-system foundation implemented; runtime verification pending. 
 Baseline: main @ d862959a97d0f3f8288a3198a5f26e02e0c93fa2.
 Working branch: modernization/mobile-pwa. No changes to main.
 
@@ -50,8 +50,8 @@ B: React/Vite SPA with separate protected API (including Clerk verification, Mon
 ## Roadmap / status
 1. Static audit: done (this document); runtime baseline pending.
 2. Architecture decision and performance plan: done; runtime baseline pending.
-3. Design system and primitives: next.
-4. Route-aware mobile shell and PWA foundation.
+3. Design system and primitives: implemented; visual/build verification pending.
+4. Route-aware mobile shell and PWA foundation: next.
 5. Dashboard, connectivity, robot controls and settings.
 6. Games, learning screens and Blockly.
 7. Performance and accessibility tuning.
@@ -93,3 +93,13 @@ Retain Next.js App Router, React 19, TypeScript, Tailwind 4, Clerk, MongoDB serv
 
 ### Status / next
 Phase 2 architecture decision complete; baseline execution remains pending due network and hardware constraints. Next Phase 3: define accessible semantic light theme, typography, iconography, spacing, components and design samples; preserve gameplay semantics. No runtime code changes yet.
+
+## Phase 3 — design system foundation
+
+Implemented scoped light theme in app/elxie-design.css and reusable React primitives in components/ui/primitives.tsx (Button, ButtonLink, IconButton, Card, StatusPill, SectionHeading, ProgressBar). Existing production screens still use the legacy dark theme; the new CSS is opt-in via .elxie-theme. This avoids converting global colors while hardcoded white text remains. The authenticated /design-system route is an isolated, unlinked interactive sample gallery with no robot commands; remove or restrict it before release. Fredoka and Nunito follow the reference, using route-scoped Next font loading; actual font rendering/build must be checked.
+
+Visual decisions: reference ivory #F7F3EA, navy #172B40, teal #4D9C91, coral #E88F79, amber #E8B65E; product-inspired blue #159DD8 is provisional. Navy is the primary action and dark teal #276D65 the secondary action; muted text #536171 and darker semantic status colors improve contrast. Decorative teal is not a text/background pair for small text. Use 4/8/12/16/24/32 spacing, 12–24px radii, 16px body, 14px secondary copy, responsive heading sizes, 48px primary touch targets, single-column grid fallback below 360px, visible keyboard focus and reduced-motion support. Keep LED/game signal colors semantically separate. No reference images/assets published.
+
+Added lib/ui/designTokens.test.ts and included it in npm test to check semantic contrast, target size declaration and reduced motion. Contrast tests are static, not a substitute for accessibility/viewport testing. Network access to clone/install is unavailable in this environment; Next bundled agent docs are unavailable. Used established repo imports/conventions; build, lint, typecheck, full npm test and visual verification remain pending. Existing app viewport zoom setting and PWA issues are Phase 4 tasks.
+
+Next: migrate route-aware shell and safe-area layout, load fonts at the appropriate shared boundary, implement PWA safe caching/update lifecycle and migrate only verified routes to light theme. Retain old screens' contrast during incremental conversion.

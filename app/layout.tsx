@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import "./globals.css";
+import "./elxie-design.css";
 import { BleProvider } from "@/context/BleContext";
 import AppShell from "@/components/AppShell";
 import UserSync from "@/components/UserSync";

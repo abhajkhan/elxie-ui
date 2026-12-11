@@ -15,7 +15,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const isFirmwarePage = pathname.startsWith("/settings/firmware");
   // Blocks is a full-screen editor with its own back button and connect flow.
   const isBlocksPage = pathname.startsWith("/playground/blocks");
-  const showAppComponents = Boolean(isSignedIn && !isAuthPage && !isFirmwarePage && !isBlocksPage);
+  // Internal, authenticated design-system gallery owns its own layout.
+  const isDesignPreview = pathname === "/design-system";
+  const showAppComponents = Boolean(isSignedIn && !isAuthPage && !isFirmwarePage && !isBlocksPage && !isDesignPreview);
 
   return (
     <>
