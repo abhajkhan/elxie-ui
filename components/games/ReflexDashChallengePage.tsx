@@ -335,12 +335,12 @@ export default function ReflexDashChallengePage() {
 
   if (!levelMeta) {
     return (
-      <main className="min-h-0">
+      <main className="elxie-game-runtime min-h-0">
         <SubPageHeader
           title="Unknown level"
           backHref={`/playground/${params.mode}/challenges`}
         />
-        <div className="mx-auto min-h-0 max-w-md px-4 pb-10 pt-0">
+        <div className="elxie-game-content mx-auto min-h-0 max-w-md px-4 pb-4 pt-0">
           <p className="text-sm text-white/50">
             That level doesn&apos;t exist. Head back and pick another one.
           </p>
@@ -350,14 +350,14 @@ export default function ReflexDashChallengePage() {
   }
 
   return (
-    <main className="min-h-0 pb-16 select-none">
+    <main className="elxie-game-runtime min-h-0 select-none">
       <SubPageHeader
         title={`${game?.title ?? "Reflex Dash"} \u00b7 Level ${levelMeta.id}`}
         subtitle={`${levelMeta.difficulty} difficulty \u00b7 ${levelMeta.timing}`}
         backHref={`/playground/${params.mode}/challenges`}
       />
 
-      <div className="mx-auto min-h-0 max-w-md px-4 pb-10 pt-0 flex flex-col justify-between">
+      <div className="elxie-game-content mx-auto min-h-0 max-w-md px-4 pb-4 pt-0 flex flex-col justify-between">
         <div>
           {/* Header Section */}
           <section className="rounded-2xl border border-white/10 bg-surface p-5 shadow-lg flex flex-col items-center text-center">

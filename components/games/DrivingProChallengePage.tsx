@@ -398,14 +398,14 @@ export default function DrivingProChallengePage() {
   );
 
   return (
-    <main className="min-h-0 pb-16 select-none">
+    <main className="elxie-game-runtime min-h-0 select-none">
       <SubPageHeader
         title={`${game?.title ?? "Driving Pro"} \u00b7 Level ${levelId}`}
         subtitle="Continuous Drive · Collision Avoidance & Precision Steering"
         backHref={`/playground/${params.mode}/challenges`}
       />
 
-      <div className="mx-auto min-h-0 max-w-md px-4 pb-10 pt-0 space-y-5">
+      <div className="elxie-game-content mx-auto min-h-0 max-w-md px-4 pb-4 pt-0 space-y-5">
         {/* Header Overview Card */}
         <section className="rounded-3xl border border-white/10 bg-surface p-5 shadow-xl flex flex-col items-center text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-primary/20 text-primary mb-3 shadow-inner shadow-primary/20">
@@ -443,7 +443,7 @@ export default function DrivingProChallengePage() {
 
         {/* Error notification */}
         {visibleError && (
-          <section ref={focusCardRef} className="scroll-mt-20 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-rose-300 flex items-start gap-3">
+          <section ref={focusCardRef} className="scroll-mt-[calc(var(--elxie-header-height)+var(--elxie-safe-top)+1rem)] rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-rose-300 flex items-start gap-3">
             <AlertCircle size={20} className="shrink-0 mt-0.5" />
             <div className="text-xs leading-5 flex-1">
               <span className="font-bold block">Error</span>
@@ -489,7 +489,7 @@ export default function DrivingProChallengePage() {
         )}
 
         {session.status === "starting" && gameState !== "TASK_INSTRUCTIONS" && (
-          <section ref={visibleError ? undefined : focusCardRef} className="scroll-mt-20 rounded-3xl border border-primary/30 bg-primary/10 p-6 text-center shadow-xl animate-pulse">
+          <section ref={visibleError ? undefined : focusCardRef} className="scroll-mt-[calc(var(--elxie-header-height)+var(--elxie-safe-top)+1rem)] rounded-3xl border border-primary/30 bg-primary/10 p-6 text-center shadow-xl animate-pulse">
             <div className="flex items-center justify-center gap-3 text-primary font-bold text-sm">
               <RotateCcw size={18} className="animate-spin" />
               Initializing driving mode on robot...
@@ -499,7 +499,7 @@ export default function DrivingProChallengePage() {
 
         {/* TASK INSTRUCTIONS CARD */}
         {gameState === "TASK_INSTRUCTIONS" && currentTaskMeta && (
-          <section ref={visibleError ? undefined : focusCardRef} className="scroll-mt-20 rounded-3xl border border-primary/40 bg-surface-light p-5 text-center shadow-2xl space-y-3">
+          <section ref={visibleError ? undefined : focusCardRef} className="scroll-mt-[calc(var(--elxie-header-height)+var(--elxie-safe-top)+1rem)] rounded-3xl border border-primary/40 bg-surface-light p-5 text-center shadow-2xl space-y-3">
             {/* Task progress stepper */}
             <ol className="flex items-center justify-center gap-2" aria-label="Task progress">
               {[1, 2, 3].map((step) => {
@@ -559,7 +559,7 @@ export default function DrivingProChallengePage() {
 
         {/* Connection lost mid-task (drive mode closes when BLE drops) */}
         {gameState === "TASK_RUNNING" && bleStatus !== "connected" && (
-          <section ref={focusCardRef} className="scroll-mt-20 rounded-3xl border border-warning/40 bg-surface-light p-6 text-center shadow-2xl space-y-4">
+          <section ref={focusCardRef} className="scroll-mt-[calc(var(--elxie-header-height)+var(--elxie-safe-top)+1rem)] rounded-3xl border border-warning/40 bg-surface-light p-6 text-center shadow-2xl space-y-4">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-warning/15 text-warning mx-auto">
               <Bluetooth size={28} />
             </div>
@@ -577,7 +577,7 @@ export default function DrivingProChallengePage() {
 
         {/* GAME OVER CARD */}
         {gameState === "GAME_OVER" && (
-          <section ref={visibleError ? undefined : focusCardRef} className="scroll-mt-20 rounded-3xl border border-rose-500/50 bg-surface-light p-6 text-center shadow-2xl space-y-4">
+          <section ref={visibleError ? undefined : focusCardRef} className="scroll-mt-[calc(var(--elxie-header-height)+var(--elxie-safe-top)+1rem)] rounded-3xl border border-rose-500/50 bg-surface-light p-6 text-center shadow-2xl space-y-4">
             <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-rose-500/20 text-rose-400 mx-auto shadow-inner shadow-rose-500/20">
               <ShieldAlert size={36} />
             </div>

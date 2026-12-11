@@ -18,3 +18,52 @@
 .elxie-result-summary { display:grid; gap:.5rem; text-align:center; justify-items:center; }
 .elxie-result-summary>svg { color:var(--elxie-warning); }
 @media(max-width:359px) { .elxie-level-grid { grid-template-columns:minmax(0,1fr); } .elxie-mode-card { padding:.75rem; gap:.5rem; } }
+
+/* Live play is intentionally a dark, high-contrast arena, matching the robot face.
+   Preserve actual LED/signal colors and the original game control markup.
+   Scoped tokens do not affect Blockly, the light browsing screens or native dialogs. */
+.elxie-game-runtime {
+  --background:#172B40;
+  --foreground:#F7F3EA;
+  --surface:#203950;
+  --surface-light:#28445E;
+  --border:#49647A;
+  --primary:#78C7E8;
+  --primary-dark:#4B9FCA;
+  --accent:#9CDED4;
+  --success:#65D6A1;
+  --warning:#F3CB79;
+  --danger:#FF8390;
+  background:var(--background);
+  color:var(--foreground);
+  font-family:var(--font-elxie-body,system-ui,sans-serif);
+  min-height:100%;
+}
+.elxie-game-runtime :where(h1,h2,h3) { font-family:var(--font-elxie-display,system-ui,sans-serif); line-height:1.2; overflow-wrap:anywhere; }
+.elxie-game-runtime :where(button,a):focus-visible { outline:3px solid #F3CB79; outline-offset:3px; }
+.elxie-game-content { width:100%; max-width:30rem; min-width:0; }
+.elxie-game-runtime :where(.text-white\/35,.text-white\/40,.text-white\/45,.text-white\/50,.text-white\/55,.text-white\/60,.text-white\/65,.text-white\/70) { color:#D1DFE9; }
+.elxie-game-runtime :where(.text-rose-300,.text-rose-400) { color:#FFB3BD; }
+.elxie-game-runtime :where(.text-amber-300,.text-amber-400) { color:#FFE0A1; }
+.elxie-game-runtime :where(.text-emerald-300,.text-emerald-400) { color:#9AE5BD; }
+/* These selectors only target filled primary actions, not physical signal colors. */
+.elxie-game-runtime .bg-primary.text-white { color:#172B40; }
+/* Avoid low-contrast glow-heavy chrome; retain signal-specific shadows. */
+.elxie-game-runtime :where(section.bg-surface,section.bg-surface-light) { box-shadow:0 2px 0 rgb(0 0 0 / .15); border-color:var(--border); }
+.elxie-game-runtime :where(button:not([class*="aspect-square"])) { min-height:3rem; }
+.elxie-game-runtime :where(button:disabled) { cursor:not-allowed; }
+/* The arena uses inherited legacy variables; dialogs independently use light tokens. */
+.elxie-game-runtime .elxie-theme { color:var(--elxie-ink); background:var(--elxie-canvas); }
+.elxie-drive-overlay { overflow:auto; overscroll-behavior:contain; }
+@media(max-height:650px) and (orientation:portrait) {
+  .elxie-drive-overlay>div { min-height:36rem; }
+}
+@media(orientation:landscape) {
+  .elxie-drive-overlay>div { min-height:36rem; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .elxie-game-runtime :where(.animate-bounce,.animate-pulse,.animate-shake) { animation:none !important; }
+  .elxie-game-runtime :where(button,section) { transition-duration:0s !important; }
+}
+
+.elxie-arena-shell { background:#172B40; }

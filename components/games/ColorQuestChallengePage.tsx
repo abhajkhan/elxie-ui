@@ -195,13 +195,13 @@ export default function ColorQuestChallengePage() {
 
   if (!levelMeta) {
     return (
-      <main className="min-h-0">
+      <main className="elxie-game-runtime min-h-0">
         <SubPageHeader
           title="Unknown level"
           backHref={`/playground/${params.mode}/challenges`}
         />
 
-        <div className="mx-auto min-h-0 max-w-md px-4 pb-10 pt-0">
+        <div className="elxie-game-content mx-auto min-h-0 max-w-md px-4 pb-4 pt-0">
           <p className="text-sm text-white/50">
             That level doesn&apos;t exist. Head back and pick another one.
           </p>
@@ -211,14 +211,14 @@ export default function ColorQuestChallengePage() {
   }
 
   return (
-    <main className="min-h-0 pb-16">
+    <main className="elxie-game-runtime min-h-0">
       <SubPageHeader
         title={`${game?.title ?? "Colour Quest"} \u00b7 Level ${levelMeta.id}`}
         subtitle={`${levelMeta.difficulty} difficulty \u00b7 ${levelMeta.timing} speed`}
         backHref={`/playground/${params.mode}/challenges`}
       />
 
-      <div className="mx-auto min-h-0 max-w-md px-4 pb-10 pt-0">
+      <div className="elxie-game-content mx-auto min-h-0 max-w-md px-4 pb-4 pt-0">
         {/* Header Section */}
         <section className="rounded-2xl border border-white/10 bg-surface p-5 shadow-lg flex flex-col items-center text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-primary/20 text-primary mb-4 shadow-inner shadow-primary/20">
@@ -326,7 +326,7 @@ export default function ColorQuestChallengePage() {
         {session.status === "playing" && (
           <section
             ref={regionSelectionRef}
-            className="mt-6 scroll-mt-24 rounded-2xl border border-accent/30 bg-surface-light p-5 text-center shadow-xl"
+            className="mt-6 scroll-mt-[calc(var(--elxie-header-height)+var(--elxie-safe-top)+1rem)] rounded-2xl border border-accent/30 bg-surface-light p-5 text-center shadow-xl"
             aria-live="polite"
           >
             <div className="mb-3 flex items-center justify-between text-xs text-white/60">

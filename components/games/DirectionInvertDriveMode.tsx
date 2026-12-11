@@ -92,7 +92,7 @@ export default function DirectionInvertDriveMode({
       role="dialog"
       aria-modal="true"
       aria-label={`Direction Invert level ${levelId}`}
-      className="fixed inset-0 z-[55] flex h-dvh flex-col bg-background pt-safe pb-safe"
+      className="elxie-game-runtime elxie-drive-overlay fixed inset-0 z-[55] flex h-dvh flex-col bg-background pt-safe pb-safe"
     >
       <div className="mx-auto flex h-full w-full max-w-md min-h-0 flex-col gap-2.5 px-4 pt-3 pb-3">
         {/* HUD */}
@@ -122,7 +122,7 @@ export default function DirectionInvertDriveMode({
             type="button"
             onClick={onAbort}
             aria-label="Abort level"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-danger/30 bg-danger/10 text-danger transition hover:bg-danger/20"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-danger/30 bg-danger/10 text-danger transition hover:bg-danger/20"
           >
             <X size={18} />
           </button>

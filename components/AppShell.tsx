@@ -13,7 +13,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   if (mode === "standalone") return <>{children}</>;
   const liveGame = /^\/playground\/[^/]+\/challenges\/[^/]+\/?$/.test(pathname);
   const lightPage = pathname === "/" || pathname === "/settings" || pathname === "/rc-mode" || (pathname.startsWith("/playground") && !liveGame);
-  return <div className={lightPage ? "elxie-app-shell elxie-theme" : "elxie-app-shell"}>
+  return <div className={lightPage ? "elxie-app-shell elxie-theme" : liveGame ? "elxie-app-shell elxie-arena-shell" : "elxie-app-shell"}>
     {isSignedIn && mode === "root" && <AppHeader />}
     <div className="elxie-app-content">{children}</div>
     {isSignedIn && <><BottomNav /><BluetoothConnectionGate /></>}
