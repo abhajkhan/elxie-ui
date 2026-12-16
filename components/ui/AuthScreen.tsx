@@ -16,7 +16,7 @@ export const authAppearance = {
   elements: {
     rootBox: { width: "100%" },
     cardBox: { width: "100%", boxShadow: "none" },
-    card: { padding: "1.25rem 0", boxShadow: "none" },
+    card: { padding: "1.25rem 0.625rem", boxShadow: "none" },
     headerTitle: { fontFamily: "var(--elxie-font-display)", fontSize: "1.625rem", fontWeight: 600 },
     headerSubtitle: { fontSize: "1rem" },
     formFieldLabel: { fontSize: "0.875rem", fontWeight: 800 },

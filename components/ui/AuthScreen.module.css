@@ -1,6 +1,7 @@
 .screen {
   min-height: 100dvh;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: max(1.5rem, env(safe-area-inset-top)) max(1.375rem, env(safe-area-inset-right))
     max(1.5rem, env(safe-area-inset-bottom)) max(1.375rem, env(safe-area-inset-left));
@@ -13,6 +14,7 @@
 
 .welcome {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 10px;
   text-align: center;
@@ -42,6 +44,7 @@
 
 .actions {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   width: 100%;
   gap: .75rem;
 }

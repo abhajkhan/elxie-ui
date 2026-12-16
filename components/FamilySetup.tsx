@@ -190,7 +190,6 @@ export default function FamilySetup({ parentId, home, children }: {
         <div className={`elxie-stack ${styles.panel}`}>
           <div className="elxie-modal-heading">
             <IconButton label="Back to Home" variant="ghost" icon={<ArrowLeft />} onClick={() => go("home")} />
-            <SettingsLock />
           </div>
           <Image loading="eager" src="/brand/elxie-happy.svg" width={200} height={150} alt="" unoptimized
             className={`${auth.robot} ${styles.robot}`} />
@@ -215,7 +214,6 @@ export default function FamilySetup({ parentId, home, children }: {
       <header>
         {back ? <IconButton variant="ghost" disabled={busy || connecting} label="Back" icon={<ArrowLeft />} onClick={() => go(back)} /> : <span />}
         <h1 aria-live="polite">{titles[step]}</h1>
-        <SettingsLock />
       </header>
       {progress >= 0 && !existing && <div className={styles.dots} role="img" aria-label={`Step ${progress + 1} of 3`}>
         {[0,1,2].map(index => <i key={index} data-active={index === progress} />)}

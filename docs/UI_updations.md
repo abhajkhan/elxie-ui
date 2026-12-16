@@ -21,7 +21,7 @@ The final flow combines the prototype’s two-card setup with automatic profile 
 - The welcome screen uses the prototype’s ELXIE wordmark, smiling orange robot, ivory background, rounded buttons and four-second idle animation. Removed demo notes, simulated account instructions and the setup time estimate.
 - **Create a parent account** opens `/sign-up`. **I already have an account** opens `/sign-in`. Both forms have a Back action and use the app’s typography and colours.
 - Clerk handles account creation, verification, login and password recovery. The configured signup form showed username, email and password. Login accepted email or username and password. Children do not need separate credentials.
-- Opening signup while already signed in now offers **Continue to Home** or **Sign out and create a parent account**. A session created during verification can finish the signup flow without triggering this prompt.
+- A new tab or build signs out a restored Clerk session before showing the app or the requested login or signup form. Refreshing the same tab and build keeps the current login. Verification can finish across redirects.
 
 ### First-time setup and robot connection
 
@@ -113,7 +113,7 @@ The connection screen explains unsupported browsers, cancelled selection and con
 
 - Home now has two adjacent icon buttons beside the child’s name. Tap the people icon to switch profiles. Hold the lock for 1.5 seconds to open Settings.
 - The lock fills during the hold. Releasing early, moving away or losing focus cancels the action. A short press shows a hint. Enter and Space support the same hold with a keyboard.
-- Settings contains the account, sign-out, Bluetooth, battery and firmware controls. Leaving Settings locks it again. Opening a Settings or firmware link directly also requires the hold. This gesture is a UI safeguard. Clerk still handles authentication.
+- Settings contains the account, sign-out, Bluetooth, battery and firmware controls. Leaving Settings locks it again. Direct links to locked Settings or firmware return to Home. The lock appears only on Home, including when family loading fails and the parent continues without a profile. This gesture is a UI safeguard. Clerk still handles authentication.
 
 ### Bottom navigation
 
@@ -182,3 +182,29 @@ The [Adventure map](../app/adventure/page.tsx) gives each stop more vertical spa
 ## 12. Back to Adventure
 
 The top Back button on every [game and chapter preview](../components/adventure/Preview.tsx) now returns directly to the Adventure map, skipping the chapter list.
+
+## 13. Login sessions, Settings access and button clipping
+
+### Login and signup
+
+- [LoginSession](../components/LoginSession.tsx) checks a tab-specific marker for the current build before loading the app or syncing the parent account. Refreshing the same tab keeps the approved login. A fresh tab or different build without a matching marker signs out the restored Clerk session.
+- **Create a parent account** opens a fresh signup form even when the tab already has an approved login. The previous “You’re already signed in” prompt was removed. The [session checks](../lib/ui/loginSession.ts) allow a newly created session to finish verification across redirects.
+- Automatic sign-out clears the local progress cache and can sign out other tabs sharing the same Clerk session.
+
+### Settings
+
+Removed the lock from profile loading, the introduction, robot connection, child registration and the child picker. Parents can open [Settings](../components/SettingsAccess.tsx) by holding the Home lock for 1.5 seconds. Direct visits to locked Settings or firmware return to Home.
+
+### Button clipping
+
+The [shared login and signup form](../components/ui/AuthScreen.tsx) now has horizontal padding so Clerk’s card no longer clips button edges, input borders or focus outlines. The [Welcome and authentication grids](../components/ui/AuthScreen.module.css) can shrink to fit narrow screens.
+
+### Verification
+
+- All 39 tests passed, including four [login session tests](../lib/ui/loginSession.test.ts). TypeScript and targeted lint checks passed. Repository-wide lint still reported unrelated errors.
+- Chromium checks at 320, 360, 390 and 768 px confirmed the fix on login and signup. No additional button clipping was found on Welcome, setup, child registration, the profile picker, Home, Adventure, Journal, Playground, Programs or Settings.
+- Signed-in layout checks used simulated family data. Live Clerk login, signup and session restoration were not tested end to end.
+
+### Fork sync · 17 December 2026
+
+- Resolved the test script conflict in [package.json](../package.json) by keeping both the login session and progress store tests. Retained the upstream .mjs icon generator.

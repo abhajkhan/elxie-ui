@@ -7,6 +7,7 @@ import "./mobile-shell.css";
 import "./core-screens.css";
 import "./game-screens.css";
 import { BleProvider } from "@/context/BleContext";
+import LoginSession from "@/components/LoginSession";
 import AppShell from "@/components/AppShell";
 import UserSync from "@/components/UserSync";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
@@ -48,10 +49,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           signIn: { start: { title: "Log in", subtitle: "Welcome back to ELXIE.", actionLink: "Create a parent account" } },
           signUp: { start: { title: "Create a parent account", subtitle: "Use your details. Your children won’t need a login.", actionLink: "Log in" } },
         }}>
-          <UserSync />
-          <BleProvider>
-            <AppShell>{children}</AppShell>
-          </BleProvider>
+          <LoginSession>
+            <UserSync />
+            <BleProvider>
+              <AppShell>{children}</AppShell>
+            </BleProvider>
+          </LoginSession>
         </ClerkProvider>
         <ServiceWorkerRegister />
       </body>

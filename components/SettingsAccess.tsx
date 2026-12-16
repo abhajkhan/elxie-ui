@@ -1,9 +1,9 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { redirect, usePathname, useRouter } from "next/navigation";
 import { LockKeyhole, LockKeyholeOpen } from "lucide-react";
-import { ButtonLink, IconButton } from "./ui/primitives";
+import { IconButton } from "./ui/primitives";
 import styles from "./SettingsAccess.module.css";
 
 const Unlock = createContext<() => void>(() => {});
@@ -25,18 +25,8 @@ export function SettingsAccess({ children }: { children: ReactNode }) {
     if (!inside) router.push("/settings");
   }
 
-  return <Unlock.Provider value={unlock}>
-    {inside && !unlocked ? (
-      <main className="elxie-theme elxie-screen elxie-auth">
-        <div className="elxie-content elxie-stack text-center">
-          <h1 className="elxie-title">Grown-ups</h1>
-          <p>Hold the lock for 1.5 seconds to open Settings.</p>
-          <div className="justify-self-center"><SettingsLock /></div>
-          <ButtonLink variant="ghost" href="/">Back to Home</ButtonLink>
-        </div>
-      </main>
-    ) : children}
-  </Unlock.Provider>;
+  if (inside && !unlocked) redirect("/");
+  return <Unlock.Provider value={unlock}>{children}</Unlock.Provider>;
 }
 
 export function SettingsLock() {
