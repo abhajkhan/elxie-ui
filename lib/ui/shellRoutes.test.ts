@@ -8,5 +8,5 @@ test("nested routes have their own header", () => {
   for (const p of ["/rc-mode", "/playground/color-quest", "/playground/color-quest/training", "/playground/color-quest/challenges/1"]) assert.equal(getShellMode(p), "nested");
 });
 test("auth, firmware, Blockly and preview own their layout", () => {
-  for (const p of ["/sign-in", "/sign-up/verify", "/settings/firmware", "/playground/blocks/", "/design-system"]) assert.equal(getShellMode(p), "standalone");
+  for (const p of ["/welcome", "/sign-in", "/sign-up/verify", "/settings/firmware", "/playground/blocks/", "/design-system"]) assert.equal(getShellMode(p), "standalone");
 });

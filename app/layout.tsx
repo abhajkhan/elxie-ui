@@ -44,7 +44,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${display.variable} ${bodyFont.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
-        <ClerkProvider>
+        <ClerkProvider localization={{
+          signIn: { start: { title: "Log in", subtitle: "Welcome back to ELXIE.", actionLink: "Create a parent account" } },
+          signUp: { start: { title: "Create a parent account", subtitle: "Use your details. Your children won’t need a login.", actionLink: "Log in" } },
+        }}>
           <UserSync />
           <BleProvider>
             <AppShell>{children}</AppShell>

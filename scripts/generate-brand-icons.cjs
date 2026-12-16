@@ -4,7 +4,7 @@ const { mkdir, writeFile } = require('node:fs/promises');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..', 'public');
 const dir = path.join(root, 'brand');
-const source = path.join(dir, 'elxie-mascot.webp');
+const source = path.join(dir, 'elxie-happy.svg');
 const ivory = '#F7F3EA';
 async function icon(size, ratio) {
   const extent = Math.floor(size * ratio);

@@ -76,10 +76,9 @@
 .elxie-auth { display:grid; align-content:center; }
 .elxie-auth-heading { display:grid; justify-items:center; gap:.5rem; text-align:center; }
 .elxie-auth-icon { display:grid; place-items:center; width:3.5rem; height:3.5rem; border-radius:1rem; background:var(--elxie-teal-soft); color:var(--elxie-action); }
-.elxie-auth-form { min-width:0; display:flex; justify-content:center; }
 
-/* Canonical mascot: opt-in short float; no animation on live driving screens. */
+/* Canonical mascot: opt-in idle float; no animation on live driving screens. */
 .elxie-robot { display:block; object-fit:contain; flex:none; }
-.elxie-robot-float { animation:elxie-robot-float 4s ease-in-out 2; }
+.elxie-robot-float { animation:elxie-robot-float 4s ease-in-out infinite; }
 @keyframes elxie-robot-float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-5px); } }
 @media(prefers-reduced-motion:reduce) { .elxie-robot-float { animation:none; } }

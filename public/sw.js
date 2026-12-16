@@ -1,8 +1,8 @@
 /* ELXIE PWA: cache public assets only; never cache authenticated HTML or RSC. */
 const PREFIX = "elxie-public-";
-const CACHE = PREFIX + "v3";
+const CACHE = PREFIX + "v5";
 const OFFLINE = "/elxie-offline.html";
-const PUBLIC = new Set([OFFLINE, "/brand/elxie-mascot.webp", "/brand/elxie-192.png", "/brand/elxie-512.png", "/brand/elxie-apple.png", "/brand/elxie-maskable-512.png", "/brand/elxie-favicon-32.png", "/favicon.ico"]);
+const PUBLIC = new Set([OFFLINE, "/brand/elxie-happy.svg", "/brand/elxie-192.png", "/brand/elxie-512.png", "/brand/elxie-apple.png", "/brand/elxie-maskable-512.png", "/brand/elxie-favicon-32.png", "/favicon.ico"]);
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll([...PUBLIC])));
@@ -33,6 +33,9 @@ async function asset(request) {
   const response = await fetch(request);
   const policy = response.headers.get("Cache-Control") || "";
   const type = response.headers.get("Content-Type") || "";
+  // Dev bundles can reuse URLs between builds. Only cache immutable Next assets.
+  const nextAsset = new URL(request.url).pathname.startsWith("/_next/static/");
+  if (nextAsset && !/\bimmutable\b/i.test(policy)) return response;
   if (cache && response.ok && response.type === "basic" && !response.redirected &&
       !/\b(private|no-store)\b/i.test(policy) && !/text\/html|text\/x-component/i.test(type)) {
     await cache.put(request, response.clone()).catch(() => {});

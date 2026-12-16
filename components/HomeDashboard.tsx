@@ -31,13 +31,12 @@ function summarize(levels: ReturnType<typeof readLocalProgress>, total: number):
 }
 
 const ChallengeProgress = memo(function ChallengeProgress() {
-  const [progress, setProgress] = useState<ProgressMap>({});
+  const [progress, setProgress] = useState<ProgressMap>(() =>
+    Object.fromEntries(games.map(game => [game.id, summarize(readLocalProgress(game.slug), game.levels.length)])));
   const [index, setIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     let alive = true;
-    // Same cached progress and merge logic as other game screens.
-    setProgress(Object.fromEntries(games.map(game => [game.id, summarize(readLocalProgress(game.slug), game.levels.length)])));
     void Promise.allSettled(games.map(async game => {
       const result = await fetchAndSyncProgress(game.slug);
       return [game.id, summarize(result.levels ?? readLocalProgress(game.slug), game.levels.length)] as const;
@@ -56,7 +55,7 @@ const ChallengeProgress = memo(function ChallengeProgress() {
   const playedGames = Object.values(progress).filter(p => p.done > 0).length;
   return <Card className="elxie-stack">
     <div className="elxie-modal-heading">
-      <SectionHeading title="Your progress" description="Your best results so far." />
+      <SectionHeading title="Family progress" description="Best results across all players." />
       <Trophy size={24} aria-hidden="true" />
     </div>
     <div className="elxie-progress-summary">
@@ -91,11 +90,10 @@ export default function HomeDashboard() {
   };
   const lights = () => { if (connected) setDialog("lights"); else openModal(); };
   return <section className="elxie-stack" aria-label="Home dashboard">
-    <div><h1 className="elxie-title">Hello, explorer!</h1><p className="elxie-caption">What will you do with ELXIE today?</p></div>
     <Card tone="teal" className="elxie-stack">
       <div className="elxie-modal-heading"><StatusPill tone={connected ? "success" : "neutral"} icon={<Bluetooth />}>{connected ? "Robot connected" : status === "connecting" ? "Connecting…" : "Robot offline"}</StatusPill><IconButton label="Fullscreen robot face" icon={<Maximize2 />} onClick={() => setDialog("pet")} /></div>
       <div className="elxie-pet-hero">
-        <div className="elxie-pet-face"><ElxieRobot size={144} alt="ELXIE robot" className="elxie-pet-image" /></div>
+        <div className="elxie-pet-face"><ElxieRobot floating size={144} alt="ELXIE robot" className="elxie-pet-image" /></div>
         <div className="elxie-stack elxie-pet-copy"><h2 className="elxie-section-title">Meet ELXIE</h2><p>{mood.label}</p><p className="elxie-caption">{mood.tip}</p></div>
       </div>
       <div className="elxie-pet-actions">
@@ -116,6 +114,6 @@ export default function HomeDashboard() {
     <ChallengeProgress />
     {dialog === "lights" && <ColorWheelModal onClose={() => setDialog(null)} sendRgb={sendRgb} />}
     {dialog === "trust" && <Modal title="Robot trust" onClose={() => setDialog(null)}><ProgressBar label="Trust level" value={trust} /><p>This is ELXIE’s in-app play indicator. It is not a score of how good a friend you are.</p><p className="elxie-caption">You can interact using the touch sensor or explore challenges. Play at your own pace.</p></Modal>}
-    {dialog === "pet" && <Modal title="ELXIE" fullscreen onClose={() => setDialog(null)}><div className="elxie-pet-fullscreen"><div className="elxie-pet-face"><ElxieRobot size={192} alt="ELXIE robot" className="elxie-pet-image" /></div><h2 className="elxie-title">{mood.label}</h2><p>{mood.tip}</p></div></Modal>}
+    {dialog === "pet" && <Modal title="ELXIE" fullscreen onClose={() => setDialog(null)}><div className="elxie-pet-fullscreen"><div className="elxie-pet-face"><ElxieRobot floating size={192} alt="ELXIE robot" className="elxie-pet-image" /></div><h2 className="elxie-title">{mood.label}</h2><p>{mood.tip}</p></div></Modal>}
   </section>;
 }

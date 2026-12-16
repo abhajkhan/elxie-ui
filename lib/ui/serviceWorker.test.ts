@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
 type WorkerEvent = { waitUntil?: (p: Promise<unknown>) => void; request?: { url: string; method: string; mode: string; headers: Headers }; respondWith?: (p: Promise<unknown>) => void };
-function worker() {
+function worker(policy = "public, max-age=31536000, immutable") {
   const handlers = new Map<string, (event: WorkerEvent) => void>();
   const deleted: string[] = [], writes: string[] = [], precache: string[] = [];
   const cache = {
@@ -15,11 +15,11 @@ function worker() {
   let online = true;
   const fetch = async () => {
     if (!online) throw new Error("offline");
-    return { ok: true, type: "basic", redirected: false, headers: new Headers({ "Content-Type": "application/javascript" }), clone: () => new Response("asset") };
+    return { ok: true, type: "basic", redirected: false, headers: new Headers({ "Content-Type": "application/javascript", "Cache-Control": policy }), clone: () => new Response("asset") };
   };
   runInNewContext(readFileSync("public/sw.js", "utf8"), {
     self: { location: { origin: "https://elxie.test" }, addEventListener: (type: string, fn: (event: WorkerEvent) => void) => handlers.set(type, fn) },
-    caches: { open: async () => cache, keys: async () => ["robo-controller-v1", "elxie-public-v1", "elxie-public-v2", "elxie-public-v3", "unrelated"], delete: async (name: string) => { deleted.push(name); } },
+    caches: { open: async () => cache, keys: async () => ["robo-controller-v1", "elxie-public-v1", "elxie-public-v2", "elxie-public-v3", "elxie-public-v4", "unrelated"], delete: async (name: string) => { deleted.push(name); } },
     URL, Response, fetch,
   });
   function lifecycle(type: string) {
@@ -36,8 +36,8 @@ function worker() {
 }
 test("precache excludes protected pages and activation removes only owned caches", async () => {
   const w = worker(); await w.lifecycle("install"); await w.lifecycle("activate");
-  assert.deepEqual(w.precache.sort(), ["/elxie-offline.html", "/brand/elxie-mascot.webp", "/brand/elxie-192.png", "/brand/elxie-512.png", "/brand/elxie-apple.png", "/brand/elxie-maskable-512.png", "/brand/elxie-favicon-32.png", "/favicon.ico"].sort());
-  assert.deepEqual(w.deleted.sort(), ["elxie-public-v1", "elxie-public-v2", "robo-controller-v1"].sort());
+  assert.deepEqual(w.precache.sort(), ["/elxie-offline.html", "/brand/elxie-happy.svg", "/brand/elxie-192.png", "/brand/elxie-512.png", "/brand/elxie-apple.png", "/brand/elxie-maskable-512.png", "/brand/elxie-favicon-32.png", "/favicon.ico"].sort());
+  assert.deepEqual(w.deleted.sort(), ["elxie-public-v1", "elxie-public-v2", "elxie-public-v3", "elxie-public-v4", "robo-controller-v1"].sort());
 });
 test("private and cross-origin requests bypass the cache", () => {
   const w = worker();
@@ -55,4 +55,9 @@ test("navigations never write to cache and offline uses generic fallback", async
 test("public static chunks can be cached", async () => {
   const w = worker(); await w.request("/_next/static/chunks/app.js");
   assert.deepEqual(w.writes, ["https://elxie.test/_next/static/chunks/app.js"]);
+});
+test("development chunks are never cached across builds", async () => {
+  const w = worker("no-cache, must-revalidate");
+  await w.request("/_next/static/chunks/app.js");
+  assert.deepEqual(w.writes, []);
 });

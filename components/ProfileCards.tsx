@@ -1,0 +1,51 @@
+import Image from "next/image";
+import { Plus } from "lucide-react";
+import { cards, type Card, type Child } from "@/lib/family";
+import styles from "./FamilySetup.module.css";
+
+export function Animal({ card }: { card: Card }) {
+  return <span className={styles.animal} data-card={card}>
+    <Image src={`/brand/${cards[card].toLowerCase()}.svg`} width={70} height={70} alt="" unoptimized />
+  </span>;
+}
+
+export function CardChoice({ profiles, value, onChange }: {
+  profiles: Child[];
+  value: Card;
+  onChange: (card: Card) => void;
+}) {
+  return <fieldset>
+    <legend>Which profile card is theirs?</legend>
+    <div className={styles.grid}>
+      {(["A", "B"] as const).map(card => {
+        const owner = profiles.find(profile => profile.card === card);
+        return <button type="button" key={card} className={styles.choice}
+          disabled={!!owner} aria-pressed={value === card} onClick={() => onChange(card)}>
+          <Animal card={card} />
+          <strong>{cards[card]} card</strong>
+          <small>{owner ? `Used by ${owner.name}` : `Card ${card}`}</small>
+        </button>;
+      })}
+    </div>
+  </fieldset>;
+}
+
+export function PlayerCards({ profiles, onPick, onAdd }: {
+  profiles: Child[];
+  onPick: (id: string) => void;
+  onAdd: () => void;
+}) {
+  return <div className={styles.grid}>
+    {profiles.map(child => <button type="button" key={child.childId} className={styles.player}
+      data-card={child.card} onClick={() => onPick(child.childId)}>
+      <Animal card={child.card} />
+      <strong>{child.name}</strong>
+      <small>{cards[child.card]} · Card {child.card}</small>
+    </button>)}
+    {profiles.length === 1 && <button type="button" className={styles.player} onClick={onAdd}>
+      <span className={styles.animal}><Plus size={36} aria-hidden="true" /></span>
+      <strong>Add a child</strong>
+      <small>Grown-ups</small>
+    </button>}
+  </div>;
+}
