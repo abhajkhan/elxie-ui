@@ -106,3 +106,79 @@ The connection screen explains unsupported browsers, cancelled selection and con
 - [Family setup](../components/FamilySetup.tsx), [profile cards](../components/ProfileCards.tsx), [child Home](../components/ProfileHome.tsx), [family validation](../lib/family.ts) and [family API](../app/api/children/route.ts)
 - [RobotLink](../lib/robot/RobotLink.ts), [BLE adapter](../lib/robot/BleRobotLink.ts), [SimRobot](../lib/robot/sim/SimRobot.ts) and [simulator adapter](../lib/robot/sim/SimRobotLink.ts)
 - [Shared robot](../components/ui/ElxieRobot.tsx), [icon generation](../scripts/generate-brand-icons.cjs) and [service worker](../public/sw.js)
+
+## 6. Profile controls, parent settings and child navigation
+
+### Profile and Settings buttons
+
+- Home now has two adjacent icon buttons beside the child’s name. Tap the people icon to switch profiles. Hold the lock for 1.5 seconds to open Settings.
+- The lock fills during the hold. Releasing early, moving away or losing focus cancels the action. A short press shows a hint. Enter and Space support the same hold with a keyboard.
+- Settings contains the account, sign-out, Bluetooth, battery and firmware controls. Leaving Settings locks it again. Opening a Settings or firmware link directly also requires the hold. This gesture is a UI safeguard. Clerk still handles authentication.
+
+### Bottom navigation
+
+| Tab | Destination |
+| --- | --- |
+| [Home](../components/HomeDashboard.tsx) | Selected child, ELXIE and play shortcuts. Free Ride remains accessible here. |
+| [Adventure](../app/adventure/page.tsx) | A trail through the current games, with level completion and stars for each stop. |
+| [Programs](../app/programs/page.tsx) | Open ELXIE Blocks or resume the latest workspace saved on this device. Closing the editor from this flow returns to Programs. |
+| [Journal](../app/journal/page.tsx) | Family-wide stars, level stamps and discoveries from completed challenges. |
+
+The new [bottom bar](../components/BottomNav.tsx) replaces the earlier Home, Playground and Settings tabs. Playground remains available through **All games**. Free Ride has no separate tab.
+
+Mobile-width Chromium checks with sample data covered the icon-only switcher, [unlock animation](../components/SettingsAccess.tsx), early release, successful hold, relocking, firmware access and all four tabs.
+
+## 7. Home battery indicators and lighting controls
+
+- Removed **Lights** and **Robot lights** from [Home](../components/HomeDashboard.tsx), including the Home colour wheel and LED commands. The existing [Free Ride controller](../components/ControlPanel.tsx) retains its lighting controls.
+- Placed the **Robot** and **Remote** battery gauges together below ELXIE’s avatar and moved **Trust** beside the robot description. **Journal** fills the former Robot lights tile in the play grid.
+- Home and [Settings](../app/settings/page.tsx) share the same [battery indicators](../components/ui/BatteryIndicators.tsx). Each device has a rounded gauge and percentage based on Bluetooth telemetry. Normal readings use teal. Readings below 20% use a red warning treatment.
+- A dash indicates an unavailable reading. A reported 0% remains visible. Disconnecting clears both displayed readings, and a missing remote reading leaves the robot gauge available.
+
+All 33 project tests, TypeScript and targeted lint checks passed. Five additional render checks used simulated readings to cover normal levels, the 20% threshold, zero charge, missing or invalid readings, and disconnection. Physical battery readings remain unverified.
+
+## 8. Compact battery display on Home
+
+- Restored **Trust** to its original position on the left below the robot and description.
+- Replaced the full-width battery row with small Robot and Remote readings stacked in the former **Lights** position on the right. Settings keeps the larger gauges.
+
+## 9. Home cleanup and mission previews
+
+### Home
+
+- Removed **Link ELXIE**, **Manage ELXIE**, **Simulate cards** and the simulator control panel from Home. The initial setup choices, Bluetooth controls in Settings and the underlying robot adapters remain available.
+- Removed the old game progress carousel and standalone connection button. The adventure section opens the first chapter or the full Playground catalogue. Free Ride retains its connection prompt. Trust and the compact battery readings stay in place.
+
+### Playground and Adventure
+
+[Playground](../app/playground/page.tsx) now lists four illustrated chapters. The [Adventure map](../app/adventure/page.tsx) follows a winding route from Wake Up to the ELXIE Licence. Both views use the same [22 mission previews](../data/adventures.ts) from the supplied prototype.
+
+| Chapter | Theme | Missions |
+| --- | --- | --- |
+| Hello, ELXIE! | Driving and control | 1.1–1.4 |
+| Card Magic | Instructions and order | 2.1–2.6 |
+| ELXIE Can See! | Senses and rules | 3.1–3.5 |
+| Road Builders | Tracks and speed | 4.1–4.7 |
+
+- Tap a chapter to see its missions, or open a numbered stop directly from the map. Each [preview](../components/adventure/Preview.tsx) includes an [illustration](../components/adventure/Scene.tsx), a task, materials, hints, star goals and a learning takeaway. Missions with step-by-step instructions include an expandable guide.
+- Old game links return to Playground. The Blocks editor remains available through Programs. Existing game records have been preserved.
+
+### Explorer Journal
+
+The [Journal](../app/journal/page.tsx) shows the selected child’s name and animal, four chapter groups and 22 empty stamps. Each stamp opens its mission preview. These screens do not start games, send mission commands or award progress. Counts start at zero until robot-reported mission results are integrated.
+
+### Verification
+
+All 35 tests passed, along with TypeScript and targeted lint checks. An isolated mobile-width Chromium run with a sample child covered Home, Playground, Adventure, Journal, all four chapter views and all 22 mission previews. A separate route check with mocked Next.js navigation covered legacy redirects and the Blocks entry point.
+
+## 10. Journal star rows
+
+Each [Journal](../app/journal/page.tsx) stamp now shows the game name, mission number, icon and three outlined stars. The stamps wrap into columns to suit the screen width. Tapping a stamp opens the game’s three star goals. All stars stay empty until mission results are available.
+
+## 11. Adventure trail
+
+The [Adventure map](../app/adventure/page.tsx) gives each stop more vertical space and each chapter its own landscape colors. A wider dashed trail connects the numbered stops. Mini ELXIE, owl and turtle avatars appear between games alongside flowers, trees and sparkles. The avatars stay still when reduced motion is enabled. All 22 stops still open their mission previews.
+
+## 12. Back to Adventure
+
+The top Back button on every [game and chapter preview](../components/adventure/Preview.tsx) now returns directly to the Adventure map, skipping the chapter list.

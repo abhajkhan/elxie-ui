@@ -1,23 +1,16 @@
 "use client";
 
 import { UserButton, useClerk, useUser } from "@clerk/nextjs";
-import { Battery, Bluetooth, Cpu, LogOut, Unplug, CircleHelp } from "lucide-react";
-import { useBleBattery, useBleConnection } from "@/context/BleContext";
+import BatteryIndicators from "@/components/ui/BatteryIndicators";
+import { Bluetooth, Cpu, LogOut, Unplug, CircleHelp } from "lucide-react";
+import { useBleConnection } from "@/context/BleContext";
 import { clearAllLocalProgress } from "@/lib/progressStore";
 import { Button, ButtonLink, Card, SectionHeading, StatusPill } from "@/components/ui/primitives";
-
-function BatteryStatus({ label, pct }: { label: string; pct?: number | null }) {
-  const value = typeof pct === "number" && Number.isFinite(pct) ? Math.round(Math.max(0, Math.min(100, pct))) : null;
-  return <span className="elxie-battery" data-low={value !== null && value < 20 || undefined}>
-    <Battery size={15} aria-hidden="true" /><span>{label}: {value === null ? "—" : value + "%"}</span>
-  </span>;
-}
 
 export default function SettingsPage() {
   const { user } = useUser();
   const { signOut } = useClerk();
   const { status, deviceInfo, disconnect, openModal } = useBleConnection();
-  const battery = useBleBattery();
   const connected = status === "connected";
   const connecting = status === "connecting";
   const email = user?.emailAddresses.find(item => item.id === user.primaryEmailAddressId)?.emailAddress ?? user?.emailAddresses[0]?.emailAddress ?? "No email address";
@@ -35,10 +28,7 @@ export default function SettingsPage() {
       <SectionHeading title="Your robot" description="Connect to ELXIE or manage the current connection." />
       <StatusPill tone={connected ? "success" : connecting ? "warning" : "neutral"} icon={<Bluetooth />}>{connected ? "Connected" : connecting ? "Connecting…" : "Not connected"}</StatusPill>
       {connected && <p className="elxie-body break-words">{deviceInfo?.name ?? "ELXIE"} · {deviceInfo?.model ?? "Robot"}</p>}
-      {connected && <div className="elxie-row">
-        <BatteryStatus label="Robot" pct={battery.robot} />
-        <BatteryStatus label="Remote" pct={battery.remote} />
-      </div>}
+      {connected && <BatteryIndicators />}
       <Button variant={connected ? "outline" : "secondary"} fullWidth disabled={connecting} icon={connected ? <Unplug /> : <Bluetooth />} onClick={() => { if (connected) disconnect(); else openModal(); }}>{connected ? "Disconnect robot" : connecting ? "Connecting…" : "Connect robot"}</Button>
     </Card>
     <Card className="elxie-stack">

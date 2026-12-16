@@ -16,12 +16,6 @@
 .elxie-activity strong { font-family:var(--elxie-font-display); font-weight:600; font-size:1.125rem; }
 .elxie-activity span { font-size:.875rem; color:var(--elxie-muted); }
 .elxie-activity:active { transform:scale(.98); }
-.elxie-progress-summary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; }
-.elxie-progress-summary>div { background:var(--elxie-soft); border-radius:1rem; display:grid; justify-items:center; gap:.25rem; padding:.75rem; text-align:center; }
-.elxie-progress-summary strong { font-size:1.25rem; }
-.elxie-progress-summary span { font-size:.875rem; color:var(--elxie-muted); }
-.elxie-game-preview { display:grid; gap:.75rem; min-width:0; }
-.elxie-progress-nav { display:grid; grid-template-columns:3rem minmax(0,1fr) 3rem; align-items:center; gap:.5rem; text-align:center; }
 .elxie-pet-fullscreen { display:grid; justify-items:center; align-content:center; gap:1rem; min-height:calc(100dvh - 10rem); text-align:center; }
 .elxie-pet-fullscreen .elxie-pet-face { max-width:min(12rem,65dvh); }
 .elxie-profile-row { display:flex; align-items:center; gap:.75rem; min-width:0; }
@@ -82,3 +76,9 @@
 .elxie-robot-float { animation:elxie-robot-float 4s ease-in-out infinite; }
 @keyframes elxie-robot-float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-5px); } }
 @media(prefers-reduced-motion:reduce) { .elxie-robot-float { animation:none; } }
+
+/* Shared chapter colours for the adventure map, previews and journal. */
+.elxie-theme [data-chapter="1"] { --tint:var(--elxie-teal-soft); --accent:var(--elxie-teal); }
+.elxie-theme [data-chapter="2"] { --tint:var(--elxie-coral-soft); --accent:var(--elxie-coral); }
+.elxie-theme [data-chapter="3"] { --tint:var(--elxie-amber-soft); --accent:#C99434; }
+.elxie-theme [data-chapter="4"] { --tint:var(--elxie-blue-soft); --accent:#5B86C4; }

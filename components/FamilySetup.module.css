@@ -81,13 +81,8 @@
 [data-card="B"].animal, .player[data-card="B"] { background: var(--elxie-coral-soft); }
 .explorer {
   display: grid;
-  grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+  grid-template-columns: 3.5rem minmax(0, 1fr) auto auto;
   align-items: center;
   gap: .6rem;
   overflow-wrap: anywhere;
-}
-.explorer button { padding-inline: .75rem; font-size: .875rem; }
-@media (max-width: 380px) {
-  .explorer { grid-template-columns: 3.5rem minmax(0, 1fr); }
-  .explorer button { grid-column: 1 / -1; }
 }

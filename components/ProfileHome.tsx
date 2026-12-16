@@ -3,13 +3,14 @@
 import { Animal } from "./ProfileCards";
 import styles from "./FamilySetup.module.css";
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
-import { Bluetooth, Plus, RotateCcw, Users } from "lucide-react";
+import { Plus, Users } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
 import { cards, type Family } from "@/lib/family";
 import { activeChild, cardIds, syncProfiles, type ProfileList } from "@/lib/robot/RobotLink";
 import { SimRobot } from "@/lib/robot/sim/SimRobot";
 import { SimRobotLink } from "@/lib/robot/sim/SimRobotLink";
-import { Button, Card } from "./ui/primitives";
+import { SettingsLock } from "./SettingsAccess";
+import { Button, Card, IconButton } from "./ui/primitives";
 
 type Props = {
   parentId: string;
@@ -17,19 +18,15 @@ type Props = {
   snapshot: ProfileList | null;
   setSnapshot: Dispatch<SetStateAction<ProfileList | null>>;
   simulate: boolean;
-  onMode: (enabled: boolean) => void;
-  onConnect: () => void;
   onAdd: () => void;
   selectedId: string | null;
-  onSelect: (id: string | null) => void;
   onSwitch: () => void;
 };
 
-export default function ProfileHome({ parentId, family, snapshot, setSnapshot, simulate, onMode, onConnect, onAdd, selectedId, onSelect, onSwitch }: Props) {
+export default function ProfileHome({ parentId, family, snapshot, setSnapshot, simulate, onAdd, selectedId, onSwitch }: Props) {
   const ble = useBleConnection();
   const paired = !!family.robotId && ble.deviceInfo?.deviceId === family.robotId;
   const live = paired ? ble.profileLink : null;
-  const [sim, setSim] = useState<SimRobotLink | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const key = "elxie_last_card:" + parentId + ":" + family.robotId;
@@ -59,7 +56,6 @@ export default function ProfileHome({ parentId, family, snapshot, setSnapshot, s
       if (disposed) return;
       const simulator = simulate ? new SimRobotLink(new SimRobot(localStorage, parentId)) : null;
       const link = simulator ?? live;
-      setSim(simulator);
       if (!link) {
         setSnapshot(cachedProfile());
         return;
@@ -101,11 +97,6 @@ export default function ProfileHome({ parentId, family, snapshot, setSnapshot, s
   const robotChild = activeChild(family.children, snapshot?.activeCardId ?? null);
   const child = family.children.find(item => item.childId === selectedId) ?? robotChild;
   const registered = snapshot?.profiles.some(p => p.cardId === cardIds[child.card]);
-  const source = snapshot?.activeCardSource;
-  function run(action: () => void) {
-    try { action(); } catch { setError("Couldn’t update the simulated robot. Check browser storage."); }
-  }
-
   return <section className="elxie-stack" aria-label="Child profile">
     {snapshot && <>
       <div className={styles.explorer} aria-live="polite">
@@ -114,7 +105,8 @@ export default function ProfileHome({ parentId, family, snapshot, setSnapshot, s
           <span className="elxie-caption">Explorer · {cards[child.card]}</span>
           <h1 className="elxie-section-title">{child.name}</h1>
         </div>
-        <Button variant="outline" icon={<Users />} onClick={onSwitch}>Switch profiles</Button>
+        <IconButton label="Switch profiles" title="Switch profiles" icon={<Users />} onClick={onSwitch} />
+        <SettingsLock />
       </div>
       {registered && snapshot.activeCardId && snapshot.activeCardId !== cardIds[child.card] &&
         <Card tone="amber" role="status">{simulate ? "The simulator" : "ELXIE"} has the {cards[robotChild.card]} card. Insert the {cards[child.card]} card to play as {child.name}.</Card>}
@@ -123,22 +115,6 @@ export default function ProfileHome({ parentId, family, snapshot, setSnapshot, s
     {!snapshot && !error && <p role="status">Opening profile…</p>}
     {error && <div role="alert" className="elxie-stack"><p>{error}</p>
       <Button variant="outline" onClick={() => { setError(""); setAttempt(attempt + 1); }}>Retry card sync</Button>
-    </div>}
-    {simulate ? <Card tone="amber" className="elxie-stack">
-      <h2 className="elxie-section-title">Profile simulator</h2>
-      {sim && snapshot && <>
-        <p role="status">{source === "restored" ? "Last card restored" : source === "inserted" ? "Card inserted" : "Default card"} · {cards[robotChild.card]}</p>
-        <div className="elxie-grid">
-          {family.children.map(item => <Button key={item.childId} variant="outline"
-            disabled={!snapshot.profiles.some(p => p.cardId === cardIds[item.card])}
-            onClick={() => run(() => { sim.insert(cardIds[item.card]); onSelect(null); })}>Insert {cards[item.card]}</Button>)}
-        </div>
-        <Button variant="outline" icon={<RotateCcw />} onClick={() => run(() => sim.restart())}>Restart simulator</Button>
-      </>}
-      <Button variant="ghost" onClick={() => onMode(false)}>Exit simulator</Button>
-    </Card> : <div className="elxie-grid">
-      <Button variant="outline" icon={<Bluetooth />} onClick={onConnect}>{paired ? "Manage ELXIE" : "Link ELXIE"}</Button>
-      <Button variant="outline" onClick={() => onMode(true)}>Simulate cards</Button>
     </div>}
   </section>;
 }

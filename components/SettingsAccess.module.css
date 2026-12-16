@@ -1,0 +1,43 @@
+.wrap { position: relative; }
+.lock {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.lock::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--elxie-teal-soft);
+  transform-origin: left;
+  transform: scaleX(0);
+  animation-duration: inherit;
+}
+.lock[data-state="holding"]::before {
+  animation-name: fill;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+.lock[data-state="open"]::before { transform: scaleX(1); }
+@keyframes fill { to { transform: scaleX(1); } }
+.hint {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + .4rem);
+  right: 0;
+  width: 12rem;
+  padding: .6rem .85rem;
+  border-radius: .875rem;
+  background: var(--elxie-ink);
+  color: white;
+  text-align: center;
+  font-size: .85rem;
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lock[data-state="holding"]::before { animation: none; transform: scaleX(1); }
+}

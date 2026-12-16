@@ -1,17 +1,19 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { createContext, useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
-import { UserButton } from "@clerk/nextjs";
+import { SettingsLock } from "./SettingsAccess";
 import { ArrowLeft, Bluetooth } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
 import { CardChoice, PlayerCards } from "./ProfileCards";
-import { type Card, type Family } from "@/lib/family";
+import { type Card, type Child, type Family } from "@/lib/family";
 import { Button, IconButton } from "./ui/primitives";
 import ProfileHome from "./ProfileHome";
-import type { ProfileList } from "@/lib/robot/RobotLink";
+import { activeChild, type ProfileList } from "@/lib/robot/RobotLink";
 import auth from "./ui/AuthScreen.module.css";
 import styles from "./FamilySetup.module.css";
+
+export const ExplorerContext = createContext<Child | null>(null);
 
 type Step = "loading" | "intro" | "connect" | "add" | "profiles" | "home";
 const titles = {
@@ -122,7 +124,11 @@ export default function FamilySetup({ parentId, home, children }: {
     }
   }
 
-  if (!home) return children(null);
+  if (!home) {
+    const child = family.children.find(item => item.childId === selectedId)
+      ?? activeChild(family.children, snapshot?.activeCardId ?? null);
+    return <ExplorerContext.Provider value={child ?? null}>{children(null)}</ExplorerContext.Provider>;
+  }
 
   const back = step === "connect" ? (existing ? "home" : "intro")
     : step === "add" ? (existing ? "profiles" : "connect") : null;
@@ -184,7 +190,7 @@ export default function FamilySetup({ parentId, home, children }: {
         <div className={`elxie-stack ${styles.panel}`}>
           <div className="elxie-modal-heading">
             <IconButton label="Back to Home" variant="ghost" icon={<ArrowLeft />} onClick={() => go("home")} />
-            <UserButton />
+            <SettingsLock />
           </div>
           <Image loading="eager" src="/brand/elxie-happy.svg" width={200} height={150} alt="" unoptimized
             className={`${auth.robot} ${styles.robot}`} />
@@ -198,9 +204,9 @@ export default function FamilySetup({ parentId, home, children }: {
         {error && <p role="alert">{error}</p>}
         {existing ? <ProfileHome key={simulate ? "sim" : "live"} parentId={parentId} family={family} simulate={simulate}
           snapshot={snapshot} setSnapshot={setSnapshot}
-          selectedId={selectedId} onSelect={onSelect} onSwitch={() => go("profiles")}
-          onMode={changeMode} onConnect={() => go("connect")} onAdd={addChild} />
-          : <Button variant="outline" onClick={() => { go("loading"); setAttempt(attempt + 1); }}>Reload profiles</Button>}
+          selectedId={selectedId} onSwitch={() => go("profiles")}
+          onAdd={addChild} />
+          : <div className="elxie-modal-heading"><Button variant="outline" onClick={() => { go("loading"); setAttempt(attempt + 1); }}>Reload profiles</Button><SettingsLock /></div>}
       </>);
   }
 
@@ -209,7 +215,7 @@ export default function FamilySetup({ parentId, home, children }: {
       <header>
         {back ? <IconButton variant="ghost" disabled={busy || connecting} label="Back" icon={<ArrowLeft />} onClick={() => go(back)} /> : <span />}
         <h1 aria-live="polite">{titles[step]}</h1>
-        <UserButton />
+        <SettingsLock />
       </header>
       {progress >= 0 && !existing && <div className={styles.dots} role="img" aria-label={`Step ${progress + 1} of 3`}>
         {[0,1,2].map(index => <i key={index} data-active={index === progress} />)}
