@@ -8,7 +8,7 @@ All token names below use the `--elxie-` prefix.
 
 | Purpose | Token and value |
 | --- | --- |
-| Page and card backgrounds | `canvas` #F7F3EA, `surface` #FFFFFF; full pages (except Adventure) and the login greeting use `canvas-gradient` (cream centre #FFF3E3 to peach edges #FEE4BB) |
+| Page and card backgrounds | `canvas` #F7F3EA, `surface` #FFFFFF |
 | Main text and captions | `ink` #172B40, `muted` #536171 |
 | Primary action and focus ring | `action` #276D65, `blue-ink` #185E91 |
 | Decorative accents | `teal` #4D9C91, `coral` #E88F79, `amber` #E8B65E, `blue` #159DD8 |
@@ -39,4 +39,4 @@ Use [ElxieRobot](../components/ui/ElxieRobot.tsx) for the companion and [profile
 
 ## Home robot card
 
-The [robot card](../components/home/RobotCard.tsx) owns its [local styles](../components/home/RobotCard.module.css). The amber circle frames the existing floating ELXIE. The battery control sits on the upper-right rim and the heart sits at the bottom. Their symbols identify actions. Actual values come from the existing dialogs. Keep the controls separate from the avatar’s fullscreen button and preserve the shared reduced-motion behavior.
+The [robot card](../components/home/RobotCard.tsx) owns its [local styles](../components/home/RobotCard.module.css). A borderless rounded square with the orange radial glow frames the existing floating ELXIE. A cursive “ELXIE” name plate (Pacifico, black stroke) overlaps its top edge, and the heart, battery and connection controls sit side by side on its bottom edge. The connection control opens the shared connection dialog when offline and a status dialog when connected; it never acquires motion control. Their symbols identify actions. Actual values come from the existing dialogs. Keep the controls separate from the avatar’s fullscreen button and preserve the shared reduced-motion behavior.

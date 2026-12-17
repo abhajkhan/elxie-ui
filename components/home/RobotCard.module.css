@@ -4,47 +4,31 @@
   background: radial-gradient(ellipse, #ffb33665, transparent 71%);
 }
 
-/* The ring and both controls share the same polished metal finish. */
+/* A borderless rounded square holding the orange glow; the controls sit on its edges. */
 .ring {
-  --metal: conic-gradient(from -16deg, #93837c, #fff 5%, #96847b 12%, #fff 19%,
-    #cbbeb7 25%, #55433b 30%, #faf2ec 36%, #fff 42%, #73635c 49%, #f4ece8 57%,
-    #86746c 64%, #fff 71%, #93847e 79%, #fff 86%, #fff 91%, #72635c 96%, #93837c);
   position: relative;
   aspect-ratio: 1;
-  width: 98%;
-  margin: 0 auto 5%;
-  border-radius: 50%;
-  background:
-    repeating-conic-gradient(#685044 0deg .4deg, white .4deg .7deg, transparent .7deg 90deg),
-    var(--metal);
-  box-shadow: inset 0 0 0 1px #60402f, inset 0 0 0 3px #fff9,
-    0 1cqw 0 #38221b, 0 2cqw 3cqw #7b35083b;
+  width: 94%;
+  margin: 7cqw auto 5%;
 }
 
-.ring button { cursor: pointer; border-radius: 50%; touch-action: manipulation; }
+.ring button { cursor: pointer; touch-action: manipulation; }
 .ring button:focus-visible { outline: 4px solid var(--elxie-blue-ink); outline-offset: 3px; }
 .face {
   position: absolute;
-  inset: 5%;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12%;
   background:
-    radial-gradient(ellipse 40% 3% at 50% 70%, #c3601377, transparent),
-    radial-gradient(ellipse at 50% 49%, #fff 24%, #fff5a1 41%, #ffb112 58%, #ff8100 71%);
-  border: .6cqw solid #fffce4;
-  box-shadow: 0 0 0 .65cqw #e86204, 0 -.35cqw 0 1.2cqw #4e230a,
-    inset 0 0 2cqw .35cqw #ff7500, inset 0 0 .8cqw .4cqw white;
-}
-.face::before {
-  content: "";
-  position: absolute;
-  inset: -.6cqw;
-  border-radius: inherit;
-  background: conic-gradient(from 0deg, transparent 35%, #fff 38%, transparent 40% 81%, white 88%, transparent 90%);
-  mask: radial-gradient(closest-side, transparent 95%, black 99%);
+    radial-gradient(ellipse 40% 3% at 50% 73%, #c3601377, transparent),
+    radial-gradient(ellipse at 50% 49%, #fff 38%, #fff8c4 65%, #ffcc65 92%, #ffad59 113%);
+  box-shadow: inset 0 0 2cqw .35cqw #ffa14d, 0 2cqw 3cqw #7b35083b;
 }
 .robot {
   position: absolute;
   left: 10%;
-  top: 13%;
+  top: 16%;
   width: 80%;
   height: auto;
   aspect-ratio: 4 / 3;
@@ -69,30 +53,44 @@
   text-shadow: 0 .4cqw white;
   transform: rotate(-3deg);
 }
-.trust, .battery {
+.trust, .battery, .link {
   position: absolute;
-  width: 19%;
+  width: 17%;
   min-width: var(--elxie-touch);
   aspect-ratio: 1;
   display: grid;
   place-items: center;
   padding: 0;
   border: 0;
-  background: var(--metal);
-  box-shadow: 0 .85cqw 0 #392215, 0 1.6cqw 2cqw #56250366, inset 0 0 0 1px #916840;
-}
-.trust::before, .battery::before {
-  content: "";
-  position: absolute;
-  inset: 9%;
   border-radius: 50%;
-  background: radial-gradient(circle, white 49%, #fff6d5 59%, #ffbf39 72%);
-  box-shadow: inset 0 0 0 1px #f88900, 0 0 0 1px #9a4700;
+  background: radial-gradient(circle, white 49%, #fff6d5 62%, #ffbf39 78%);
+  box-shadow: 0 .8cqw 1.6cqw #a54a0659;
 }
-.trust { left: 50%; bottom: -3%; translate: -50% 0; color: #fa1835; }
-.battery { top: 6%; right: 10%; color: #131417; }
+.trust, .battery, .link { bottom: -6%; translate: -50% 0; }
+.trust { left: 30%; color: #fa1835; }
+.battery { left: 50%; color: #131417; }
+.link { left: 70%; color: #6b6f76; }
+.link[data-status="connecting"] { color: #ff8100; }
+.link[data-status="connected"] { color: #1a8cd8; }
+
+/* Name plate sits on the top edge, mirroring the controls on the bottom edge. */
+.name {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% -55%;
+  font-size: 11cqw;
+  line-height: 1.2;
+  color: #ffb112;
+  -webkit-text-stroke: .5cqw #000;
+  paint-order: stroke fill;
+  text-shadow: 0 .6cqw 1cqw #a54a0659;
+  pointer-events: none;
+  white-space: nowrap;
+}
 .ring button:active { filter: brightness(.94); }
 .trust svg, .battery svg { position: relative; width: 49%; height: auto; }
+.link svg { width: 46%; height: auto; }
 .trust svg { filter: drop-shadow(0 .4cqw .2cqw #ac0a28); }
 .trust::after {
   content: "";

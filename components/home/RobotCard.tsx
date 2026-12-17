@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { Bluetooth, Heart } from "lucide-react";
+import { Pacifico } from "next/font/google";
+import { Bluetooth, BluetoothConnected, BluetoothOff, Heart, LoaderCircle } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
 import { ElxieRobot } from "../ui/ElxieRobot";
 import BatteryIndicators from "../ui/BatteryIndicators";
@@ -9,6 +10,8 @@ import { ProgressBar, StatusPill } from "../ui/primitives";
 import { Modal } from "../ui/Modal";
 import styles from "./RobotCard.module.css";
 import { getServerTrustLevel, getTrustLevel, subscribeTrustLevel } from "@/lib/progressStore";
+
+const script = Pacifico({ weight: "400", subsets: ["latin"], display: "swap" });
 
 function petExpression(connected: boolean, trust: number) {
   if (!connected) return { label: "Resting", tip: "Connect your robot when you are ready to play." };
@@ -24,18 +27,16 @@ function Hello() {
     <svg viewBox="0 0 180 50" fill="currentColor">
       <path d="M4 29H15 M9 18L16 21 M9 40L16 37 M176 29H165 M171 18L164 21 M171 40L164 37"
         stroke="#ff9700" strokeWidth="6" strokeLinecap="round" />
-      <path d="M42 45C17 45 17 14 40 12Q49 0 65 6Q80 -3 93 5Q110 -3 123 9Q133 6 141 12C167 14 163 46 140 46Q127 51 114 43Q96 49 84 43Q73 48 61 44Q51 50 42 45Z"
-        stroke="#ffcc74" strokeWidth="2" />
     </svg>
     <strong>Hello!</strong>
   </span>;
 }
 
 export default function RobotCard() {
-  const { status } = useBleConnection();
+  const { status, deviceName, openModal } = useBleConnection();
   const connected = status === "connected";
   const trust = useSyncExternalStore(subscribeTrustLevel, getTrustLevel, getServerTrustLevel);
-  const [dialog, setDialog] = useState<"pet" | "trust" | "battery" | null>(null);
+  const [dialog, setDialog] = useState<"pet" | "trust" | "battery" | "link" | null>(null);
   const mood = petExpression(connected, trust);
   const close = () => setDialog(null);
   const connection = connected ? "Robot connected" : status === "connecting" ? "Connecting…" : "Robot offline";
@@ -47,6 +48,7 @@ export default function RobotCard() {
         <Hello />
         <ElxieRobot floating size={340} className={styles.robot} />
       </button>
+      <span className={`${styles.name} ${script.className}`} aria-hidden="true">ELXIE</span>
       <button type="button" className={styles.battery} aria-label="Robot and remote battery levels"
         aria-haspopup="dialog" onClick={() => setDialog("battery")}>
         <svg viewBox="0 0 44 28" fill="none" aria-hidden="true">
@@ -59,11 +61,22 @@ export default function RobotCard() {
         aria-haspopup="dialog" onClick={() => setDialog("trust")}>
         <Heart aria-hidden="true" fill="currentColor" strokeWidth={1.5} />
       </button>
+      {/* Opens the shared connection dialog or shows status; never acquires motion control. */}
+      <button type="button" className={styles.link} data-status={status} aria-label={connected ? "Robot connected" : status === "connecting" ? "Connecting to robot" : "Connect robot"}
+        aria-haspopup="dialog" onClick={() => connected ? setDialog("link") : openModal()}>
+        {connected ? <BluetoothConnected aria-hidden="true" strokeWidth={2.5} />
+          : status === "connecting" ? <LoaderCircle aria-hidden="true" strokeWidth={2.5} className="animate-spin" />
+          : <BluetoothOff aria-hidden="true" strokeWidth={2.5} />}
+      </button>
     </div>
 
     {dialog === "battery" && <Modal title="Battery levels" onClose={close}>
       <StatusPill tone={connected ? "success" : "neutral"} icon={<Bluetooth />}>{connection}</StatusPill>
       <BatteryIndicators />
+    </Modal>}
+    {dialog === "link" && <Modal title="Robot connection" onClose={close}>
+      <StatusPill tone={connected ? "success" : "neutral"} icon={<Bluetooth />}>{connection}</StatusPill>
+      {deviceName && <p>Connected to {deviceName}.</p>}
     </Modal>}
     {dialog === "trust" && <Modal title="Robot trust" onClose={close}>
       <ProgressBar label="Trust level" value={trust} />
