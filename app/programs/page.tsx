@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { Blocks, FolderOpen } from "lucide-react";
 import { ButtonLink } from "@/components/ui/primitives";
 import { ElxieRobot } from "@/components/ui/ElxieRobot";
+import scenery from "../illustrated-page.module.css";
 import styles from "./Programs.module.css";
 
 function subscribe(refresh: () => void) {
@@ -22,7 +23,7 @@ function currentProject() {
 
 export default function ProgramsPage() {
   const name = useSyncExternalStore(subscribe, currentProject, () => null);
-  return <main className="elxie-page"><div className={`elxie-content ${styles.programs}`}>
+  return <main className={`elxie-page ${scenery.programs}`}><div className={`elxie-content ${styles.programs}`}>
     <h1 className="elxie-title">Programs</h1>
     <section className={styles.hero} aria-labelledby="programs-build">
       <ElxieRobot size={144} className={styles.robot} floating />

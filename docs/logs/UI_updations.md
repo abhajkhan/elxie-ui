@@ -300,3 +300,13 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 - Redesigned [Browse chapters](../../app/playground/page.tsx) with a sky-to-mint background, illustrated hills, a waving ELXIE, chapter and mission totals, and the shared glossy map button.
 - Shared the [illustrated chapter card](../../components/adventure/ChapterCard.tsx) with Home to keep all four landscapes, expressions and colours consistent. Cards stack on phones and use two columns on larger screens. All chapter preview links remain available.
 - Typecheck and lint passed. All 45 tests passed via Node with the tsx loader after the npm test socket was blocked. Verified rendered headings, chapter and map destinations, all 28 Home states and the composed mascot artwork. Production build timed out. Full browser layout remains unverified.
+
+### Programs and Journal backgrounds
+
+- Added [illustrated page backgrounds](../../app/illustrated-page.module.css) to Programs and My Explorer Journal. Programs uses a dotted peach and pink sky, a block sticker and a flower garden. Journal uses faint notebook lines over blue, lavender and mint, with an open book and a meadow. Reused existing vector art and kept the cards, controls and links unchanged.
+- Typecheck, lint and all 45 tests passed via the Node fallback after the test socket was blocked. Verified CSS compilation, vector paths and rendered page links. Production build timed out and browser visuals remain unverified.
+
+### Blue Programs background
+
+- Replaced the pink Programs background and garden with a blue gradient, scattered interlocking blocks, and a dotted trail through colourful block stacks on blue hills. Left Journal and the program controls unchanged.
+- Verified CSS compilation, both rendered pages and the new vector artwork. Typecheck, lint and 45 tests passed using the Node test fallback after the sandbox blocked the npm test socket. Production build timed out and full browser layout remains unverified.

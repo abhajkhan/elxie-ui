@@ -8,11 +8,12 @@ import { Animal } from "@/components/ProfileCards";
 import { Stamp } from "@/components/adventure/Preview";
 import { ElxieRobot } from "@/components/ui/ElxieRobot";
 import { chapters, missionCount } from "@/data/adventures";
+import scenery from "../illustrated-page.module.css";
 import styles from "./Journal.module.css";
 
 export default function JournalPage() {
   const child = useContext(ExplorerContext);
-  return <main className="elxie-page"><div className={`elxie-content ${styles.journal}`}>
+  return <main className={`elxie-page ${scenery.journal}`}><div className={`elxie-content ${styles.journal}`}>
     <h1 className="elxie-title">My Explorer Journal</h1>
 
     <section className={styles.cover} aria-labelledby="journal-owner">
