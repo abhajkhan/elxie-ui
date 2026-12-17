@@ -36,3 +36,7 @@ The [trail stylesheet](../app/adventure/trail.module.css) gives each chapter a g
 | Road Builders | Sky to lavender | #5675DA |
 
 Use [ElxieRobot](../components/ui/ElxieRobot.tsx) for the companion and [profile cards](../components/ProfileCards.tsx) for Owl and Turtle. Preserve the original proportions of [brand artwork](../public/brand/). Keep decorative trail friends outside the interaction and reading order. Give meaningful images accessible names. Respect reduced motion and check that resting artwork leaves labels and tap targets clear.
+
+## Home robot card
+
+The [robot card](../components/home/RobotCard.tsx) owns its [local styles](../components/home/RobotCard.module.css). The amber circle frames the existing floating ELXIE. The battery control sits on the upper-right rim and the heart sits at the bottom. Their symbols identify actions. Actual values come from the existing dialogs. Keep the controls separate from the avatar’s fullscreen button and preserve the shared reduced-motion behavior.
