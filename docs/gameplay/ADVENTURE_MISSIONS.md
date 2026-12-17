@@ -4,6 +4,27 @@ The [map](../../app/adventure/page.tsx), [Playground](../../app/playground/page.
 
 Use `/playground/1` for a chapter or `/playground/1.1` for a mission. Preserve the dotted IDs as strings. Bold rows mark final challenges. Activities below describe the intended experience, including planned app interactions.
 
+## Milestone 1 acceptance
+
+The [product baseline](../core-docs/ELXIE_CORE.md) §5 and [architecture](../core-docs/ARCHITECTURE.md) §7 define the following ten physical missions. The preview copy below is descriptive. Use this table for acceptance and the [data plan](GAME_DATA_AND_SYNC.md) for what reaches the phone. ELXIE evaluates every attempt. Neither a preview nor a sensor sample on the phone awards a star.
+
+| ID | ELXIE checks for completion | Third-star goal | Evidence ELXIE needs locally |
+| --- | --- | --- | --- |
+| 1.1 | Forward, backward, left, right and stop via the remote | Playful spin | Directions, stop and spin detection |
+| 1.2 | Five rounds responding to GO and STOP | Three consecutive rounds without a miss | Signal, response and consecutive successes |
+| 1.3 | Stop near the garage back wall without bumping | Park twice | Valid distance, stopped state, bump and park count |
+| 1.4 | Travel the set distance and stop | Gentle deceleration | Travel estimate, stop and deceleration |
+| 2.1 | Execute at least three instructions | Five-card dance | Executed sequence and length |
+| 2.2 | Execute a reordered program and use Oops | Two different dances | Sequence comparison and Oops use |
+| 2.3 | End on the cake square three ahead | Happy at the end | Estimated endpoint and last action |
+| 2.4 | Run a secret program and receive the child's head-touch confirmation | Two secret programs | Secret program identity and confirmation. ELXIE cannot observe the child's prediction directly. |
+| 2.5 | End two squares ahead and one left using at least one turn | Second route | Estimated path, turn and route comparison |
+| 2.6 | Reach two ahead and one right without entering the rock square one ahead | Optional app edit of one block, send and explicit run | Estimated path, original source, changed program and run outcome. Exact bonus test remains open. |
+
+The second star rewards another way. Exact checks and replay evidence are [open for review](GAME_DATA_AND_SYNC_DECISIONS.md). Never reward speed or fewer cards. Measurements stay on ELXIE unless an approved screen needs additional detail. Thresholds require physical calibration.
+
+**Adventure 1** is robot-led with physical confirmation and remote driving. No phone or challenge card is required. The exact replay controls are open. **Adventure 2** uses challenge cards and up to five physical instructions on a 4 × 4 mat where applicable. Forward advances one square. Left and Right turn in place by a quarter turn. Spin, Beep and Happy complete the vocabulary. Go runs, Oops removes the last instruction and Clear empties the sequence. Position is estimated. Test 20 cm and 25 cm squares on hardware before choosing a size.
+
 ## 1 · Hello, ELXIE!
 
 Driving and control · **Milestone — Feed Me!**
@@ -26,9 +47,9 @@ Instructions and order · **Milestone — Your cards become blocks**
 | 2.3 | Find the Cake | Cards + ELXIE | Count the crossings on the mat, then use cards to reach the cake. |
 | 2.4 | Guess Where! | Cards + ELXIE | Put your token where you think ELXIE will stop. Then press Go. Pat ELXIE's head if your guess was right. |
 | 2.5 | Catch the Star | Cards + ELXIE | Add a turn to reach the star. |
-| 2.6 | **Dodge the Rock** | Cards + ELXIE | Plan a route around the rock. Then see your cards as blocks in the app, change one block and send it. |
+| 2.6 | **Dodge the Rock** | Cards + ELXIE | Plan a route around the rock. Optionally edit one block in the app, send it and explicitly run the changed program. |
 
-## 3 · ELXIE Can See!
+## 3 · ELXIE Can See! (later, locked preview)
 
 Senses and rules · **Milestone — Open the sealed envelope**
 
@@ -40,7 +61,7 @@ Senses and rules · **Milestone — Open the sealed envelope**
 | 3.4 | Silly Rules | App + ELXIE | Change what ELXIE does: beep, a face or a spin. Compare it with stop. |
 | 3.5 | **Treasure Guard** | App + ELXIE | Put a toy near ELXIE. Make a rule so ELXIE reacts when something comes near. |
 
-## 4 · Road Builders
+## 4 · Road Builders (later, locked preview)
 
 Tracks and speed · **Milestone — ELXIE Licence**
 
@@ -54,17 +75,16 @@ Tracks and speed · **Milestone — ELXIE Licence**
 | 4.6 | Twisty Turn | On ELXIE | Try the small circle. Does your speed from the big circle still work? |
 | 4.7 | **My Road Trip** | On ELXIE | Design your own road inside the limits and let ELXIE drive it from start to finish. |
 
-## Planned progression
+## Progression and app access
 
-The [development plan](../planning/COMPANION_APP_DEVELOPMENT_PLAN.md) describes the following behavior for phases 3–5 and 7.
+- **After setup** — Free Ride is available from Home. Every mission in an unlocked adventure is playable and replayable. The next mission shown on Home is a suggestion.
+- **One star completes a mission.** ELXIE retains the highest count up to three. A lower replay cannot reduce it. Use confirmed robot unlocks and rewards. Do not infer individual goals from a count.
+- **1.4** — Completing Special Delivery earns Feed Me and opens Card Magic. The first instruction card does not impose another progression gate.
+- **2.6** — Completing the physical checkride does not require the app bonus. Keep Adventure 3 locked in the Milestone 1 build. Show at most 10 playable missions and 30 available stars per child.
+- **Later curriculum** — The full map has 22 missions and 66 possible stars. The 2.6 checkride leads to Adventure 3 when shipped. Missions 3.3–3.5 use the miniature rule builder. The 3.5 checkride leads to the envelope and Adventure 4. The Licence follows 4.7 and gates full block coding. Weekly timing remains deferred.
 
-- **Stars** — The robot reports completion, another approach and the bonus separately. Merge each flag with logical OR so duplicate events cannot double-count. Three stars across 22 missions give a maximum of 66 per child.
-- **Chapter gates** — A first star on 1.4, 2.6 or 3.5 opens the next chapter. Prefer the robot snapshot if the app disagrees. The Licence follows 4.7.
-- **App activities** — The 2.6 bonus bridges cards and blocks. Missions 3.3–3.5 introduce a rule builder. The existing preview routes describe these activities.
-- **Open decision** — Phase 7 targets full Blocks access after the Licence. The plan also records Adventure 3 as an alternative. Programs currently links directly to the editor.
-
-The [legacy results contract](../firmware/Communication_JSON_Contract.md) describes game results in sections 20–21. Keep that flow separate from the proposed mission events until the app and firmware agree on the new protocol.
+The [legacy results contract](../firmware/Communication_JSON_Contract.md) covers older games. Keep legacy results separate from Adventure progress. The [implementation plan](../core-docs/IMPLEMENTATION_PLAN.md) requires the offline 1.1 integration gate before expanding to other missions.
 
 ## Updating the catalogue
 
-Edit the mission data first, then update this table and [catalogue tests](../../data/adventures.test.ts). Check each changed stop from the map, chapter list and Journal, including the return link to Adventure.
+Coordinate changes to mission IDs, gates or scoring with firmware and gameplay owners first. Keep versioned definitions, [preview data](../../data/adventures.ts), this guide and [catalogue tests](../../data/adventures.test.ts) aligned. Check each changed stop from the map, chapter list and Journal, including the return link to Adventure.

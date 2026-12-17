@@ -155,3 +155,9 @@
 - Kept the [existing profile actions](../../components/FamilySetup.tsx), card labels and reminder about inserting the physical card. One child leaves the second tile available for adding a child.
 - Typecheck, lint and all 43 tests passed. Used Node with the tsx loader because the sandbox blocked the npm test runner’s IPC socket. Checked rendered markup for one and two children. Chromium was blocked, so the visual layout, signed-in interactions and robot behaviour remain unverified.
 - Stopped the sandboxed production build after it stalled during compilation for over three minutes. The build remains unverified.
+
+## Gameplay alignment with the core documents
+
+- Reviewed the six [core documents](../core-docs/) and updated the [documentation index](../README.md) to distinguish current guidance from earlier planning and firmware references.
+- Reworked the [data plan](../gameplay/GAME_DATA_AND_SYNC.md) around robot authority, screen data needs, record scope, live readings, revision and generation checks, snapshot recovery, separate local and cloud confirmation, explicit 2.6 execution and the two-child 1.1 integration gate.
+- Updated the [mission guide](../gameplay/ADVENTURE_MISSIONS.md) with ten Milestone 1 acceptance rows and separated later previews. Replaced the earlier checklist with a [decision register](../gameplay/GAME_DATA_AND_SYNC_DECISIONS.md). The product owner left goal detail, retained history and the 2.6 edited-run criterion open. No protocol, firmware, app or database changes in this documentation pass.

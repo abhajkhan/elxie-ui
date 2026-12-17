@@ -1,415 +1,144 @@
 # Game data and synchronisation
 
-**Status:** proposal for review, 17 December 2026. Nothing here is implemented yet.
-**Sources:** *ELXIE Game Guide: From Unboxing to Level 22* (24 November 2026), the [mission catalogue](../../data/adventures.ts), the [development plan](../planning/COMPANION_APP_DEVELOPMENT_PLAN.md), the [JSON contract](../firmware/Communication_JSON_Contract.md) and the Blocks specification in `../elxie-firmware/blockcode/spec/`.
+**17 December 2026 · Milestone 1 data plan · Wire contract pending**
 
-This document lists the data the 22 missions need, where each piece is stored and how it moves between ELXIE, the phone and the server. It also covers the four activities that use the app: the optional 2.6 bonus and the rule missions 3.3, 3.4 and 3.5.
+Start with **1.1 Zoom Zoom**. After the phone disconnects, a child completes 1.1 on the robot. ELXIE reboots. On reconnect, Home, Adventure and the backend must show exactly one result for the child who played, even if another child now has the phone. Repeat with the second child before expanding the curriculum.
 
-It builds on Phases 1, 3, 5 and 7 of the development plan. Message names come from that plan. Fields marked *proposed* are new and need firmware agreement before anyone uses them. The firmware repository owns the protocol; this document does not change it.
+This guide describes the information the app needs and where it comes from. The tables describe logical records. Field names, nesting, packet boundaries, enum values and storage formats require joint review. See the [decision register](GAME_DATA_AND_SYNC_DECISIONS.md) before adding fields or changing behaviour.
 
-## 1. Rules every structure follows
+## 1. Scope and sources
 
-1. **ELXIE is the source of truth for play.** ELXIE checks each mission with its own sensors and records the result. The app and server store copies; they never award a star, unlock an adventure or mark a milestone.
-2. **Progress only grows.** Each mission has three independent star flags. A flag that is set stays set, and every merge is a logical OR.
-3. **Each event counts once.** Every result ELXIE records has a unique key, so repeated or out-of-order delivery leaves the totals unchanged.
-4. **Children are identified by their profile card.** A card ID is an opaque string. Never parse it as a number or rely on its length.
-5. **Every copy says how fresh it is.** Screens label data as *live*, *synced*, *waiting to sync* or *last known*.
-6. **Test mode never touches real records.** Simulated progress is written only to the sandbox database.
-
-## 2. Where the data lives
-
-```mermaid
-flowchart LR
-  subgraph Robot["ELXIE (flash)"]
-    P[Profile slots] --- M[Mission progress]
-    M --- L[Event log]
-    L --- S[Saved programs and rules]
-  end
-  subgraph Phone["Phone (IndexedDB)"]
-    O[Outbox] --- C[Progress cache]
-    C --- D[Drafts]
-  end
-  subgraph Server["Server (MongoDB)"]
-    E[progress_events] --- MP[mission_progress]
-    MP --- CH[children, robots, programs]
-  end
-  L -- "progress_events (BLE)" --> O
-  O -- "POST /api/sync/events" --> E
-  E -- "OR merge" --> MP
-  MP -- "GET progress" --> C
-  D -- "program_upload / rule_upload" --> S
-```
-
-| Data | Owner | Stored on | Copies |
-| --- | --- | --- | --- |
-| Mission content (the catalogue) | Product team | App code and firmware | Both read the same version number |
-| Which child is playing | ELXIE | Robot flash | App shows it, never sets it |
-| Stars, milestones, unlocks | ELXIE | Robot flash | Phone cache, server mirror |
-| Event history | ELXIE, until acknowledged | Robot event log | Phone outbox, then server |
-| Parent account, child names, robot ownership | Server | MongoDB | Phone cache |
-| Card programs and rules being edited | Phone | IndexedDB drafts | Server `programs` (optional backup) |
-| Programs and rules that run | ELXIE | Robot flash slots | — |
-
-## 3. The mission catalogue (static content)
-
-ELXIE and the app need the same description of every mission. The current [catalogue](../../data/adventures.ts) holds the child-facing preview text only. To run and check missions, each mission also needs the fields marked *new* below.
-
-```ts
-type MissionDefinition = {
-  id: string;                 // "2.6"; dotted, kept as a string
-  adventure: 1 | 2 | 3 | 4;
-  order: number;              // 1–22 across the whole map
-  checkride: boolean;         // new: true for 1.4, 2.6, 3.5, 4.7 (today: `challenge`)
-  start: "elxie_invites" | "challenge_card";   // new
-  challengeCardId?: string;   // new: opaque, for Adventures 2–4
-  usesPhone: "no" | "required" | "bonus_only"; // new: 3.3–3.5 required, 2.6 bonus_only
-  setup?: GridSetup;          // new: Card Magic layouts (section 4.2)
-  check: CheckSpec;           // new: what ELXIE measures for each star
-  // Existing preview text: name, say, job, materials, steps, hints, bonus, learn
-};
-
-type GridSetup = {
-  grid: { columns: 4; rows: 4; squareCm: 20 | 25 };     // size still open
-  start: { col: number; row: number; facing: "up" };
-  pieces: { kind: "cake" | "star" | "rock" | "target" | "guess_token"; col: number; row: number }[];
-};
-
-type CheckSpec = {
-  complete: Record<string, number | boolean | string>; // e.g. { rounds: 5 }
-  another: Record<string, number | boolean | string> | "to_define";
-  bonus: Record<string, number | boolean | string>;
-};
-```
-
-Adventures and their gates are data too:
-
-```ts
-type AdventureDefinition = {
-  number: 1 | 2 | 3 | 4;
-  title: string;
-  missionIds: string[];
-  checkride: string;           // "1.4"
-  unlockedBy: string | null;   // previous checkride, null for Adventure 1
-  milestoneAfter: MilestoneId;
-};
-
-type MilestoneId = "wake_up" | "feed_me" | "cards_to_blocks" | "envelope" | "licence"
-  | `weekly_${number}` | "my_mission";
-```
-
-ELXIE records each milestone itself when its trigger happens:
-
-| Milestone | Trigger on ELXIE | What the child gets |
-| --- | --- | --- |
-| `wake_up` | First head pat that wakes ELXIE | Free Drive |
-| `feed_me` | First instruction card fed after 1.4 is complete | Card mode, Adventure 2 |
-| `cards_to_blocks` | 2.6 complete | Adventure 3 |
-| `envelope` | 3.5 complete | Adventure 4 |
-| `licence` | 4.7 complete | My Mission, weekly challenges, block coding |
-| `weekly_<n>`, `my_mission` | Reported after the Licence (Phase 7) | — |
-
-The catalogue carries a `version`. ELXIE reports the version it was built with in `device_info` *(proposed)*. When the versions differ, the app shows ELXIE's results and hides any mission text it does not recognise. It never re-scores them.
-
-## 4. What ELXIE measures for each mission
-
-ELXIE checks every mission itself. The tables list what it must count or measure, the threshold for each star, and the state it keeps during an attempt. Thresholds come from the Game Guide; values marked *open* are still undecided.
-
-**★ Finish the mission. ★★ Finish it another way. ★★★ Bonus goal.**
-
-The Game Guide defines ★★ only in general terms. For most missions, "another way" still needs a definition that ELXIE can check. The *suggested* entries below are starting points for that decision.
-
-### 4.1 Adventure 1: Hello, ELXIE! (ELXIE starts each mission)
-
-| ID | Sensors | ★ Finish | ★★ Another way | ★★★ Bonus | Attempt state |
-| --- | --- | --- | --- | --- | --- |
-| 1.1 | Joystick | Used forward, back, left, right and stop | Suggested: same, starting with a different direction | Playful spin | Set of directions used |
-| 1.2 | Joystick | 5 rounds, each GO moved and each STOP stopped in time | Suggested: 5 rounds with reversing on GO | 3 rounds in a row, no miss | Round number, hits, current streak, reaction window (ms, open) |
-| 1.3 | Bat Ears, motion sensor | Close to the back wall, stopped, no bump | Suggested: reverse in | Park twice | Parks completed, bump flag |
-| 1.4 | Motion sensor, wheel distance | Set distance driven, then stopped | Suggested: a different target distance | Gentle stop (deceleration below a limit, open) | Distance travelled, peak deceleration |
-
-### 4.2 Adventure 2: Card Magic (challenge card starts each mission)
-
-ELXIE stores the cards fed in for the current attempt as a list of up to 5 codes: `F` Forward, `L` Turn left, `R` Turn right, `S` Spin, `B` Beep, `H` Happy. Go runs the list, Oops removes the last card and Clear empties it. ELXIE tracks its own square and heading while the program runs.
-
-| ID | Grid setup | ★ Finish | ★★ Another way | ★★★ Bonus | Attempt state |
-| --- | --- | --- | --- | --- | --- |
-| 2.1 | None | A program of at least 3 cards runs to the end | Suggested: a different 3-card program | A 5-card dance | Program, distinct programs run |
-| 2.2 | None | A reordered program runs, Oops used at least once | Suggested: reorder twice | 2 different dances | Previous program, Oops count |
-| 2.3 | Cake 3 ahead | Ends on the cake's square | Suggested: a route with a turn | Happy as the last card | Final square |
-| 2.4 | Guess token | Secret program runs and the child pats to answer | Suggested: a second secret program | 2 different secret programs guessed | Secret program ID, pat answer |
-| 2.5 | Star 2 ahead, 1 left | Ends on the star using at least 1 turn | A second, different route (named in the Guide) | Same as ★★ in the Guide (open) | Final square, routes used |
-| 2.6 | Rock 1 ahead, target 2 ahead and 1 right | Ends on target, never entered the rock's square | Suggested: a different route | App bonus: a block edited in the app and run (section 7.1) | Squares visited, final square |
-
-Two checks need a decision:
-- **2.4:** the child's pat says whether the guess was right. ELXIE can only record that the pat happened, so the star should reward the pat and the prediction, not whether the guess was correct.
-- **2.5:** the Guide names a second route as the ★★★ bonus, which overlaps with ★★.
-
-**ELXIE must keep the last successful 2.6 program for each child,** because mission 3.3 opens by showing it as blocks.
-
-### 4.3 Adventure 3: ELXIE Can See! (challenge card; the phone from 3.3)
-
-| ID | Sensors | ★ Finish | ★★ Another way | ★★★ Bonus | Attempt state |
-| --- | --- | --- | --- | --- | --- |
-| 3.1 | Bat Ears | Saw something in range and stopped, 3 times | Suggested: stops at 2 distances | 2 different objects (see note) | Stop count |
-| 3.2 | Bat Ears | Froze correctly in 5 of 6 rounds | Suggested: 6 of 6 | 2 games in a row | Round, correct count, games completed |
-| 3.3 | Bat Ears, child's rule | Rule received and triggered at least once | Suggested: a different trigger distance | 2 different objects (see note) | Loaded rule ID, trigger count |
-| 3.4 | Bat Ears, child's rule | A rule with an action other than stop triggers | Suggested: 2 different actions | 3 different actions | Set of actions triggered |
-| 3.5 | Bat Ears, guard rule | Guard mode triggers 3 times | Suggested: a different guard rule | Guarded for 1 minute | Guard start time, trigger count |
-
-**Note:** Bat Ears measure distance, not what the object is. "2 different objects" can only be checked indirectly, for example by distance profiles or by asking the child to confirm with a pat. This needs a product decision.
-
-### 4.4 Adventure 4: Road Builders (challenge card, place ELXIE, pat to start)
-
-| ID | Sensors | ★ Finish | ★★ Another way | ★★★ Bonus | Attempt state |
-| --- | --- | --- | --- | --- | --- |
-| 4.1 | 7 line sensors | Followed the line for the set time (open), showed "I'm lost" when lifted | Suggested: follow it in the other direction | Restarted from 2 spots | Time on line, lost events |
-| 4.2 | Line sensors, gyro | One full lap (360° while following) | Suggested: a lap the other way | 3 laps | Accumulated heading |
-| 4.3 | Line sensors, finish pad | Reached the finish pad on a taped road | Suggested: a second road | A longer road (length measured, open) | Distance followed |
-| 4.4 | Line sensors | Got lost once, then reached the finish after a fix | Suggested: fixed a different fault | Fixed 2 ways | Lost-then-finished sequence |
-| 4.5 | Line sensors, gyro, speed card | Left the circle at one speed, then a lap at a lower one | Suggested: tried all 3 speeds | Fastest speed that still works | Speed per attempt, result per speed |
-| 4.6 | Same | Failed on the small circle at a speed that worked on the big one, then a slower lap | Suggested: 2 speeds tried | Completed at 2 speeds | Speeds that worked on 4.5, result per speed |
-| 4.7 | Line sensors, finish pad | Start to finish on the child's own road | Suggested: a second design | A road with 3 curves (curves counted from the gyro) | Curves detected, distance |
-
-Missions 4.3–4.7 can span several days, so attempt state stays in RAM only for the current attempt. The best result for each speed in 4.5 must persist, because 4.6 compares against it.
-
-## 5. Storage on ELXIE
-
-Everything that has to survive a power cycle is written to flash. All sizes are estimates for planning.
-
-| Store | Contents | Size |
-| --- | --- | --- |
-| `profiles` | 2 slots: `{ slot, cardId, registered }` | < 100 B |
-| `active` | `lastActiveCardId`, written only when it changes | < 50 B |
-| `progress[slot]` | 22 missions × 3 flags, as a 66-bit mask; milestone bits; catalogue version | 16 B per child |
-| `memory[slot]` | Last successful 2.6 program; 4.5 best result per speed; Licence time | < 64 B per child |
-| `event_log` | Ring buffer of events (section 6), with `epoch`, `nextSeq`, `ackedSeq` | 512 × ~40 B ≈ 20 KB |
-| `rules[slot]` | The child's current rule for 3.3–3.5 | < 64 B per child |
-| `programs` | Blocks slots 1–7 (slot 0 is "run now"), up to 4 KB each, as in the Blocks spec | ≤ 28 KB |
-
-**How it behaves:**
-- **Event log:** if it fills before the phone acknowledges, ELXIE overwrites the oldest *acknowledged* events first. Unacknowledged events are only dropped as a last resort, and that loss is reported as `logOverflow` in `robot_status` *(proposed)*. The `progress` mask is never lost, so stars survive either way.
-- **Factory reset:** this starts a new `epoch`, which makes earlier sequence numbers distinct from new ones.
-- **Unlocks:** an adventure is unlocked when its previous checkride has any star. ELXIE computes this from `progress`, so no separate unlock flag needs storing.
-
-## 6. The progress event
-
-ELXIE writes one event for each new fact. Field names follow Phase 3 of the development plan.
-
-```json
-{
-  "epoch": 3,
-  "seq": 418,
-  "cardId": "10100101",
-  "missionId": "2.6",
-  "kind": "bonus",
-  "milestone": null,
-  "robotTime": 1797465600000,
-  "uptimeMs": 5123000,
-  "bootCount": 41,
-  "catalogVersion": 1
-}
-```
-
-| Field | Rule |
+| Source | How to use it |
 | --- | --- |
-| `epoch`, `seq` | Unique per robot. `seq` increases by 1 and never repeats inside an epoch. Together with `robotId` they form the deduplication key. |
-| `cardId` | The child active when the event happened, or `null` if no card is registered. Events are credited by this field, never by the child selected in the app. |
-| `kind` | `complete`, `another`, `bonus` or `milestone`. Write an event only the first time a flag is set. Replays that earn nothing new are not logged. |
-| `milestone` | Set only when `kind` is `milestone`, using the values in section 3. |
-| `robotTime` | Wall-clock time from `time_set`, or `null` if ELXIE's clock has not been set since boot. |
-| `uptimeMs`, `bootCount` | Order events when `robotTime` is `null`. |
-| `catalogVersion` | *Proposed.* The catalogue version that scored the event. |
+| [ELXIE Core](../core-docs/ELXIE_CORE.md) §§2–7, 12–13 | Product scope, physical play, mission goals and demo criteria. The [architecture](../core-docs/ARCHITECTURE.md) §1 confirms the approved baseline despite the draft header. |
+| [Architecture](../core-docs/ARCHITECTURE.md) §§5–8, 10 | Approved ownership, profile switching, persistence, progression and program rules. ADRs take precedence over earlier proposals. |
+| [Protocols](../core-docs/PROTOCOLS.md) §§3–6, 8–13 | Approved communication semantics. Examples and operation names are candidates. Firmware owns the versioned contract and fixtures. |
+| [Implementation plan](../core-docs/IMPLEMENTATION_PLAN.md) §§4–8 | Proposed task sequence, dependencies, validation gates and decision deadlines. |
+| [System audit](../core-docs/SYSTEM_AUDIT.md) §§4, 9–10 and [baseline verification](../core-docs/BASELINE_VERIFICATION.md) | Integration risks and historical evidence. Passing builds do not establish physical accuracy, authorized BLE operation or offline recovery. |
 
-The page ELXIE sends:
+**Milestone 1** covers one robot per parent account, up to two children, Adventures 1–2, 10 playable missions and up to 30 stars per child. The limited 2.6 experience is required for delivery and optional for the child. Free Ride is available from Home after setup. Adventures 3–4 remain locked previews if shown. The full [catalogue](ADVENTURE_MISSIONS.md) has 22 missions and 66 possible stars. The rule builder, Licence, full editor and weekly features are later work.
 
-```json
-{ "v": 1, "type": "progress_events", "id": "pe-27",
-  "payload": { "epoch": 3, "events": [ /* ≤ 20 events */ ], "hasMore": true, "highSeq": 431 } }
-```
+The earlier [companion plan](../planning/COMPANION_APP_DEVELOPMENT_PLAN.md) and [legacy JSON document](../firmware/Communication_JSON_Contract.md) provide background. Retire the previous assumptions of event-only sync, OR-merging three flags, a fixed 512-event log, automatic first-slot attribution and JSON program upload. Keep legacy game results and browser progress separate. Never import them as physical mission awards.
 
-## 7. The activities that use the app
+## 2. Ownership and identity
 
-There are four of these. In each one, the app only edits content and sends it; ELXIE runs it and checks it. Stars still arrive only as `progress_events`.
-
-The Send button is enabled only when all of these hold:
-- ELXIE is connected and the handshake is done.
-- The battery is above 10 %.
-- The active card matches the child on screen.
-- The adventure is unlocked in the robot's snapshot.
-
-### 7.1 2.6 bonus: your cards become blocks
-
-| Step | Data | Direction |
+| Authority | Facts | App responsibility |
 | --- | --- | --- |
-| Load the child's program | `card_program_request { cardId, missionId: "2.6" }` → `card_program { cards: ["R","F","L","F","F"] }` | ELXIE → app |
-| Edit one block | Draft `{ kind: "card_program", missionId: "2.6", cards: [...] }` in IndexedDB | Phone only |
-| Send | `program_upload { missionId: "2.6", cards: [...] }`, at most 5 codes from `F L R S B H` | App → ELXIE |
-| Confirm | `program_loaded { accepted, reason? }` | ELXIE → app |
-| Run and check | ELXIE runs on the grid and checks the 2.6 rules | ELXIE |
-| Star | `progress_events` with `kind: "bonus"` for 2.6 | ELXIE → app |
+| Clerk and backend | Google parent session, account, robot ownership, child identity and approved physical card link | Check ownership and authorization on the server for every read and write. Reconcile the durable link on ELXIE. |
+| ELXIE | Active physical profile, activity, attempt, safety, motion owner, device state and readings | Observe via an authorized device session. Remote input and remote battery reach the app through ELXIE. |
+| ELXIE, persistent per child | Mission results, best stars, unlocks, rewards, pet state and saved executable programs | Cache and synchronize authorized copies. Only ELXIE evaluates results and grants access. |
+| App | Selected profile, navigation, editable drafts and local sync status | Keep separate from physical selection, saved executable state and cloud confirmation. |
 
-The ★★★ condition is that the program differs from the card program by at least one block and still reaches the target without entering the rock's square. ELXIE checks both.
+Use stable identities for robot, profile, card, mission, attempt and program. A slot number, nickname, printed animal, BLE address or current app selection cannot identify a result. Keep card values opaque. Keep mission IDs such as `1.1` as strings. The [current profile helper](../../lib/robot/RobotLink.ts) contains provisional card IDs and a first-child fallback. Neither establishes ownership or attribution.
 
-### 7.2 Rule mode: 3.3, 3.4 and 3.5
+Show the chooser on launch, including single-child families. Each child needs a linked card. The phone can show the selected child's authorized record while ELXIE plays with another child. Prompt for the matching card before child-specific execution. A physical switch stops motion, revokes control, cancels unfinished activity, commits the previous state and loads the new child atomically or rejects safely. A late result keeps its original attempt and profile. Restore the last active profile on boot without resuming movement.
 
-A rule has one trigger and one action. The app shows the child's 2.6 program as blocks before the first rule (3.3 opening), using the program ELXIE stored in `memory[slot]`.
+First use without a link, unknown cards, interrupted linking and reassignment need [product review](GAME_DATA_AND_SYNC_DECISIONS.md). Do not guess a child, create anonymous credits for later assignment or transfer progress on a card match alone.
 
-```ts
-type Rule = {
-  ruleId: string;                     // created by the app, for matching triggers
-  missionId: "3.3" | "3.4" | "3.5";
-  if: { sensor: "obstacle"; withinCm: number };    // 2–400, default 10 (open)
-  then: { action: "stop" | "beep" | "face" | "spin"; face?: string };
-  guard?: { enabled: true };          // 3.5 only
-};
-```
+## 3. Robot data the app consumes
 
-| Step | Message | Notes |
+Read each row as a consumer requirement. A single snapshot may supply several rows. **Durable** facts must be recoverable after normal reboot and missed notifications. **Live** facts expire. **Local** values come from the app or backend. A blank or unavailable value carries no implied zero.
+
+| Logical record | Minimum information the app needs | Lifetime and use |
 | --- | --- | --- |
-| Send | `rule_upload { rule }` | ELXIE validates the sensor, range, action and mission. Invalid rules are rejected with `INVALID_VALUE`. |
-| Confirm | `rule_loaded { ruleId, accepted, reason? }` | ELXIE stores the rule in `rules[slot]`. |
-| Each trigger | `rule_triggered { ruleId, distanceCm, action, at }` | Drives the app's live reaction panel only. It is not progress. |
-| Stars | `progress_events` | 3.3: first trigger. 3.4: distinct non-stop actions (★ at 1, ★★★ at 3). 3.5: 3 triggers in guard mode; ★★★ when guard mode has run for 60 s. |
+| Compatibility and access | Supported product protocol, firmware and Blocks compatibility, available features, authorization outcome and protected robot identity | Establish on each connection. Disable incompatible features. Hardware support alone never grants a child access. |
+| Profile association | Authorized profile and card identities, association outcome, active physical profile or explicit absence | Durable link and last active child. Refresh after linking, physical switch and reconnect. Names and account permissions come from the backend. |
+| Device state | Lifecycle, activity and phase, motion owner, link status, power and safety restrictions | Live snapshot and updates for Home, Free Ride and controls. Keep activity independent of BLE connectivity. |
+| Attempt | Immutable attempt, profile and mission identities, lifecycle phase, outcome when known | Live while playing. ELXIE commits results before completion. Reconcile after loss. Retention of individual past attempts is open. |
+| Mission progress | Stable profile and mission identity, best stars from 0 to 3, authoritative revision and generation context | Durable. One star completes a mission. Retain the best on replay. Individual goal marks remain open under D1. |
+| Progression | Robot-confirmed adventure access, rewards and unlocked programming experiences for that child | Durable. Reflect the robot's grants within the shipped curriculum. Never award through a local calculation. |
+| Pet state | Profile identity, score from 0 to 100 percent and authoritative revision in the current generation | Durable per child. Apply a newer lower value too. Never use score as a gate. Persistence window remains open. |
+| Saved program | Profile and program identity, versioned metadata, compatibility, saved revision and availability of editable source | Durable on robot. Programs needs the authorized list and the relevant ordered source for 2.6. Exact retrieval and backup scope remain open. |
+| Transfer and execution | Correlation to the program and operation, transfer progress, validation and save outcome, separate run state and terminal outcome or error | Reconcile uncertain outcomes before offering another run. Save confirmation alone cannot establish that the program ran. |
+| Telemetry | Robot and remote battery with separate validity and link context, supported sensor readings with units, validity and sample freshness | Live, subscribed as needed. Never use display samples to score a mission. |
+| Sync boundary | Robot identity, reset generation, authoritative revision, change availability, continuation or snapshot boundary, durable record identities and deletion information | Recoverable via authorized sync. Exact cursor, pagination, removal and acknowledgement representations require contract review. |
 
-ELXIE's own safety stop always overrides a rule. A rule whose action is `spin` cannot make ELXIE drive into an obstacle.
+Carry identity and revision context in the record or its validated enclosing response. Exact revision scope and ordering must be defined in the shared contract. Candidate operation families are listed in [Protocols §6](../core-docs/PROTOCOLS.md#6-candidate-operation-inventory). No UI component should construct messages.
 
-**Alternative to decide:** the Blocks specification already has an event block for exactly this trigger, "when obstacle closer than N cm" (`OBSTACLE`, event 2). Compiling each rule to that bytecode would reuse the existing validator, upload and safety layers instead of adding `rule_upload`. The app would still show the simpler rule builder.
+### How the app groups records
 
-## 8. Storage on the phone
+This is a proposed app-side organization for review. It illustrates how to join records without assigning packet fields or database keys. Keep account and environment boundaries around every cached view, pending upload and draft.
 
-The phone keeps data in IndexedDB so it works without internet and survives a reload.
-
-| Store | Key | Contents | Cleared |
-| --- | --- | --- | --- |
-| `elxie_outbox` | `robotId, epoch, seq` | Events received from ELXIE and not yet accepted by the server | After the server confirms the upload |
-| `progress_cache` | `childId` | Mission flags, milestones, totals, `syncedAt`, `source` | Replaced on every successful fetch |
-| `robot_status` | `robotId` | Last `robot_status`, `lastSeenAt` | Overwritten |
-| `drafts` | `childId, missionId` | Card programs and rules being edited | When the parent removes the child |
-| `sync_state` | `robotId` | `epoch`, `highSeqAcked`, `lastSyncAt` | On robot forget or reset |
-
-The order of writes matters:
-1. The app writes a page of events to `elxie_outbox`.
-2. Only after that write completes does it send `progress_events_ack { epoch, upToSeq }` to ELXIE.
-3. Only after the server accepts the events are they removed from the outbox.
-
-If the phone loses power at any point, the worst case is that ELXIE sends the same events again, and deduplication absorbs them. This follows the development plan.
-
-The `source` field drives the freshness label:
-
-| `source` | Meaning | Label |
+| Scope | Group together | Keep separate |
 | --- | --- | --- |
-| `live` | Event just received over BLE | Celebrate |
-| `server` | Fetched from the server | Synced |
-| `outbox` | Received from ELXIE, not yet uploaded | Clock icon, waiting to sync |
-| `cache` | Stored copy, ELXIE and server unavailable | Last known, with the date |
+| Robot and reset generation | Authorized device identity, sync boundary and current replica | Earlier generations and any previous owner |
+| Robot, generation and profile | Progression, pet record and saved program index | Selected screen, active robot profile and app drafts |
+| Profile and mission within that scope | One current best result per mission, joined to versioned local content | Individual attempts, if retained, identified by immutable attempt identity |
+| Profile and program within that scope | Last confirmed saved revision, source reference and compatibility | Local edits, in-flight transfer and each explicit run |
+| Connection and subscription | Latest valid sample, sequence, uptime and observed freshness | Durable gameplay and cloud upload position |
 
-## 9. Storage on the server
+**Worked example for 1.1.** Suppose ELXIE reports a committed attempt for child A with one star. The app is viewing B and ELXIE now reports B as active. Update A's 1.1 summary and queue A's durable change. Leave B's progress and celebration state untouched. When the same change arrives in a later pull, the result still counts once. If a snapshot contains only the best result, update the summary without inventing a historical attempt. A later, distinct replay can be a new attempt without increasing the best count.
 
-These are the MongoDB collections from the development plan, with the fields the missions need. Every route checks the Clerk session and ownership. Test mode writes to `<DB_NAME>_sandbox`.
+### What each screen builds
 
-```js
-// children
-{ childId, parentId, name, cardId, robotId, robotRegistration: "pending" | "confirmed",
-  createdAt, archivedAt }
-// unique (parentId, cardId) and (robotId, cardId) where archivedAt is null
+| Screen | Combine these facts | Missing data or restrictions |
+| --- | --- | --- |
+| Profile chooser | Backend profiles and card artwork, confirmed link state, app selection, robot active profile | Show link or mismatch status. Selecting a tile changes the app view only. |
+| Home | Selected child, physical child, both batteries, pet score, confirmed access and mission summaries | Offer Free Ride after setup. A suggested next mission is guidance only. Its selection rule is open. |
+| Adventure | Versioned local mission text, goals, setup and hints joined by stable mission ID to robot progress and grants | All missions in an unlocked adventure are available. A preview, hint or app visit cannot complete one. Show unknown results without reinterpreting their meaning. |
+| Programs | Profile access, saved metadata, available source, local drafts and transfer/run status | Keep full Blocks locked until Licence. Disable sending or running on mismatch, missing permission, incompatible version or unsafe state. |
+| Journal | Confirmed completion, best stars and robot rewards joined to local stamp artwork and learning text | Never infer which extra goal was earned from a count. History, discoveries and per-goal detail depend on D1–D2. |
+| Grown-ups | Server-owned family, connection and batteries, per-child summaries, recent learning, pending uploads and last confirmed sync | Manual sync uses the reconnect path. Distinguish missing history from no play. Require parent authorization for management. |
+| Home → Free Ride | Current authorized session, activity, owner, safety restrictions and valid subscribed samples | Show stale or unavailable readings explicitly. Connection or opening an editor cannot acquire control. |
 
-// robots
-{ robotId, ownerId, name, firmware, catalogVersion, pairedAt, lastSeenAt,
-  syncEpoch, syncHighSeq, lastSyncAt, lastStatus }
+For a complete current Milestone 1 snapshot, count distinct completed missions and sum each mission's best stars once. Display progress against 10 missions and 30 stars. Count unlocked adventures from robot grants. Label a completed-adventure metric separately if its definition is approved. A partial page cannot establish missing mission values or a final total. Keep the last complete view while a replacement snapshot is arriving.
 
-// progress_events: append only
-{ robotId, epoch, seq, cardId, childId, missionId, kind, milestone,
-  robotTime, approximateTime, uptimeMs, bootCount, catalogVersion, receivedAt }
-// unique (robotId, epoch, seq)
+## 4. Connection and live state
 
-// mission_progress: the mirror, one document per child and mission
-{ robotId, cardId, childId, missionId, complete: true, another: false, bonus: true,
-  firstCompleteAt, updatedAt, lastEvent: { epoch, seq } }
-// unique (robotId, cardId, missionId)
+1. Discover services and subscribe, then negotiate versions and capabilities. Expose minimal handshake information before authorization. Verify account, claim, device session and permitted profile scope separately. The exact claim, offline access and revocation mechanism is a P3.1 gate.
+2. Read protected device state and active profile. Reconcile links and run section 5. Subscribe only to the readings the current feature needs. Resubscribe after reconnect.
+3. Treat notifications as updates to the appropriate state. A mission notification can trigger refresh. Reconcile a missed, duplicate or out-of-order event against durable records. A command response may mean acceptance only.
+4. On disconnect mark live values stale, discard incomplete frames and stop dependent manual control. Never replay motion or run requests automatically. A locally authorized autonomous activity may continue when safe. Query the actual state on reconnect.
 
-// milestones
-{ robotId, cardId, childId, milestone, reachedAt, lastEvent: { epoch, seq } }
-// unique (robotId, cardId, milestone)
+Product messages use bounded newline-delimited JSON over BLE. Blocks transfer uses the separate binary service. Use the shared device client for simulation and hardware, with transport, validation and domain mapping outside React. Firmware owns motion leases and the safety gate. Free Ride requires explicit control acquisition and fresh input. Release, cancellation, backgrounding and screen exit request a stop. Local robot expiry remains necessary even if the request is lost.
 
-// programs: optional backup of drafts and sent content
-{ childId, missionId, kind: "card_program" | "rule" | "blocks", content, sentAt, updatedAt }
-```
+For display use the contract units, including percent, mV, mm, degrees and ms as applicable. A disconnected remote has unavailable current battery even if the robot is online. Use sequence and monotonic uptime for sample freshness within their defined scope. Do not rely on wall time, use stale telemetry for actuation or persist sensor streams as learning history.
 
-**Merge rule** (`lib/progress/merge.ts` in the plan):
+## 5. Durable sync and recovery
 
-```ts
-// Called for each new event inserted into progress_events.
-update mission_progress where (robotId, cardId, missionId)
-  set flag(kind) = true    // only sets true flags, never sets false
-  set firstCompleteAt = min(existing, event time) when kind is "complete"
-```
+The robot keeps recoverable versioned state and a bounded persistent change journal. The phone uses IndexedDB for cached records, a durable sync position and pending cloud work. The backend stores authorized copies in MongoDB. These are logical responsibilities. Collection layouts, flash sizes and wire fields remain unassigned.
 
-The merge is applied only for events that were newly inserted. A duplicate key error means the event was already merged. The result is the same whatever order the events arrive in.
+1. **Commit on ELXIE.** Bind an attempt to its original child and mission. Persist the outcome and resulting progression before publishing completion. Preserve the last valid state on write failure. A notification is never the sole copy.
+2. **Establish scope.** On connect, reconnect or manual sync, query the robot's generation and revision. Compare with the durable local position for the authorized robot and environment. Validate profile scope before reading or applying records.
+3. **Pull changes or recover.** Request changes after the last durable cursor. On first sync, unavailable history or a gap, request a consistent snapshot. Stage all pages against the same boundary. If that boundary changes incompatibly, restart the read. After installing it, pull changes newer than the boundary.
+4. **Persist locally.** Validate identity, generation, revision and record shape. Save accepted changes and pending uploads before advancing the durable cursor or acknowledging local receipt. Make interrupted work replayable. Keep pending uploads through reload, power loss and offline use.
+5. **Confirm separately.** Send pending work over HTTPS. The backend rechecks ownership and profile association, deduplicates durable identities and guards revisions. Remove only confirmed pending work. Keep local receipt distinct from cloud persistence. Neither acknowledgement erases robot authority.
+6. **Reconcile.** Refresh authorized views, keep newer unuploaded robot values visible and surface unresolved conflicts. Do not overwrite ELXIE from a cache or cloud copy. No automatic restore.
 
-**Derived values** are computed on read, never stored:
-
-| Value | Rule |
+| Failure or conflict | Expected result |
 | --- | --- |
-| Stars for a mission | Count of true flags (0–3) |
-| Total stars | Sum over 22 missions (0–66) |
-| Adventure n unlocked | Previous checkride (1.4, 2.6 or 3.5) has `complete` |
-| Licence | The `licence` milestone exists |
-| Current mission | First mission in map order without `complete` in an unlocked adventure |
+| Duplicate page, event or lost upload response | Reapplying the same durable result has no additional effect. Retry safe persistence operations only. |
+| Older record arrives after a newer one | Ignore stale revisions within the defined scope. Equal revision with conflicting content needs reconciliation. Never resolve by timestamp alone. |
+| Journal wraps while offline | Recover current authoritative state by snapshot. A snapshot cannot reconstruct discarded individual attempts. D2 determines what survives separately. |
+| Profile changes during sync | Keep each record with its original profile. Refresh current selection context separately. Reject unauthorized or unresolved associations. |
+| Pet score changes from 72 to 68 at a later revision | Display 68. For a lower-scoring mission replay, display the robot's retained best. These records have different semantics. |
+| Deletion, reset generation change or ownership transfer | Stop applying old work to current records. Isolate incompatible pending items, verify authority and obtain a fresh baseline. Require explicit authorized reconciliation for removal, transfer or restore. |
+| Phone is offline but connected to ELXIE | Allow authorized local sync, label pending cloud work and retry on reconnection. Never report cloud success early. |
 
-If a robot snapshot disagrees with the mirror, show the snapshot and record the difference for the parent's Needs attention list. Never overwrite the robot.
+**Freshness and delivery are independent.** A live robot value can still be waiting for cloud sync. A cloud-confirmed value can be stale while the robot is disconnected. Display live, last known with observation time, or unavailable separately from pending, confirmed or failed upload. Track local receipt and last cloud confirmation separately. Do not present a phone receipt time as the time a child played.
 
-## 10. Synchronisation sequence
+## 6. Mission and program boundary
 
-```mermaid
-sequenceDiagram
-  participant R as ELXIE
-  participant A as App
-  participant S as Server
-  A->>R: hello / protocol check
-  A->>R: time_set { epochMs }
-  A->>R: profile_list_request
-  R-->>A: profile_list { profiles, activeCardId, activeCardSource }
-  A->>R: progress_sync_request { epoch, sinceSeq }
-  loop until hasMore is false
-    R-->>A: progress_events { epoch, events, hasMore, highSeq }
-    A->>A: write page to elxie_outbox
-    A->>R: progress_events_ack { epoch, upToSeq }
-  end
-  A->>S: POST /api/sync/events (from outbox)
-  S-->>A: accepted keys
-  A->>R: progress_snapshot_request { cardId }
-  R-->>A: progress_snapshot { cardId, missions }
-  A->>S: POST /api/sync/snapshot
-```
+Use the [mission acceptance table](ADVENTURE_MISSIONS.md#milestone-1-acceptance) for all ten missions. Firmware owns raw observations, calibration, attempts and comparison evidence. The app needs outcomes and current progress. Optional live counters, hint timing, history and cross-attempt evidence must be reviewed before exposing extra data.
 
-| Situation | Behaviour |
+For **2.6**, the physical mission works offline without the phone. The bonus needs a separate authorized sequence.
+
+1. Confirm the matching child, curriculum access, device capabilities and compatible program version. Retrieve the applicable ordered physical card source. D3 and D7 determine which source and what qualifies as a change.
+2. Show only constrained card instructions. Preserve source order, editable source, bytecode and versioned metadata. Keep unsent drafts separate from robot-saved programs.
+3. Begin a bounded binary transfer with identity, length, compatibility and integrity context. Validate chunks, code and limits, active child and permissions on ELXIE. Commit atomically. Preserve the prior program if interrupted or rejected.
+4. Require a separate explicit authorized run. Report execution and terminal outcome independently of transfer. After connection loss query state before another action. Saved programs must work offline within their permitted mode.
+5. Only robot-confirmed progress can update stars. Do not require a second successful route for the edited program without resolving D3. Never unlock the full editor through this flow.
+
+## 7. Delivery and verification
+
+| Plan tasks | Evidence required |
 | --- | --- |
-| Phone offline | Events stay in `elxie_outbox`. Retry at 5 s, 30 s and 2 min, then when the phone comes online and on app start. |
-| Same page delivered twice | The unique key rejects the duplicates. The totals do not change. |
-| ELXIE factory reset (new `epoch`) | Keep the old mirror. Offer the parent `progress_restore`, which writes the mirror's flags back to ELXIE after confirmation. |
-| Unregistered card | Store events with `childId: null` and show them as unlinked progress for the parent to assign. |
-| Clock not set | Store `approximateTime: true` and order by `bootCount` and `uptimeMs`. |
-| Live event for the active child | Celebrate on screen. The star still comes from the event, not the app. |
+| P2.1–P2.4 | Firmware publishes versioned schemas, errors, compatibility and valid/invalid fixtures. UI pins the release and runs the same fixtures through BLE and simulation adapters. Test fragmented frames, malformed input, unauthorized reads and missing capabilities. |
+| P3.1–P3.5 | Verify claim, mandatory linking, profile isolation, partial writes, durable cursors, missed events, duplicate pages, interrupted snapshots, offline uploads and old-generation rejection. |
+| P4.1–P4.3 | Complete the two-child physical 1.1 test below. This is the gate for curriculum expansion. |
+| P5–P6 | Verify Adventure 1 and Feed Me, pet persistence and decay, card routing, calibrated grid estimates, constrained editing, interrupted replacement and explicit execution. |
+| P7–P8 | Verify all views, stale readings, both batteries, manual sync, permissions, actual Android BLE, motion safety and ten physical missions on matched releases. |
 
-## 11. What exists today
+**First integration test.** Sign in, claim and link two profiles. Disconnect the phone and internet. Complete 1.1 with the remote as child A, power-cycle ELXIE and verify the restored profile. Switch to B before syncing. With the app viewing B, reconnect without internet. Confirm A's result is stored once for A and pending, B is unchanged and no movement starts. Interrupt and retry the upload, restore internet and repeat manual sync. Confirm one durable result on the backend, the correct best stars and no new award on duplicate delivery. Repeat the offline run for B. Separately force a missed event and journal gap to exercise snapshot recovery.
 
-| Area | Today | Needed |
-| --- | --- | --- |
-| Catalogue | `data/adventures.ts`: preview text, `challenge` flag | Fields in sections 3 and 4, a `version` |
-| Children | `families` collection: `{ children: [{ childId, name, card: "A" \| "B", robotRegistration }], robotId }` | `children` and `robots` collections keyed by opaque `cardId` |
-| Progress | `user_level_progress` per Clerk user, game and level (legacy games); `localStorage` keys `robotoy_progress_*` and `robotoy_trust_v1` | Per-child `progress_events` and `mission_progress`; remove the trust and local progress code once unused |
-| Protocol | Legacy `game_result` and `results_sync` (contract sections 20–21) | Phase 3 sync messages, Phase 5 program and rule messages |
-| Firmware | Blocks VM with slots and upload | Profiles, progress mask, event log, mission checks, card and rule handling |
-
-Keep the legacy games' data path separate until they are retired. Never copy legacy stars into mission progress.
-
-## 12. Decisions still open
-
-1. A checkable definition of ★★ "another way" for each mission, and how to check "2 different objects" (3.1, 3.3) without object recognition.
-2. Thresholds marked *open*: the 1.2 reaction window, the 1.4 gentle-stop limit, the 4.1 follow time, the 4.3 road length, the 3.3 default distance.
-3. Whether 2.5's ★★ and ★★★ are separate goals.
-4. Grid square size (20 or 25 cm) for the Card Magic setups.
-5. `rule_upload` as its own message, or rules compiled to Blocks bytecode.
-6. Event log size and the overflow policy, once flash space is known.
-7. Whether `catalogVersion` is added to `device_info` and events.
-8. The real card ID format (the placeholders are `10100101` and `01011010`).
+Simulation must use isolated records and credentials. No simulated progress, developer unlocks or demo shortcuts may reach real records or production builds. Hardware safety, BLE compatibility and these end-to-end results remain unverified by this document.

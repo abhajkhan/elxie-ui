@@ -1,111 +1,102 @@
-# Game data and sync decisions
+# Gameplay and sync decision register
 
-**Review date** 17 December 2026 · **Status** Open for product review
+**17 December 2026 · Product review for Milestone 1**
 
-This checklist accompanies [Game data and synchronisation](GAME_DATA_AND_SYNC.md), the [companion app development plan](../planning/COMPANION_APP_DEVELOPMENT_PLAN.md) and the [mission catalogue](../../data/adventures.ts). It covers the eight open items in section 12 of the proposal and questions raised by the mission and sync rules. All recommendations below are pending approval.
+Use this alongside the [robot data plan](GAME_DATA_AND_SYNC.md), [mission acceptance table](ADVENTURE_MISSIONS.md#milestone-1-acceptance) and [implementation gates](../core-docs/IMPLEMENTATION_PLAN.md). The IDs below are local review references. They do not define firmware fields or commands.
 
-## Ten decisions to make first
+## Decisions explicitly left open
 
-Start with **8** and **10**. The card limit determines whether children can earn every star in 2.6. The history choice determines what ELXIE needs to record from the first day of play.
+On 17 December the product owner asked to keep **D1, D2 and D3 open for review**. No option below has been selected. Agree the information the app needs before firmware freezes affected schemas. Record the decision, date, affected task and shared fixture here when confirmed.
 
-Record the agreed answer in the last column. A dash means the decision is still open.
+### D1 · Which star details should the child see?
 
-| # | Question | Recommendation | Decision |
-| --- | --- | --- | --- |
-| 1 | Keep three stars per mission? | Keep Finish, Another Way and Bonus as separate achievements. | — |
-| 2 | When can children earn additional stars? | Require completion before or during the same attempt. Allow multiple stars in one run and keep earned stars permanently. Decide which earlier attempts count toward repeat goals. | — |
-| 3 | What opens the next adventure? | Require completion of the previous checkride. Use the first instruction card after 1.4 to introduce Card Magic. | — |
-| 4 | Which second-star conditions should ELXIE check? | Review the 22 candidates below and resolve the measurement gaps before approval. | — |
-| 5 | Can a child confirm something ELXIE cannot sense? | Accept a pat for participation in 2.4 and for changing objects in 3.1 and 3.3. | — |
-| 6 | What earns the 2.5 bonus? | Reward a shortest valid route. Keep a second distinct route for Another Way. | — |
-| 7 | How large should each grid square be? | Test 20 cm first. Use 25 cm if the robot needs more clearance. | — |
-| 8 | Can 2.6 exceed five cards? | Allow a longer program or revise the layout. Verify two distinct safe routes before approving either choice. | — |
-| 9 | When does full block coding open? | After the Licence in 4.7. Keep the guided 2.6 bonus and 3.3–3.5 rule builder available earlier. | — |
-| 10 | What should parents see beyond achievements? | Choose the parent reports before finalising the event format. Keep achievement-only records if no practice reports are needed. | — |
+**Before P2.1 progress fixtures and P4.1–P4.2.** The approved minimum is the robot's best count for each mission, capped at three. One star completes the mission. A replay keeps the best.
 
-## Gameplay choices that affect scoring
+- **Count only.** Adventure and Journal can show two stars but cannot say whether the second mark reflects another approach or a bonus.
+- **Individual goal marks as well.** ELXIE must track and synchronize the relevant goal evidence or outcomes. Decide whether marks accumulate across attempts, which combinations qualify and how a bonus earned first appears. Firmware still owns the total.
 
-### Unlocks and milestones
+**Review case:** A child completes a mission with the bonus on Monday and tries another method on Tuesday. What do the three marks show after each run? Until resolved, never invent goal identities or OR-merge flags in the app.
 
-[Section 5](GAME_DATA_AND_SYNC.md#5-storage-on-elxie) and Phase 4 of the development plan allow any checkride star to unlock the next adventure. [Section 9](GAME_DATA_AND_SYNC.md#9-storage-on-the-server) requires the completion flag. These rules agree only if additional stars always require completion.
+### D2 · Which learning history survives a full robot journal?
 
-[Section 3](GAME_DATA_AND_SYNC.md#3-the-mission-catalogue-static-content) ties Adventure 2 to the first instruction card after 1.4. Decide whether the map opens immediately after 1.4 or waits for that card. The recommendation above opens the map immediately. ELXIE remains authoritative for unlocks.
+**Before P3.2 and P3.5.** Durable current progress and recovery after missed changes are required. The bounded sync journal alone cannot guarantee a complete learning history.
 
-The development plan also lists full coding after Adventure 3 as an alternative to the Licence gate. This choice concerns the full editor only.
-
-### Card Magic and object detection
-
-- **2.4 — Guessing.** A pat proves the child responded. If accuracy matters, decide how the child will submit a prediction before the program runs or whether to accept a self-reported result.
-- **2.5 — Two routes.** The guide assigns the second route to the bonus, overlapping with Another Way. Under the proposed replacement, a child could earn Finish and Bonus on the first try, then earn Another Way later. Confirm that this order is acceptable.
-- **2.6 — Five-card limit.** The target is two squares ahead and one right, with a rock directly ahead. Reaching it requires at least three forward moves. Going right first and turning back toward the target uses the remaining two cards. The only safe five-card route is `R F L F F`. That leaves no different successful program for either Another Way or the edited-block bonus. Test alternatives against the actual grid before fixing the limit.
-- **3.1 and 3.3 — Different objects.** Bat Ears measure distance. A confirmation pat preserves the object-changing activity. If automatic verification is essential, change the goal to two distances and check for overlap with the second star.
-
-## Second-star review for all 22 missions
-
-These candidates come from [section 4](GAME_DATA_AND_SYNC.md#4-what-elxie-measures-for-each-mission). The last column identifies what still needs definition or testing.
-
-| Mission | Candidate for Another Way | Review point |
+| Option | Parent and Journal experience | Firmware and sync impact |
 | --- | --- | --- |
-| 1.1 | Start with a different direction | Remember the first successful starting direction. |
-| 1.2 | Reverse on GO for five rounds | Define the response window and how missed rounds count. |
-| 1.3 | Reverse into the parking spot | Verify that the sensors can detect a successful reverse park. |
-| 1.4 | Stop at a different target distance | Choose target distances and tolerances. |
-| 2.1 | Run a different three-card program | Define which previous program to compare against. |
-| 2.2 | Reorder twice | Distinguish two edits from the bonus of running two different dances. |
-| 2.3 | Reach the cake using a turn | Check whether a turn after arrival counts. A different path may need more cards. |
-| 2.4 | Try a second secret program | Separate this from the two-program bonus. |
-| 2.5 | Reach the star by a second route | Decide whether only the travelled path counts as different. |
-| 2.6 | Avoid the rock by a different route | Resolve decision 8 first. |
-| 3.1 | Stop at two distances | Define how far apart the distances must be. |
-| 3.2 | Freeze correctly in all six rounds | Confirm that greater accuracy qualifies as Another Way. |
-| 3.3 | Use a different trigger distance | Decide whether the new rule must trigger successfully. |
-| 3.4 | Trigger two different non-stop actions | Confirm that three distinct actions earn the bonus. |
-| 3.5 | Use a different guard rule | Define which rule changes qualify. |
-| 4.1 | Follow the line in the opposite direction | Verify how ELXIE can identify the direction on the same road. |
-| 4.2 | Complete a lap the other way | Check that the gyro distinguishes lap directions. |
-| 4.3 | Finish a second road | Define how to recognise a changed road. |
-| 4.4 | Fix a different fault | Decide how to identify the fault and distinguish the two-fix bonus. |
-| 4.5 | Try all three speeds | Decide whether failed attempts count as trials. |
-| 4.6 | Try two speeds | The finish condition already involves two speeds. Choose a distinct goal. |
-| 4.7 | Finish a second road design | Define how to recognise a new design or allow confirmation. |
+| Achievements only | Recent newly earned results. No reliable practice frequency. | Keep achievement facts and enough ordering information for the approved view. |
+| Recent results per child | Show a limited list including selected replays. | Define included outcomes, capacity, eviction and snapshot recovery separately from sync history. |
+| Every attempt | Potentially show retries and longer practice history. | Requires a storage and offline retention feasibility review, including overflow and deletion. |
 
-For any goal spanning attempts, decide whether earlier runs count after a restart or a profile switch. ELXIE will need to retain the relevant evidence per child. Earned star flags alone cannot identify a previous route, program or starting direction.
+**Review case:** After many offline replays without new stars, what should a parent see? Decide whether dates, counts, discoveries or just ordering are required. A receipt time cannot establish when play occurred. Confirm how the Journal represents gaps.
 
-## Physical settings to validate
+### D3 · What makes the optional 2.6 edit successful?
 
-A 4 × 4 grid measures **80 × 80 cm** with 20 cm squares or **100 × 100 cm** with 25 cm squares. Check turning clearance and repeatability on the intended surface before choosing the printed size.
+**Before P6.3–P6.4.** The physical checkride requires reaching the target without entering the rock square. The app bonus involves changing one block, sending it and explicitly running the edited program. The core does not specify a second target success for the bonus.
 
-| Mission | Product choice | Measurement to test |
+With the stated start heading and grid, a route needs at least three forward moves and two quarter turns. The rock rules out moving forward first. That leaves only **Right → Forward → Left → Forward → Forward** within five instructions. A different five-instruction route to the same target cannot be assumed.
+
+- Should a changed program that finishes safely qualify even if it misses the target?
+- If the target must be reached again, which constraint should the team revisit? Changing the physical layout or five-card limit would require explicit approval.
+- Which edits count, and what should happen after a cancelled, blocked or rejected run? Define a separate achievable second-star criterion too.
+
+The UI needs an accurate goal and outcome message. Firmware needs the source comparison and terminal evaluation rule. Keep the physical checkride, transfer acceptance, execution and award separate.
+
+## Other questions for product review
+
+These questions affect both the app and firmware. Review each before the cited work. No default answer is implied.
+
+| ID and gate | Question for the product owner | What changes across the boundary |
 | --- | --- | --- |
-| 1.2 | How forgiving should STOP be? | Reaction window in milliseconds |
-| 1.3 | How close counts as parked? | Distance from the wall without a bump |
-| 1.4 | What counts as an accurate, gentle stop? | Target distance, stopping tolerance and peak deceleration |
-| 3.3 | How close should an obstacle be by default? | Start by testing the proposed 10 cm |
-| 4.1 | How long should the child follow the line? | Minimum continuous time on the line |
-| 4.3 | What qualifies as a longer road? | Absolute length or increase over the previous road |
-| 4.7 | What counts as one curve? | Heading change and separation between curves |
+| D4 · P3.1–P3.4 | Before any link exists, or on an unknown card, what play is allowed and what should the parent see? How does an interrupted link resume? | Device association states, permitted actions, setup prompts and recovery. Never credit the first slot by default. |
+| D5 · P3.2–P3.5 | What survives unlinking, child removal, card replacement, robot transfer or reset? Which records may a parent explicitly restore? | Confirmation screens, pending operations, deletion markers, new generation handling and recovery of partial changes. |
+| D6 · P4–P5 | How does a child start or replay Adventure 1 physically? Does the connected screen show just phase and result, or live rounds, hints and retry reasons too? | Physical input routing, permitted live events and what the app displays after reconnect. No assumed app start command. |
+| D7 · P6.1–P6.4 | Which 2.6 source should open after a replay or reboot? What happens when a draft and saved program differ? Which source or saved versions need cloud backup? | Source selection, retrieval, version comparison, replacement prompts and storage. An uploaded draft never runs automatically. |
+| D8 · P5.2 | What are the initial pet score, eligible actions, increments, inactivity interval, sleep timing and acceptable loss after abrupt power failure? | Firmware timing and persistence, display refresh and reboot expectations. The phone never advances or decays the score. |
+| D9 · P4.2/P7.1 | How should Home recommend a next mission, how are completed adventures counted, and what earns a Journal discovery? | Determines whether local presentation can use current grants and progress or whether additional robot facts must survive sync. |
+| D10 · P2.1/P4 | How should a curriculum mismatch appear? Which mission text or edit actions remain available when a definition is unknown? | Shared versioned definitions are approved. The version's placement, compatibility policy and UI fallback need agreement. |
 
-## Progress, history and recovery
+## Second-star workshop
 
-[Section 6](GAME_DATA_AND_SYNC.md#6-the-progress-event) records a new achievement once. If a child replays a completed mission 20 times without earning another star, the parent sees no additional events. Play counts and favourites require repeat records. Time spent requires duration data. Improvement reports require comparable results across attempts. Choose which reports matter and how long to retain the underlying records before expanding the event log.
+The following are **ideas from the earlier review**, not acceptance criteria. For each mission, decide what constitutes another method, how ELXIE can observe it, whether evidence must survive power-off and what happens if a different child plays between attempts. Include only approved outcomes in D1.
 
-| Topic | Proposed behaviour | Decision to confirm |
-| --- | --- | --- |
-| Unlinked play | Keep events without a linked child visible to the parent. | Allow parent assignment only when the child can be identified. Decide what happens to anonymous play. |
-| Factory reset | Keep the old server copy and offer a parent-confirmed restore after reset. | Confirm what can be restored, including milestones and any saved mission evidence. |
-| Offline play | ELXIE keeps events until the phone saves them. The phone retries uploads. | Confirm offline play and how parents should see missing history after overflow. |
-| Shared robot | Two registered child profiles per robot. | Confirm whether two is the product limit. |
-| Drafts and programs | Phone drafts, optional server backup, executable copies on ELXIE. | Choose whether backup covers saved programs, rules and unfinished drafts. |
-| Interrupted play | Current attempts live in RAM. The successful 2.6 program and 4.5 speed results persist. | Choose which multi-day activities resume after power-off, especially 4.3–4.7. |
-
-## Decisions for firmware and hardware review
-
-These can wait for technical evidence. Proposed protocol changes require firmware agreement.
-
-| Item | Next step |
+| Mission | Candidate or gap to review |
 | --- | --- |
-| Rule delivery | Compare a dedicated `rule_upload` message with Blocks bytecode. Prefer reuse if it supports guard mode, safety checks, mission scoring and trigger reporting. |
-| Event capacity and overflow | Check the 512-event estimate against flash capacity and decision 10. Preserve earned progress, discard acknowledged history first and report any loss. |
-| Catalogue version | Confirm whether firmware can include `catalogVersion` in both `device_info` and progress events. |
-| Card IDs | Obtain real reader examples. Keep IDs as opaque strings and leave placeholders out of production assumptions. |
-| Sensor settings | Test the physical settings above on ELXIE before fixing scoring thresholds. |
+| 1.1 | Start in a different direction. Decide which earlier successful run to compare against. |
+| 1.2 | Reverse on GO. Distinguish this from the three-round streak bonus. |
+| 1.3 | Reverse park if the available sensing can verify it. |
+| 1.4 | Try another target distance. Define how ELXIE knows the selected target. |
+| 2.1 | Run a different three-card dance. Define how sequences differ. |
+| 2.2 | Reorder twice. Distinguish edits from the two-dance bonus. |
+| 2.3 | Consider a turn. Verify feasibility within five cards and whether turning after arrival counts. |
+| 2.4 | Select a goal distinct from confirming two secret programs. |
+| 2.5 | Reserve the second route for the bonus. Choose another observable method without rewarding fewer cards. |
+| 2.6 | Choose an observable method that works within the grid constraints in D3. |
+
+### Later curriculum backlog
+
+Keep these earlier ideas available for later review. They add no required Milestone 1 payloads.
+
+| Missions | Deferred questions |
+| --- | --- |
+| 3.1–3.2 | Stops at two distances and six correct freezes are candidates. Decide whether improved accuracy qualifies as another method. |
+| 3.3–3.5 | Consider changed trigger distance, two non-stop actions and a different guard rule. Define rule representation, trigger evidence and limits before implementation. Bat Ears cannot identify distinct objects in 3.1 or 3.3. Review confirmation versus a measurable substitute. |
+| 4.1–4.4 | Review opposite direction, reverse lap, changed road and different repair. Define follow time, length, fault evidence and how to recognize a changed layout. |
+| 4.5–4.7 | Review three speed trials, a distinct 4.6 goal and a second road design. Determine which comparisons survive across days and how to count curves. No reward for speed. |
+
+## Already settled by the core documents
+
+| Baseline | Source |
+| --- | --- |
+| One robot initially, up to two children, mandatory physical card per child, chooser on launch, last active profile restored and phone selection independent | [Core §§3–4](../core-docs/ELXIE_CORE.md), [Architecture ADR-024, 040–042](../core-docs/ARCHITECTURE.md) |
+| Robot owns progression, pet state and executable programs. The backend owns identity and authorized links. | [Architecture §§2, 6](../core-docs/ARCHITECTURE.md) |
+| Free Ride after setup, one star completes, checkride opens the next shipped adventure, Feed Me after 1.4, self-confirmation in 2.4, second route bonus in 2.5 | [Core §5](../core-docs/ELXIE_CORE.md), [Architecture §7](../core-docs/ARCHITECTURE.md) |
+| Per-child pet score 0–100. Only the active child's powered-on awake inactivity causes decay. No decay while playing, sleeping, charging or off. | [Architecture §5 and ADR-025](../core-docs/ARCHITECTURE.md) |
+| Durable snapshots plus bounded change journal, revision and generation guards, separate receipt and cloud confirmation, explicit recovery | [Protocols §9](../core-docs/PROTOCOLS.md) |
+| Constrained 2.6 editor, binary transfer, explicit authorized execution, later miniature rule builder, full editor after Licence | [Protocols §10](../core-docs/PROTOCOLS.md), [Implementation plan P6.4](../core-docs/IMPLEMENTATION_PLAN.md) |
+
+## Joint engineering checks
+
+- **P1–P2** — Verify hardware capabilities, stop behaviour, actual GATT characteristics, framing, limits, freshness, session authorization, version negotiation and errors. Test valid and invalid fixtures against both adapters. Timing proposals are unverified.
+- **P3** — Review claim and offline access with the security design. Verify actual card identities, storage capacity, recovery, revision scope, snapshot pagination, deletion, cursor persistence, acknowledgement semantics and journal truncation. Do not pick capacities from the earlier estimates.
+- **P4–P6** — Validate spin recognition, GO/STOP windows, garage tolerance, delivery distance and gentle stopping. Test 20 cm and 25 cm mats, turns, grid drift, card allocation, VM mapping and transfer limits on hardware. Product must review changes that alter goals or visible behaviour.
+- **Before integration** — Firmware releases schemas and positive/negative fixtures. UI pins a compatible version. Gameplay, app and firmware reviewers record the agreed meaning, version and evidence. The [baseline report](../core-docs/BASELINE_VERIFICATION.md) does not validate the new data flow.

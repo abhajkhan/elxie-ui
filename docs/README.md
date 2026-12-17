@@ -1,18 +1,20 @@
 # ELXIE companion app documentation
 
-For an overview of the work ahead, start with the [development plan](planning/COMPANION_APP_DEVELOPMENT_PLAN.md). For the current product review, start with the [ten gameplay and sync decisions](gameplay/GAME_DATA_AND_SYNC_DECISIONS.md).
+Start with [ELXIE Core](core-docs/ELXIE_CORE.md) for product scope and the [Milestone 1 implementation plan](core-docs/IMPLEMENTATION_PLAN.md) for delivery order. For the robot data discussion, review the [open decisions](gameplay/GAME_DATA_AND_SYNC_DECISIONS.md).
 
-## Planning
+## Core documents and planning
 
-The [companion app development plan](planning/COMPANION_APP_DEVELOPMENT_PLAN.md) groups the roadmap by phase and lists dependencies, firmware work and acceptance checks.
+- [Architecture](core-docs/ARCHITECTURE.md) records approved system boundaries and design decisions. [Protocols](core-docs/PROTOCOLS.md) describes communication semantics and candidate wire formats.
+- [System audit](core-docs/SYSTEM_AUDIT.md) identifies integration risks. [Baseline verification](core-docs/BASELINE_VERIFICATION.md) records checks performed and their limitations.
+- The [earlier companion app plan](planning/COMPANION_APP_DEVELOPMENT_PLAN.md) provides historical context. Follow the core documents where plans differ.
 
 ## Gameplay
 
 | Guide | What it covers |
 | --- | --- |
 | [Adventure missions](gameplay/ADVENTURE_MISSIONS.md) | The 22 mission previews, chapter milestones and what the app supports today |
-| [Game data and sync decisions](gameplay/GAME_DATA_AND_SYNC_DECISIONS.md) | Open product questions, recommendations and space to record decisions |
-| [Game data and synchronisation](gameplay/GAME_DATA_AND_SYNC.md) | Proposed scoring rules, storage and progress exchange between ELXIE, phone and server |
+| [Game data and sync decisions](gameplay/GAME_DATA_AND_SYNC_DECISIONS.md) | Questions for product review, impact on app and firmware, and decision deadlines |
+| [Game data and synchronisation](gameplay/GAME_DATA_AND_SYNC.md) | Robot records by screen, offline recovery, cloud sync and integration tests |
 
 ## App UI
 
@@ -22,7 +24,7 @@ The [companion app development plan](planning/COMPANION_APP_DEVELOPMENT_PLAN.md)
 | [UI design system](app-ui/UI_DESIGN_SYSTEM.md) | Shared components, colours, spacing and styles |
 | [UI redesign workflow](app-ui/UI_REDESIGN_WORKFLOW.md) | Saving a baseline, comparing versions and restoring individual screens |
 
-## Firmware and communication
+## Earlier firmware references
 
 - [System design](firmware/New%20Architecture%20and%20System%20Design.md) explains the robot’s responsibilities and architecture.
 - [Communication JSON contract](firmware/Communication_JSON_Contract.md) describes the existing messages. Sections 20–21 cover legacy game results. The proposed Adventure sync messages still need firmware agreement.
