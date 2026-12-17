@@ -49,7 +49,7 @@
   function autosave() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
-      try { localStorage.setItem(STORE, JSON.stringify(projectJson())); } catch (e) { /* storage off: ignore */ }
+      try { localStorage.setItem(STORE, JSON.stringify(projectJson())); } catch { /* storage off: ignore */ }
     }, 600);
   }
   function projectJson() {
@@ -259,7 +259,7 @@
   $('mOpen').onclick = () => $('fileIn').click();
   $('fileIn').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
-    try { loadProject(JSON.parse(await f.text())); toast('Opened ' + f.name); } catch (err) { toast('That file is not an Elxie project.', true); }
+    try { loadProject(JSON.parse(await f.text())); toast('Opened ' + f.name); } catch { toast('That file is not an Elxie project.', true); }
     e.target.value = '';
   };
   $('projName').oninput = autosave;
@@ -322,7 +322,7 @@
 
   // ---------------------------------------------------------------- start
   let saved = null;
-  try { saved = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { saved = null; }
+  try { saved = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch { saved = null; }
   loadProject(saved && saved.workspace ? saved : { name: 'My Elxie program', workspace: STARTER });
   if (!('serial' in navigator) && !('bluetooth' in navigator)) toast('Open Elxie Blocks in Chrome or Edge to connect to the robot.', true);
 })();

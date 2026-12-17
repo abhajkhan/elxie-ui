@@ -58,6 +58,12 @@ export default function JoystickController({
   const callbacks = useRef({ disabled, onDirectionChange, onRelease });
   const [sample, setSample] = useState({ direction: { dx: 0, dy: 0 }, offsetX: 0, offsetY: 0 });
   const [isDragging, setIsDragging] = useState(false);
+  // Reset this component's visuals before committing a disabled render. The
+  // layout effect below still releases capture and sends Stop immediately.
+  if (disabled && isDragging) {
+    setIsDragging(false);
+    setSample({ direction: { dx: 0, dy: 0 }, offsetX: 0, offsetY: 0 });
+  }
   const { direction, offsetX, offsetY } = sample;
   const thumbTransform = `translate(-50%, -50%) translate3d(${offsetX}px, ${offsetY}px, 0)`;
   const rafRef = useRef<number | null>(null);
@@ -69,27 +75,31 @@ export default function JoystickController({
     pendingPointRef.current = null;
   }, []);
 
-  const finishInteraction = useCallback((resetVisual = true) => {
+  const releaseInteraction = useCallback(() => {
     cancelScheduledUpdate();
     const pointerId = activePointerId.current;
-    if (pointerId === null) return;
+    if (pointerId === null) return false;
     activePointerId.current = null;
     const pad = padRef.current;
     if (pad?.hasPointerCapture(pointerId)) {
       try { pad.releasePointerCapture(pointerId); } catch { /* pointer already ended */ }
     }
-    if (resetVisual) {
+    callbacks.current.onRelease?.();
+    return true;
+  }, [cancelScheduledUpdate]);
+
+  const finishInteraction = useCallback(() => {
+    if (releaseInteraction()) {
       setIsDragging(false);
       setSample({ direction: { dx: 0, dy: 0 }, offsetX: 0, offsetY: 0 });
     }
-    callbacks.current.onRelease?.();
-  }, [cancelScheduledUpdate]);
+  }, [releaseInteraction]);
 
   // Scheduled pointer work always uses the latest committed handlers, not a stale render.
   useLayoutEffect(() => {
     callbacks.current = { disabled, onDirectionChange, onRelease };
-    if (disabled) finishInteraction();
-  }, [disabled, onDirectionChange, onRelease, finishInteraction]);
+    if (disabled) releaseInteraction();
+  }, [disabled, onDirectionChange, onRelease, releaseInteraction]);
 
   useEffect(() => {
     const interrupt = () => finishInteraction();
@@ -101,9 +111,9 @@ export default function JoystickController({
       window.removeEventListener("blur", interrupt);
       window.removeEventListener("pagehide", interrupt);
       document.removeEventListener("visibilitychange", visibility);
-      finishInteraction(false);
+      releaseInteraction();
     };
-  }, [finishInteraction]);
+  }, [finishInteraction, releaseInteraction]);
 
   const applyPoint = (clientX: number, clientY: number) => {
     const pad = padRef.current;

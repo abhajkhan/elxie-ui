@@ -1,20 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ArrowLeft, Monitor, Usb } from "lucide-react";
 import { ButtonLink, Card } from "@/components/ui/primitives";
 
 const FIRMWARE_UPDATER_URL = "https://asnasb.github.io/elxie-web-flasher/";
+const subscribeDeviceType = () => () => {};
+const getServerDeviceType = () => "checking" as const;
+const getDeviceType = () =>
+  /Android|iPhone|iPod|iPad|Mobile|Windows Phone|IEMobile/i.test(navigator.userAgent)
+    ? "mobile" as const : "desktop" as const;
 
 export default function FirmwarePage() {
-  const [deviceType, setDeviceType] = useState<"checking" | "mobile" | "desktop">("checking");
-
-  useEffect(() => {
-    const userAgent = navigator.userAgent;
-    const isMobile = /Android|iPhone|iPod|iPad|Mobile|Windows Phone|IEMobile/i.test(userAgent);
-    setDeviceType(isMobile ? "mobile" : "desktop");
-  }, []);
+  const deviceType = useSyncExternalStore(subscribeDeviceType, getDeviceType, getServerDeviceType);
 
   if (deviceType === "checking") {
     return <main className="elxie-theme elxie-screen elxie-auth"><p role="status">Checking firmware updater compatibility…</p></main>;

@@ -1,7 +1,6 @@
 import { gameCatalog } from "@/data/gameCatalog";
 import type {
   DirectionInvertLevelConfig,
-  LevelProgress,
 } from "@/types/directionInvert";
 
 export const DIRECTION_INVERT_GAME_DEF = gameCatalog.find(

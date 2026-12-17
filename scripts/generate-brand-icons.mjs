@@ -1,8 +1,9 @@
 /* Derive every platform icon from the same approved mascot. Sharp is already installed by Next. */
-const sharp = require('sharp');
-const { mkdir, writeFile } = require('node:fs/promises');
-const path = require('node:path');
-const root = path.resolve(__dirname, '..', 'public');
+import sharp from 'sharp';
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = fileURLToPath(new URL('../public', import.meta.url));
 const dir = path.join(root, 'brand');
 const source = path.join(dir, 'elxie-happy.svg');
 const ivory = '#F7F3EA';

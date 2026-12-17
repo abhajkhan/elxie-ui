@@ -1,3 +1,9 @@
+# ELXIE UI repository
+
+This is an independent repository. Firmware, the canonical Blocks spec and shared editor sources live in the sibling `../elxie-firmware` checkout. Do not edit shared `public/elxie-blocks/js/{blocks,compiler,assembler,spec.gen}.js` or `public/elxie-blocks/vendor/` directly; change firmware's `blocks/apps/studio/` sources and use its `tools/sync-blocks-editor.mjs` tool. The UI owns its editor HTML, CSS, `js/app.js` and `js/link.js`.
+
+Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` for relevant UI changes. Keep local environment values out of Git; `.env.example` may contain names and dummy values only. Do not upgrade dependencies, flash, deploy, commit or push unless requested.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

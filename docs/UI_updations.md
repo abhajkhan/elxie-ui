@@ -105,7 +105,7 @@ The connection screen explains unsupported browsers, cancelled selection and con
 - [App shell](../components/AppShell.tsx), [navigation layout](../components/AppChrome.tsx), [Home dashboard](../components/HomeDashboard.tsx) and [Settings](../app/settings/page.tsx)
 - [Family setup](../components/FamilySetup.tsx), [profile cards](../components/ProfileCards.tsx), [child Home](../components/ProfileHome.tsx), [family validation](../lib/family.ts) and [family API](../app/api/children/route.ts)
 - [RobotLink](../lib/robot/RobotLink.ts), [BLE adapter](../lib/robot/BleRobotLink.ts), [SimRobot](../lib/robot/sim/SimRobot.ts) and [simulator adapter](../lib/robot/sim/SimRobotLink.ts)
-- [Shared robot](../components/ui/ElxieRobot.tsx), [icon generation](../scripts/generate-brand-icons.cjs) and [service worker](../public/sw.js)
+- [Shared robot](../components/ui/ElxieRobot.tsx), [icon generation](../scripts/generate-brand-icons.mjs) and [service worker](../public/sw.js)
 
 ## 6. Profile controls, parent settings and child navigation
 

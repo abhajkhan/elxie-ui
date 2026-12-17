@@ -1,5 +1,3 @@
-import type { CanonicalGameId } from "@/types/protocol";
-
 export type DirectionInvertGameState = "INSTRUCTIONS" | "RUNNING" | "RESULT";
 
 export type InversionType =

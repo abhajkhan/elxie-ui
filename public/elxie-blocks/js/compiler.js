@@ -71,7 +71,7 @@
 
     // -------------------------------------------------------------- expressions
     // Returns max stack depth used (pushes exactly one value).
-    function expr(block, base, wantBool) {
+    function expr(block, base) {
       if (!block) { emit('push 0'); return base + 1; }
       const t = block.type;
       if (t === 'math_number') { emit('push ' + numText(block.getFieldValue('NUM'))); return base + 1; }
