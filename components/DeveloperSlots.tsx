@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, type ReactNode, type Dispatch } f
 
 export const Controls = createContext<{
   launcher: ReactNode;
+  trail: readonly number[];
   setVisited: Dispatch<boolean>;
 } | null>(null);
 
@@ -20,4 +21,8 @@ export function DeveloperHomeReady() {
     return () => cancelAnimationFrame(frame);
   }, [setVisited]);
   return null;
+}
+
+export function useSimulatedTrail() {
+  return useContext(Controls)?.trail;
 }
