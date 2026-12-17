@@ -322,3 +322,9 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 - Redesigned the four [chapter mission lists](../../components/adventure/ChapterPreview.tsx) with blue, pink, amber and lavender backgrounds, the matching ELXIE portrait and landscape, numbered mission cards and a gold trophy treatment for each final challenge.
 - Added direct navigation to both the map and Browse Chapters. Kept every mission preview accessible and left individual instruction pages unchanged. Lists use one column on phones and two on wider screens.
 - Verified rendered navigation and all 22 mission links and detail pages. Both CSS modules compiled. Typecheck, lint and 45 tests passed using Node with the tsx loader after the npm test socket was blocked. The production build timed out and browser visuals remain unverified.
+
+### Parent sign-up investigation
+
+- Checked the two entry points and Clerk’s built-in SignUp form. Adjusted the [auth form gutters](../../components/ui/AuthScreen.module.css) on narrow screens to allow for a 300px Turnstile widget and the existing card padding. Welcome and family setup retain their spacing. No authentication or challenge settings changed. The live failure has not been reproduced.
+- Found Turnstile error 600010 in the local browser log before the missing-widget warning. Added a collapsible recovery option below Clerk’s sign-up form. Restarting uses a full GET to /sign-up without submitting credentials. Kept Clerk’s routing and protection intact. A successful live challenge remains unverified.
+- Typecheck and lint passed. All 45 tests passed via the Node test fallback after the sandbox blocked the npm test socket. Checked calculated form width and rendered recovery markup with a mock Clerk form. Production build timed out. Neither Google nor password sign-up was tested against live Clerk.
