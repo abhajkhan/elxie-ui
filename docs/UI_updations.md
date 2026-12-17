@@ -266,3 +266,7 @@ The [Journal](../app/journal/page.tsx) follows the Home flat candy style. A lila
 The [Programs page](../app/programs/page.tsx) uses the Home robot square’s orange theme: a warm radial glow with an orange inner glow and soft shadow, floating code blocks and stars around ELXIE, and a deep orange **Start a program** button. **My programs** is a matching glowing card with a folder sticker.
 
 The Playground chapter list, chapter mission lists and mission pages use the Journal’s chapter colours. Rows have a white-framed scene, a white chapter pill and a round orange arrow. Header cards add the chapter’s nature scene. Your job, Star challenges, hints, materials and ELXIE’s speech bubble are white or tinted candy cards with gold stars. Links and text are unchanged.
+
+### Adventure page buttons
+
+**Browse chapters** and **My Explorer Journal** on the [Adventure page](../app/adventure/page.tsx) now use Home’s glossy orange **Browse all chapters** design, including the star and peeking ELXIE. The Journal button shows a book and sparkle instead of the map and pin. All three buttons share [GlossyButton](../components/ui/GlossyButton.tsx).

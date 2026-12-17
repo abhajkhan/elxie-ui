@@ -1,8 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Flag, Map, Sparkles, Star } from "lucide-react";
+import { ArrowRight, Flag, Sparkles, Star } from "lucide-react";
 import { chapters, locationLabel, missionCount } from "@/data/adventures";
-import { ButtonLink, StatusPill } from "@/components/ui/primitives";
+import { StatusPill } from "@/components/ui/primitives";
+import { GlossyButton } from "@/components/ui/GlossyButton";
 import styles from "./trail.module.css";
 
 const friends = ["elxie-happy", "owl", "elxie-curious", "turtle", "elxie-excited", "elxie-thinking"];
@@ -51,7 +52,7 @@ export default function AdventurePage() {
       <StatusPill tone="warning" icon={<Star />}>0 stars</StatusPill>
     </div>
     <p>Tap a stop to preview any of the {missionCount} missions. Play and scoring are coming soon.</p>
-    <ButtonLink href="/playground" icon={<Map />}>Browse chapters</ButtonLink>
+    <GlossyButton href="/playground" icon="map">Browse chapters</GlossyButton>
     <div className={styles.gate}><Sparkles aria-hidden="true" /> Wake up · Pat ELXIE’s head</div>
     {chapters.map(chapter => <section key={chapter.number} data-chapter={chapter.number}>
       <div className={styles.region}>
@@ -79,6 +80,6 @@ export default function AdventurePage() {
       </div>
       <div className={styles.gate}><Flag size={20} aria-hidden="true" />{chapter.milestone}</div>
     </section>)}
-    <ButtonLink variant="outline" href="/journal">My Explorer Journal</ButtonLink>
+    <GlossyButton href="/journal" icon="journal">My Explorer Journal</GlossyButton>
   </div></main>;
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { ChevronRight, Map, MapPin, Star } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { chapters, missionCount } from "@/data/adventures";
-import { ElxieRobot } from "../ui/ElxieRobot";
+import { GlossyButton } from "../ui/GlossyButton";
 import styles from "./HomeAdventure.module.css";
 
 export default function HomeAdventure() {
@@ -21,12 +21,6 @@ export default function HomeAdventure() {
       </span>
       <span className={styles.arrow} aria-hidden="true"><ChevronRight strokeWidth={3.5} /></span>
     </Link>
-    <Link className={styles.browse} href="/playground">
-      <span className={styles.map} aria-hidden="true">
-        <Star /><Map /><MapPin />
-      </span>
-      <span>Browse all chapters</span>
-      <ElxieRobot className={styles.mascot} />
-    </Link>
+    <GlossyButton href="/playground" icon="map">Browse all chapters</GlossyButton>
   </section>;
 }

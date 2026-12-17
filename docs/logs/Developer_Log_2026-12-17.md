@@ -117,3 +117,8 @@
 
 - Replaced the pink garden on Programs with the Home robot square’s orange theme: the same radial glow stops, an orange inner glow and soft drop shadow on both cards, floating blocks from the new `public/brand/programs/blocks.svg` and a `#C2410C` Blocks button (white text above 4.5:1). `garden.svg` is no longer used and stays for a possible restore. Checked in the standalone mock-up; all 43 tests, typecheck, lint and the production build passed.
 - Fixed a stylesheet-order risk on Programs: the orange **Start a program** class had the same specificity as the shared `.elxie-button` variants, so its colour depended on load order. It now uses a doubled class selector.
+
+## Glossy buttons on Adventure
+
+- Moved Home’s glossy **Browse all chapters** markup and styles from `HomeAdventure` into [GlossyButton](../../components/ui/GlossyButton.tsx) with its [stylesheet](../../components/ui/GlossyButton.module.css), wrapped in its own inline-size container so the `cqw` sizing matches Home on any page. Home renders it unchanged; the Adventure page uses it for **Browse chapters** (map icons) and **My Explorer Journal** (book icons). The trail and its cards are unchanged.
+- Checked both buttons in a standalone headless Chromium mock-up. All 43 tests, typecheck, lint and the production build passed. Home and Adventure remain unverified in a browser.
