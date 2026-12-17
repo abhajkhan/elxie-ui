@@ -99,3 +99,9 @@
 
 - Reduced the robot square to 86% of the card width and added “Hello, I am ELXIE!” under the avatar, above the bottom-edge controls. Checked in a standalone headless Chromium mock-up; typecheck and lint passed. The real Home page remains unverified in a browser.
 - Tapping the avatar now plays the login greeting’s hand wave (four .57s swings from `elxie-wave.svg`, same pivot) instead of opening the fullscreen pet dialog, which was removed with its mood text. Each tap restarts the wave; reduced motion shows the hand without swinging. Checked mid-wave in the mock-up.
+
+
+## Journal chapter nature scenes
+
+- Gave the four Journal chapter pages vector nature backgrounds in `public/brand/journal/` (a top detail and a ground strip per page: meadow, blossom, sunflower and river) with ELXIE standing on the ground at the bottom right. Fills are lighter to match the Home tiles; the stamps, links and labels are unchanged. The cover card stays plain lilac.
+- Checked all four pages in the standalone headless Chromium mock-up. All 43 tests, typecheck, lint and the production build passed. The real page remains unverified in a browser.
