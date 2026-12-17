@@ -94,3 +94,7 @@
 
 - Toned down the sunshine chapter card to a light blue background from the new `public/brand/play/sky.svg`, with a soft blue ledge and edges on the white pill, arrow and scene window so they stay distinct on the clouds. Browse all chapters is unchanged. Checked in the standalone headless Chromium mock-up; all 43 tests, typecheck, lint and the production build passed. The real Home page remains unverified in a browser.
 - Gave the Choose your play tiles matching scenes (`public/brand/play/bg-ride.svg`, `bg-adventure.svg`, `bg-programs.svg`, `bg-journal.svg`) on lighter fills and ledges, with a short fade at the bottom so labels stay readable. Checked in the same mock-up; all 43 tests, typecheck, lint and the production build passed.
+
+## Home robot card introduction
+
+- Reduced the robot square to 86% of the card width and added “Hello, I am ELXIE!” under the avatar, above the bottom-edge controls. Checked in a standalone headless Chromium mock-up; typecheck and lint passed. The real Home page remains unverified in a browser.

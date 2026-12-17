@@ -47,6 +47,7 @@ export default function RobotCard() {
         onClick={() => setDialog("pet")}>
         <Hello />
         <ElxieRobot floating size={340} className={styles.robot} />
+        <span className={styles.intro}>Hello, I am ELXIE!</span>
       </button>
       <span className={`${styles.name} ${script.className}`} aria-hidden="true">ELXIE</span>
       <button type="button" className={styles.battery} aria-label="Robot and remote battery levels"

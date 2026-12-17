@@ -8,7 +8,7 @@
 .ring {
   position: relative;
   aspect-ratio: 1;
-  width: 94%;
+  width: 86%;
   margin: 7cqw auto 5%;
 }
 
@@ -33,6 +33,18 @@
   height: auto;
   aspect-ratio: 4 / 3;
   filter: saturate(1.45) brightness(1.04) drop-shadow(0 1cqw .8cqw #ae5b0029);
+}
+/* Introduction under the avatar, above the bottom-edge controls. */
+.intro {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 77%;
+  text-align: center;
+  font: 600 5.2cqw/1.1 var(--elxie-font-display);
+  color: #6f260b;
+  text-shadow: 0 .3cqw white;
+  pointer-events: none;
 }
 .hello {
   position: absolute;
