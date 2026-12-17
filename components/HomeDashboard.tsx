@@ -1,14 +1,13 @@
 "use client";
 
+import HomeAdventure from "./home/HomeAdventure";
 import RobotCard from "./home/RobotCard";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Gamepad2, BookOpen, Map, Blocks } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
 import { DeveloperHomeReady } from "./DeveloperSlots";
-import { ButtonLink, SectionHeading } from "@/components/ui/primitives";
-import { chapters, missionCount } from "@/data/adventures";
-import { ChapterCard } from "./adventure/Preview";
+import { SectionHeading } from "@/components/ui/primitives";
 
 export default function HomeDashboard() {
   const { status, openModal } = useBleConnection();
@@ -18,11 +17,7 @@ export default function HomeDashboard() {
   return <section className="elxie-stack" aria-label="Home dashboard">
     {process.env.NODE_ENV === "development" && <DeveloperHomeReady />}
     <RobotCard />
-    <div className="elxie-stack">
-      <SectionHeading title="Your adventure" description={`${chapters.length} chapters · ${missionCount} missions to explore`} />
-      <ChapterCard chapter={chapters[0]} />
-      <ButtonLink variant="outline" href="/playground">Browse all chapters</ButtonLink>
-    </div>
+    <HomeAdventure />
     <div className="elxie-stack">
       <SectionHeading title="Choose your play" />
       <div className="elxie-activity-grid">

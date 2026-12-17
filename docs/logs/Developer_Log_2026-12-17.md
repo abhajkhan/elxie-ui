@@ -55,3 +55,8 @@
 
 - Scoped the new badge, typography and orange controls to the Home explorer row in [FamilySetup.module.css](../../components/FamilySetup.module.css). The profile picker, Journal, shared button behavior and robot card are unchanged by this edit.
 - Verified 320, 390 and 768px layouts in isolated Chromium with both animal profiles, a 14-character name, simulated profile switching, the short-press hint and the full keyboard hold. All 43 tests, typecheck, lint and production build passed.
+
+## Home adventure card
+
+- Started from clean `ui-redesign` commit `8922f23`. Replaced the Home chapter preview and browse button with [HomeAdventure](../../components/home/HomeAdventure.tsx), a [local stylesheet](../../components/home/HomeAdventure.module.css) and [archway artwork](../../public/brand/home-adventure.webp) based on the dashboard reference. Left the shared Playground chapter cards, robot and profile controls unchanged.
+- Verified both link destinations and catalogue labels with an isolated server render. All 43 tests, lint and typecheck passed. Browser layout and production build checks were not approved and remain unverified.

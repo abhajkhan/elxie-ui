@@ -236,3 +236,7 @@ Added a [Git workflow guide](UI_REDESIGN_WORKFLOW.md) for saving the pre-redesig
 ### Home profile controls
 
 Matched the profile row to the dashboard reference with a cyan animal badge, navy explorer name and glossy orange profile and Settings buttons. The Settings lock retains its 1.5-second hold gesture.
+
+### Home adventure card
+
+The [Home adventure section](../components/home/HomeAdventure.tsx) pairs a new ELXIE archway illustration with the first chapter’s title, mission count and theme. The entire card opens that chapter. The orange **Browse all chapters** button opens Playground.

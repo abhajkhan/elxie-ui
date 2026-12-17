@@ -1,0 +1,128 @@
+.adventure {
+  container-type: inline-size;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  color: #07143d;
+}
+
+.adventure h2 {
+  font-size: clamp(1.25rem, 5.7cqw, 1.65rem);
+}
+.adventure p {
+  margin: .16rem 0 0;
+  font-size: clamp(.875rem, 4cqw, 1.05rem);
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.chapter, .browse {
+  position: relative;
+  border: 2px solid #ffae00;
+  box-shadow: inset 0 0 0 1px white, 0 3px 0 #ed6900, 0 5px 7px #9e420339;
+  text-decoration: none;
+}
+.chapter {
+  display: grid;
+  align-items: center;
+  min-height: 30cqw;
+  padding: 2.1cqw 1.6cqw 2.1cqw 38%;
+  border-radius: 6cqw;
+  background: linear-gradient(#ffed86, #ffad00);
+}
+.chapter::before {
+  content: "";
+  position: absolute;
+  inset: 1px 51% 1px 1px;
+  border-radius: 5.5cqw 0 0 5.5cqw;
+  background: url(/brand/home-adventure.webp) 28% top / cover;
+  mask-image: linear-gradient(to right, black 78%, transparent);
+}
+.details {
+  position: relative;
+  display: grid;
+  gap: .65cqw;
+  justify-items: start;
+  padding: 1.75cqw 12cqw 1.75cqw 3.3cqw;
+  border-radius: 5cqw;
+  background: linear-gradient(160deg, #fffbea 15%, #ffe6ab 80%, #ffd179);
+  box-shadow: inset 0 2px 2px white, inset 0 -2px 4px #ee9a27, 0 3px 2px #ac54098c;
+  color: #401908;
+  font: 700 clamp(.78rem, 3.75cqw, 1.08rem)/1.12 var(--elxie-font-body);
+  overflow-wrap: anywhere;
+}
+.details strong {
+  font: 600 clamp(1rem, 5.2cqw, 1.55rem)/1.1 var(--elxie-font-display);
+  text-shadow: 0 1px white;
+}
+.badge, .arrow, .browse {
+  background: linear-gradient(#ffb500, #ff7000 38%, #fc4704 78%, #ff9700);
+  color: white;
+  text-shadow: 0 1px 2px #8c1c00, 0 0 3px #a12900;
+}
+.badge, .arrow {
+  border-radius: 3rem;
+  box-shadow: inset 0 0 0 1px #fff9ae, 0 2px 1px #b85300;
+}
+.badge {
+  padding: .25em 1em;
+  font: 600 clamp(.7rem, 3.25cqw, .96rem)/1.1 var(--elxie-font-display);
+}
+.arrow {
+  position: absolute;
+  right: 1.8cqw;
+  top: 50%;
+  translate: 0 -50%;
+  width: 9cqw;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.arrow svg { width: 64%; height: auto; filter: drop-shadow(0 1px 1px #b13705); }
+
+.stars {
+  position: absolute;
+  right: 3.4%;
+  top: -2.6cqw;
+  display: flex;
+  align-items: end;
+  pointer-events: none;
+}
+.stars svg, .map svg:first-child {
+  fill: #ffdc1d;
+  stroke: #ff9a00;
+  stroke-width: 1.4;
+  filter: drop-shadow(0 -1px 0 white) drop-shadow(0 2px 1px #da6304aa);
+}
+.stars svg { width: 5.6cqw; height: auto; rotate: -12deg; }
+.stars svg:nth-child(2) { width: 8cqw; rotate: 8deg; margin-inline: -.4cqw; }
+.stars svg:last-child { rotate: 16deg; }
+
+.browse {
+  display: grid;
+  place-items: center;
+  min-height: max(var(--elxie-touch), 13cqw);
+  padding: .4rem 17%;
+  border-radius: 8cqw;
+  font: 600 clamp(1rem, 5.25cqw, 1.6rem)/1.1 var(--elxie-font-display);
+  text-align: center;
+  overflow: hidden;
+}
+.map { position: absolute; left: 2.3%; width: 14%; height: 100%; }
+.map svg { position: absolute; height: auto; }
+.map svg:first-child { width: 44%; left: 0; top: 21%; rotate: -14deg; }
+.map svg:nth-child(2) { width: 58%; right: 1%; bottom: 10%; fill: #ffdc65; filter: drop-shadow(0 2px 1px #8d3300); }
+.map svg:last-child { width: 36%; right: 5%; top: 6%; fill: #ff4032; }
+.browse .mascot {
+  position: absolute;
+  right: .8%;
+  bottom: -3.5cqw;
+  width: 17%;
+  height: auto;
+  rotate: 11deg;
+  filter: saturate(1.5) drop-shadow(0 -1px 1px #fff9bc);
+}
+.adventure a:active { transform: translateY(2px); }
+@media (hover: hover) {
+  .adventure a:hover { filter: brightness(1.04); }
+}
