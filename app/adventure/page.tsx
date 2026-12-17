@@ -33,15 +33,25 @@ function TrailFriends({ index }: { index: number }) {
   </div>;
 }
 
+/**
+ * One stretch of the continuous map road, in units of 100 per stop. It enters from the
+ * centre above the trail (behind the chapter banner, from the previous milestone) and
+ * leaves through the centre below it toward the next milestone, so the stretches join up.
+ */
+const ROAD_REACH = 80;
 function Road({ count }: { count: number }) {
-  const path = Array.from({ length: count - 1 }, (_, i) => {
+  const zigzag = Array.from({ length: count - 1 }, (_, i) => {
     const x = i % 2 ? 80 : 20;
     return `C ${x} ${i*100+100} ${100-x} ${i*100+100} ${100-x} ${i*100+150}`;
   }).join(" ");
+  const end = count * 100 - 50;
+  const endX = count % 2 ? 20 : 80;
+  // Starts and ends under the milestone stops above and below the region, which cover the ends.
+  const d = `M50 ${-ROAD_REACH} C50 -20 20 -10 20 50 ${zigzag} C${endX} ${end+50} 50 ${end+40} 50 ${count*100 + ROAD_REACH - 50}`;
   return <svg className={styles.road} viewBox={`0 0 100 ${count*100}`} preserveAspectRatio="none" aria-hidden="true">
-    <path d={`M20 50 ${path}`} fill="none" stroke="var(--route)" strokeOpacity=".25" strokeWidth="32" vectorEffect="non-scaling-stroke" />
-    <path d={`M20 50 ${path}`} fill="none" stroke="#fffdf2" strokeWidth="25" vectorEffect="non-scaling-stroke" />
-    <path d={`M20 50 ${path}`} fill="none" stroke="var(--route)" strokeWidth="4" strokeDasharray="6 12" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    <path d={d} fill="none" stroke="var(--route)" strokeOpacity=".25" strokeWidth="32" vectorEffect="non-scaling-stroke" />
+    <path d={d} fill="none" stroke="#fffdf2" strokeWidth="25" vectorEffect="non-scaling-stroke" />
+    <path d={d} fill="none" stroke="var(--route)" strokeWidth="4" strokeDasharray="6 12" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
   </svg>;
 }
 
@@ -53,7 +63,7 @@ export default function AdventurePage() {
     </div>
     <p>Tap a stop to preview any of the {missionCount} missions. Play and scoring are coming soon.</p>
     <GlossyButton href="/playground" icon="map">Browse chapters</GlossyButton>
-    <div className={styles.gate}><Sparkles aria-hidden="true" /> Wake up · Pat ELXIE’s head</div>
+    <div className={styles.gate} data-chapter="1"><Sparkles aria-hidden="true" /> Wake up · Pat ELXIE’s head</div>
     {chapters.map(chapter => <section key={chapter.number} data-chapter={chapter.number}>
       <div className={styles.region}>
         <Link href={`/playground/${chapter.number}`} className={styles.header}>

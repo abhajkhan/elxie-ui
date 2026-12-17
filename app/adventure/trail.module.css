@@ -1,8 +1,10 @@
-[data-chapter="1"] .region { --sky: #acf0ed; --field: #c7f391; --hill: #7edb86; --route: #119b89; }
-[data-chapter="2"] .region { --sky: #ffd6ab; --field: #ffbdd8; --hill: #ff9b85; --route: #e85480; }
-[data-chapter="3"] .region { --sky: #fff4a6; --field: #ffcf87; --hill: #ffb149; --route: #ec831f; }
-[data-chapter="4"] .region { --sky: #aae2ff; --field: #d8ceff; --hill: #9a94ee; --route: #5675da; }
+/* Chapter colours apply to the region and to the milestone stop that follows it on the road. */
+[data-chapter="1"] :is(.region, .gate), .gate[data-chapter="1"] { --sky: #acf0ed; --field: #c7f391; --hill: #7edb86; --route: #119b89; }
+[data-chapter="2"] :is(.region, .gate) { --sky: #ffd6ab; --field: #ffbdd8; --hill: #ff9b85; --route: #e85480; }
+[data-chapter="3"] :is(.region, .gate) { --sky: #fff4a6; --field: #ffcf87; --hill: #ffb149; --route: #ec831f; }
+[data-chapter="4"] :is(.region, .gate) { --sky: #aae2ff; --field: #d8ceff; --hill: #9a94ee; --route: #5675da; }
 .region {
+  position: relative;
   padding: 1rem 0 .5rem;
   border-radius: 1.625rem;
   background:
@@ -19,6 +21,8 @@
   text-align: center;
 }
 .header {
+  position: relative;
+  z-index: 1;
   margin: 0 .875rem;
   padding: .75rem;
   background: white;
@@ -27,11 +31,24 @@
 }
 .header h2 { font-size: 1.25rem; }
 .header small, .label small { color: var(--elxie-muted); font-weight: 700; }
-.gate { padding-top: .875rem; font-size: .9375rem; }
+/* Wake up and each milestone are stops on the road between chapters. */
+.gate {
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+  max-width: calc(100% - 2rem);
+  margin: .875rem auto 0;
+  padding: .5rem 1rem;
+  border-radius: 999px;
+  background: white;
+  box-shadow: 0 0 0 4px var(--route), 0 6px 0 var(--route);
+  font-size: .9375rem;
+}
 .gate svg { color: var(--elxie-warning); }
 .trail { position: relative; }
 .road {
   position: absolute;
+  overflow: visible;
   inset: 0;
   width: 100%;
   height: 100%;

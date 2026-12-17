@@ -126,3 +126,9 @@
 ## Playground previews restored
 
 - Following the selective restore in the [UI redesign workflow](../UI_REDESIGN_WORKFLOW.md), restored `components/adventure/Preview.tsx`, `components/adventure/Preview.module.css` and `app/core-screens.css` from `f419cab^`, undoing the candy chapter colours and nature scenes on the Playground chapter list, mission lists and mission pages. No later commit had changed these files and nothing else used the removed `--candy-*` and `--scene-*` variables. The Journal and Programs keep their own styles. All 43 tests, typecheck, lint and the production build passed.
+
+## Continuous Adventure road
+
+- Started from `ui-redesign` commit `781796f` and a reference map supplied by the user. Each chapter’s `Road` now enters from the centre above its trail and leaves through the centre below it, reaching `ROAD_REACH` units past each end so consecutive stretches meet under the Wake up and milestone stops. The road SVG overflows its region; regions, banners and gates are positioned so later regions, banners and stops cover it in the right order. Chapter colour variables now also apply to each milestone, which became a ringed white stop on the road.
+- Card styles for regions, banners, stops and scenery are unchanged. The reach is tuned for one-line banners at the 10.5rem minimum row height; a banner that wraps to two lines on a very narrow screen can leave a small gap above it.
+- Checked all four chapters in a standalone headless Chromium mock-up at 398px. All 43 tests, typecheck, lint and the production build passed. The real page remains unverified in a browser.

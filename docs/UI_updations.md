@@ -269,3 +269,7 @@ The [Programs page](../app/programs/page.tsx) uses the Home robot square’s ora
 ### Adventure page buttons
 
 **Browse chapters** and **My Explorer Journal** on the [Adventure page](../app/adventure/page.tsx) now use Home’s glossy orange **Browse all chapters** design, including the star and peeking ELXIE. The Journal button shows a book and sparkle instead of the map and pin. All three buttons share [GlossyButton](../components/ui/GlossyButton.tsx).
+
+### Adventure map road
+
+The [Adventure map](../app/adventure/page.tsx) now has one continuous road. It starts at **Wake up**, passes behind each chapter banner, zigzags through the mission stops and leaves each chapter through its milestone (Feed Me!, Your cards become blocks, Open the sealed envelope, ELXIE Licence) into the next. Wake up and the milestones are white stops ringed in their chapter colour on the road. Chapter scenes, banners, stops and trail friends keep their existing styles.
