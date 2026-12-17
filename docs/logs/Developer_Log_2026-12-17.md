@@ -148,3 +148,10 @@
 - Grouped guides under planning, gameplay, app-ui, firmware and testing-and-release. Moved the UI history into logs and retained the legacy game archive.
 - Rebuilt the [documentation index](../README.md) by topic, linked it from the repository README and updated relative links, plan references and the source comment in `types/protocol.ts`.
 - Checked local links and section anchors across the docs and ran `git diff --check`. Verified that only link destinations changed inside the [game data proposal](../gameplay/GAME_DATA_AND_SYNC.md). No runtime behaviour changed.
+
+## Two-profile switcher
+
+- Reworked the [profile picker](../../components/ProfileCards.tsx) and [its layout](../../components/FamilySetup.module.css) around two rounded square tiles on a sky-blue background. Added dedicated [Owl and Turtle portraits](../../public/brand/profiles/) and kept the shared avatars on other screens unchanged.
+- Kept the [existing profile actions](../../components/FamilySetup.tsx), card labels and reminder about inserting the physical card. One child leaves the second tile available for adding a child.
+- Typecheck, lint and all 43 tests passed. Used Node with the tsx loader because the sandbox blocked the npm test runner’s IPC socket. Checked rendered markup for one and two children. Chromium was blocked, so the visual layout, signed-in interactions and robot behaviour remain unverified.
+- Stopped the sandboxed production build after it stalled during compilation for over three minutes. The build remains unverified.

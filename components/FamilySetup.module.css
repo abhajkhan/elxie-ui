@@ -1,8 +1,4 @@
 .screen { display: grid; align-items: center; }
-/* Profile picker: pin the robot and player cards near the top instead of centring them. */
-.screen.raised { align-items: start; }
-.raised .panel { gap: .5rem; }
-.raised .panel .robot { margin-top: -.5rem; }
 .panel { width: min(100%, 25rem); margin-inline: auto; overflow-wrap: anywhere; }
 .panel header {
   display: grid;
@@ -48,7 +44,7 @@
   gap: .75rem;
   margin-top: .5rem;
 }
-.choice, .player {
+.choice {
   display: grid;
   justify-items: center;
   align-content: start;
@@ -67,10 +63,7 @@
   box-shadow: 0 0 0 3px rgb(23 43 64 / 8%);
 }
 .choice:disabled { opacity: .55; cursor: not-allowed; }
-.player { border-radius: 1.5rem; padding-block: 1.125rem; border-style: dashed; }
-.player[data-card] { border-color: transparent; }
-.player strong { font: 600 1.25rem/1.2 var(--elxie-font-display); }
-.player:active, .choice:enabled:active { transform: scale(.98); }
+.choice:enabled:active { transform: scale(.98); }
 .animal {
   display: grid;
   place-items: center;
@@ -81,8 +74,8 @@
   color: var(--elxie-action);
 }
 .animal img { width: 73%; height: auto; }
-[data-card="A"].animal, .player[data-card="A"] { background: var(--elxie-teal-soft); }
-[data-card="B"].animal, .player[data-card="B"] { background: var(--elxie-coral-soft); }
+[data-card="A"].animal { background: var(--elxie-teal-soft); }
+[data-card="B"].animal { background: var(--elxie-coral-soft); }
 
 /* Home profile row only. Keep the picker and Journal's animal tiles independent. */
 .explorer {
@@ -159,4 +152,83 @@
 .explorer h1 {
   margin-top: .125rem;
   font: 600 clamp(1.25rem, 5.9cqw, 1.7rem)/1.08 var(--elxie-font-display);
+}
+
+/* Standalone profile switcher */
+main.picker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(1rem, 4svh, 3rem);
+  text-align: center;
+  color: #103f67;
+  background: linear-gradient(#8edaff, #72cafa 65%, #8edaff);
+}
+.picker button[data-icon-only] {
+  align-self: flex-start;
+  border-radius: 50%;
+  background: #ffffff75;
+  color: inherit;
+}
+.picker button[data-icon-only] svg { stroke-width: 3; }
+.players {
+  width: min(94%, 30rem);
+  margin-block: auto;
+  container-type: inline-size;
+}
+.players h1, .player strong {
+  color: white;
+  font: 600 clamp(1.875rem, 10.5cqw, 3.25rem)/1.1 var(--elxie-font-display);
+  text-shadow: 0 .07em #267cb3, 0 .1em .16em #14589355;
+}
+.players .grid {
+  gap: 8%;
+  margin-top: clamp(1.5rem, 7svh, 4rem);
+}
+.player {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  border-radius: var(--elxie-radius-lg);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.portrait {
+  grid-template-columns: minmax(0, 1fr);
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 24%;
+  background: white;
+  box-shadow: 0 5px #c2edff, 0 10px 16px #1878af33;
+}
+.portrait img { width: 88%; height: auto; }
+.portrait:has(svg) {
+  background: #ffffff70;
+  box-shadow: 0 5px #389bd54a;
+}
+.portrait svg { width: 44%; height: auto; color: var(--elxie-blue-ink); stroke-width: 3.5; }
+.player strong {
+  margin-top: 1.25rem;
+  max-width: 100%;
+  font-size: clamp(1.25rem, 7cqw, 2.125rem);
+}
+.player small, .picker p {
+  font-size: .9375rem;
+  font-weight: 800;
+  line-height: 1.4;
+}
+.player small { margin-top: .375rem; }
+.picker p { max-width: 21rem; margin-bottom: 2svh; }
+@media (prefers-reduced-motion: no-preference) {
+  .portrait { transition: transform .15s ease; }
+  .player:hover .portrait { transform: translateY(-4px); }
+  .player:active .portrait { transform: scale(.96); }
+}
+@media (max-height: 32rem) and (orientation: landscape) {
+  .picker .players { width: min(90%, 16rem); }
+  .players .grid { margin-top: 1rem; }
+  .picker p { max-width: none; margin-bottom: 0; }
 }

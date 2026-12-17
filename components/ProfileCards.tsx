@@ -1,6 +1,7 @@
 import Image from "next/image";
-import { Plus } from "lucide-react";
+import { ArrowLeft, Plus } from "lucide-react";
 import { cards, type Card, type Child } from "@/lib/family";
+import { IconButton } from "./ui/primitives";
 import styles from "./FamilySetup.module.css";
 
 export function Animal({ card }: { card: Card }) {
@@ -30,22 +31,33 @@ export function CardChoice({ profiles, value, onChange }: {
   </fieldset>;
 }
 
-export function PlayerCards({ profiles, onPick, onAdd }: {
+export function ProfilePicker({ profiles, onPick, onAdd, onBack }: {
   profiles: Child[];
   onPick: (id: string) => void;
   onAdd: () => void;
+  onBack: () => void;
 }) {
-  return <div className={styles.grid}>
-    {profiles.map(child => <button type="button" key={child.childId} className={styles.player}
-      data-card={child.card} onClick={() => onPick(child.childId)}>
-      <Animal card={child.card} />
-      <strong>{child.name}</strong>
-      <small>{cards[child.card]} · Card {child.card}</small>
-    </button>)}
-    {profiles.length === 1 && <button type="button" className={styles.player} onClick={onAdd}>
-      <span className={styles.animal}><Plus size={36} aria-hidden="true" /></span>
-      <strong>Add a child</strong>
-      <small>Grown-ups</small>
-    </button>}
-  </div>;
+  return <main className={`elxie-theme elxie-screen ${styles.picker}`}>
+    <IconButton label="Back to Home" variant="ghost" icon={<ArrowLeft />} onClick={onBack} />
+    <div className={styles.players}>
+      <h1>Who’s playing?</h1>
+      <div className={styles.grid}>
+        {profiles.map(child => <button type="button" key={child.childId} className={styles.player}
+          onClick={() => onPick(child.childId)}>
+          <span className={styles.portrait}>
+            <Image src={`/brand/profiles/${cards[child.card].toLowerCase()}.svg`}
+              width={160} height={160} alt="" unoptimized loading="eager" />
+          </span>
+          <strong>{child.name}</strong>
+          <small>{cards[child.card]} · Card {child.card}</small>
+        </button>)}
+        {profiles.length === 1 && <button type="button" className={styles.player} onClick={onAdd}>
+          <span className={styles.portrait}><Plus aria-hidden="true" /></span>
+          <strong>Add a child</strong>
+          <small>Grown-ups</small>
+        </button>}
+      </div>
+    </div>
+    <p>To switch players on ELXIE, insert the matching profile card.</p>
+  </main>;
 }

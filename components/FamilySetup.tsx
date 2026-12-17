@@ -5,7 +5,7 @@ import Image from "next/image";
 import { SettingsLock } from "./SettingsAccess";
 import { ArrowLeft, Bluetooth } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
-import { CardChoice, PlayerCards } from "./ProfileCards";
+import { CardChoice, ProfilePicker } from "./ProfileCards";
 import { type Card, type Child, type Family } from "@/lib/family";
 import { Button, IconButton } from "./ui/primitives";
 import ProfileHome from "./ProfileHome";
@@ -186,18 +186,8 @@ export default function FamilySetup({ parentId, home, children }: {
       </form>;
       break;
     case "profiles":
-      return <main className={`elxie-theme elxie-screen ${styles.screen} ${styles.raised}`}>
-        <div className={`elxie-stack ${styles.panel}`}>
-          <div className="elxie-modal-heading">
-            <IconButton label="Back to Home" variant="ghost" icon={<ArrowLeft />} onClick={() => go("home")} />
-          </div>
-          <Image loading="eager" src="/brand/elxie-happy.svg" width={200} height={150} alt="" unoptimized
-            className={`${auth.robot} ${styles.robot}`} />
-          <h1 className="elxie-title text-center">Who’s playing?</h1>
-          <PlayerCards profiles={family.children} onPick={id => { onSelect(id); go("home"); }} onAdd={addChild} />
-          <p className="elxie-caption text-center">Tap a card to open a profile. Insert the matching card in ELXIE to switch players on the robot.</p>
-        </div>
-      </main>;
+      return <ProfilePicker profiles={family.children} onBack={() => go("home")}
+        onPick={id => { onSelect(id); go("home"); }} onAdd={addChild} />;
     case "home":
       return children(<>
         {error && <p role="alert">{error}</p>}
