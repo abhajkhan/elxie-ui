@@ -1,4 +1,5 @@
 "use client";
+import type { Profile, ProfileList, Registration } from "../robot/RobotLink";
 
 import { BleTransport, type VmChannel } from "./transport";
 import {
@@ -122,6 +123,14 @@ export class ProtocolClient {
     this.isHandshakeDone = false;
     this.rejectAllPendingRequests("Protocol client disconnected.");
     this.transport.disconnect();
+  }
+
+  listProfiles() {
+    return this.sendRequest<ProfileList>("profile_list_request", {});
+  }
+
+  registerProfile(profile: Profile) {
+    return this.sendRequest<Registration>("profile_register", profile);
   }
 
   /* ─── Outbound Protocol Operations ────────────────────────────────── */

@@ -1,0 +1,210 @@
+# ELXIE Companion App UI updates
+
+**16 December 2026** · Session change log
+
+The final flow combines the prototype’s two-card setup with automatic profile restoration for returning families. Parents can complete setup without a physical robot.
+
+## 1. End-to-end flow
+
+| Starting point | What the parent sees |
+| --- | --- |
+| New parent | Welcome → Create a parent account → Clerk verification → Set up ELXIE → Connect ELXIE → Add your child → Save profile → Who’s playing? → Tap a named card → Home |
+| Returning parent with no children | Log in → Set up ELXIE → Complete the same setup steps |
+| Returning parent with saved profiles | Log in → Home for the last known robot card, falling back to the first saved child |
+| Add a second child | Home → Add a second child → Name the child → Choose the unused card → Save profile → Who’s playing? |
+| Switch children | Home → Switch profiles → Tap a named card → That child’s Home |
+| Return from another tab | Settings or Playground → Home, with the selected child retained |
+
+### Welcome and parent authentication
+
+- Signed-out visits to `/` open `/welcome`. Signed-in visits to `/welcome` return to Home.
+- The welcome screen uses the prototype’s ELXIE wordmark, smiling orange robot, ivory background, rounded buttons and four-second idle animation. Removed demo notes, simulated account instructions and the setup time estimate.
+- **Create a parent account** opens `/sign-up`. **I already have an account** opens `/sign-in`. Both forms have a Back action and use the app’s typography and colours.
+- Clerk handles account creation, verification, login and password recovery. The configured signup form showed username, email and password. Login accepted email or username and password. Children do not need separate credentials.
+- A new tab or build signs out a restored Clerk session before showing the app or the requested login or signup form. Refreshing the same tab and build keeps the current login. Verification can finish across redirects.
+
+### First-time setup and robot connection
+
+After authentication, the app loads the parent’s family record. With no saved children, it shows a three-step setup with progress dots, Back controls and animated robot expressions.
+
+| Connection choice | Behaviour |
+| --- | --- |
+| **Find ELXIE** | Opens the browser’s Bluetooth chooser, performs the existing handshake and reads device information. Shows connection progress, the connected device, retry and disconnect actions. |
+| **Connect later** | Continues to child registration without hardware. The family can link a robot from Home later. |
+| **Use robot simulator** | Enables simulated profile cards for this parent on this browser. Physical Bluetooth is optional. |
+
+The connection screen explains unsupported browsers, cancelled selection and connection failures. A missing device ID does not block child registration. Replacing a saved device shows a warning. If family loading fails, parents can retry, continue without a profile and reload profiles from Home.
+
+### Child registration and the profile picker
+
+1. Enter a child’s name or nickname, from 1 to 14 characters after trimming.
+2. Choose **Owl · Card A** or **Turtle · Card B**. Both cards appear side by side using the prototype artwork. Either card can be registered first.
+3. The selected card has a highlighted border. A card already assigned to another child is disabled and shows the owner’s name.
+4. **Save profile** opens **Who’s playing?**. The parent taps a named card to open that child’s Home.
+5. With one child, the picker also shows **Add a child**. Home offers **Add a second child**. Both actions use the remaining card. Once both slots are filled, the add actions disappear.
+
+**How this evolved during review** — An early version automatically assigned Owl and skipped the picker. The final version restores card choice and the picker after saving. Returning families still go directly to Home on login.
+
+### Home, profile switching and navigation
+
+- Home shows the selected child’s animal, name and card identity alongside **Switch profiles**. The existing robot controls, activities and challenge summaries remain accessible.
+- Tapping a profile changes the app’s selection. If the connected robot or simulator has a different registered card active, Home explains which card to insert. Adding a sibling does not switch the robot’s active card.
+- A new session uses the active card reported by a compatible robot, the simulator’s restored card or the last locally cached card for the linked robot. An unknown or missing card falls back to the first child.
+- Family data, the selected child and the most recent card snapshot stay in the signed-in app shell across Home, Playground and Settings. Returning to Home no longer briefly shows **Family profiles** or **Opening profile…**. Starting a different session resets the in-memory selection.
+- The white fixed header and its reserved space were removed. Home, Playground and Settings retain bottom navigation. Nested screens keep inline Back and Bluetooth controls.
+- Settings now contains the account menu, sign-out action, robot connection details and robot/remote battery readings when connected.
+- Existing game results are labelled **Family progress** because scores are still shared across children.
+
+## 2. Robot profiles and simulation
+
+### Try the complete flow without hardware
+
+1. Choose **Connect later**, create a Turtle profile first and tap its named card.
+2. On Home, choose **Simulate cards**. The simulator registers saved cards automatically.
+3. Add the second child using Owl. Confirm Turtle is unavailable during registration.
+4. Tap a named card, then use **Insert Owl** or **Insert Turtle** to emulate the robot’s card reader. Home follows the inserted card.
+5. Use **Switch profiles** to view the other child. Check the reminder to insert the matching card.
+6. Choose **Restart simulator**. The robot restores the last inserted card. Before any insertion, the first registered card remains the default.
+7. Return from Settings and Playground to verify the current profile stays visible. **Exit simulator** returns to physical robot mode.
+
+### Implementation and persistence
+
+| Area | Changes |
+| --- | --- |
+| Parent and children | Clerk identifies the parent. MongoDB stores one document per parent in `families`, with up to two children and an optional robot ID. Each child has a generated ID, name, card and registration status. |
+| Family API | `GET /api/children` loads the signed-in parent’s family. `POST` adds a validated child with an atomic duplicate-card and two-child check. `PATCH` updates the saved robot ID. |
+| RobotLink | A common interface lists profiles, registers cards and subscribes to profile changes. Sync checks existing slots, rejects conflicting assignments and reads the list back after registration. |
+| Bluetooth | The BLE adapter uses the existing protocol client when the robot advertises profile support. It handles profile list and registration requests and refreshes on profile card and robot status events. |
+| SimRobot and SimRobotLink | Simulate card registration, insertion, restart, restoration and change notifications. Browser storage keeps registered card IDs and the last inserted card separately for each parent. |
+| Storage boundaries | The simulator preference and simulated card state are local to the browser. The physical robot’s last card is cached separately by parent and device. Child profiles created while simulating still use the family API. |
+
+### Current limits
+
+- Physical card registration and active-card reporting still need validation on compatible firmware. The provisional reader IDs are `10100101` for Owl and `01011010` for Turtle.
+- Saving a child creates a pending registration. The UI reads confirmation from the robot’s profile list. The current API does not persist that confirmation back to the child record.
+- A saved robot ID records the family’s pairing preference. Exclusive hardware ownership is not enforced.
+- The simulator covers profile cards and player changes. Driving, mission execution and separate per-child game progress remain outside this implementation.
+
+## 3. Visual consistency and reliability
+
+- Reused the prototype’s orange robot and its happy, curious, thinking, excited and confused expressions. Idle motion respects reduced-motion preferences. Driving controls keep the robot still.
+- Updated the shared mascot, dashboard, fullscreen robot, connection dialog, controller, Colour Quest, offline screen, favicon and installable app icons. The icon generator now uses the orange SVG.
+- Addressed the reported hydration mismatch and undefined component during the transition from signup to Home. The shared shell now renders the dashboard around the setup flow.
+- Updated the service worker cache version and restricted caching of Next.js static assets to immutable responses to prevent stale development bundles. Private pages, API responses and React Server Component requests continue to bypass the asset cache.
+
+## 4. Verification completed
+
+- All 33 automated tests passed. TypeScript, targeted ESLint and whitespace checks passed.
+- Mobile-width Chromium checks with sample data covered Turtle-first registration, a disabled used card, adding Owl, switching profiles, the mismatch reminder and session restoration.
+- Four simulated returns from Settings and Playground produced one initial family fetch, no intermediate loading screen and no change to the selected child.
+- Clerk form rendering was checked locally. The signed-in signup choice was checked with simulated sessions. Live account creation, production database writes and physical card registration were not verified end to end.
+
+## 5. Main implementation files
+
+- [Welcome](../app/welcome/page.tsx), [signup](../app/sign-up/%5B%5B...sign-up%5D%5D/page.tsx), [login](../app/sign-in/%5B%5B...sign-in%5D%5D/page.tsx) and [authentication styling](../components/ui/AuthScreen.tsx)
+- [App shell](../components/AppShell.tsx), [navigation layout](../components/AppChrome.tsx), [Home dashboard](../components/HomeDashboard.tsx) and [Settings](../app/settings/page.tsx)
+- [Family setup](../components/FamilySetup.tsx), [profile cards](../components/ProfileCards.tsx), [child Home](../components/ProfileHome.tsx), [family validation](../lib/family.ts) and [family API](../app/api/children/route.ts)
+- [RobotLink](../lib/robot/RobotLink.ts), [BLE adapter](../lib/robot/BleRobotLink.ts), [SimRobot](../lib/robot/sim/SimRobot.ts) and [simulator adapter](../lib/robot/sim/SimRobotLink.ts)
+- [Shared robot](../components/ui/ElxieRobot.tsx), [icon generation](../scripts/generate-brand-icons.mjs) and [service worker](../public/sw.js)
+
+## 6. Profile controls, parent settings and child navigation
+
+### Profile and Settings buttons
+
+- Home now has two adjacent icon buttons beside the child’s name. Tap the people icon to switch profiles. Hold the lock for 1.5 seconds to open Settings.
+- The lock fills during the hold. Releasing early, moving away or losing focus cancels the action. A short press shows a hint. Enter and Space support the same hold with a keyboard.
+- Settings contains the account, sign-out, Bluetooth, battery and firmware controls. Leaving Settings locks it again. Direct links to locked Settings or firmware return to Home. The lock appears only on Home, including when family loading fails and the parent continues without a profile. This gesture is a UI safeguard. Clerk still handles authentication.
+
+### Bottom navigation
+
+| Tab | Destination |
+| --- | --- |
+| [Home](../components/HomeDashboard.tsx) | Selected child, ELXIE and play shortcuts. Free Ride remains accessible here. |
+| [Adventure](../app/adventure/page.tsx) | A trail through the current games, with level completion and stars for each stop. |
+| [Programs](../app/programs/page.tsx) | Open ELXIE Blocks or resume the latest workspace saved on this device. Closing the editor from this flow returns to Programs. |
+| [Journal](../app/journal/page.tsx) | Family-wide stars, level stamps and discoveries from completed challenges. |
+
+The new [bottom bar](../components/BottomNav.tsx) replaces the earlier Home, Playground and Settings tabs. Playground remains available through **All games**. Free Ride has no separate tab.
+
+Mobile-width Chromium checks with sample data covered the icon-only switcher, [unlock animation](../components/SettingsAccess.tsx), early release, successful hold, relocking, firmware access and all four tabs.
+
+## 7. Home battery indicators and lighting controls
+
+- Removed **Lights** and **Robot lights** from [Home](../components/HomeDashboard.tsx), including the Home colour wheel and LED commands. The existing [Free Ride controller](../components/ControlPanel.tsx) retains its lighting controls.
+- Placed the **Robot** and **Remote** battery gauges together below ELXIE’s avatar and moved **Trust** beside the robot description. **Journal** fills the former Robot lights tile in the play grid.
+- Home and [Settings](../app/settings/page.tsx) share the same [battery indicators](../components/ui/BatteryIndicators.tsx). Each device has a rounded gauge and percentage based on Bluetooth telemetry. Normal readings use teal. Readings below 20% use a red warning treatment.
+- A dash indicates an unavailable reading. A reported 0% remains visible. Disconnecting clears both displayed readings, and a missing remote reading leaves the robot gauge available.
+
+All 33 project tests, TypeScript and targeted lint checks passed. Five additional render checks used simulated readings to cover normal levels, the 20% threshold, zero charge, missing or invalid readings, and disconnection. Physical battery readings remain unverified.
+
+## 8. Compact battery display on Home
+
+- Restored **Trust** to its original position on the left below the robot and description.
+- Replaced the full-width battery row with small Robot and Remote readings stacked in the former **Lights** position on the right. Settings keeps the larger gauges.
+
+## 9. Home cleanup and mission previews
+
+### Home
+
+- Removed **Link ELXIE**, **Manage ELXIE**, **Simulate cards** and the simulator control panel from Home. The initial setup choices, Bluetooth controls in Settings and the underlying robot adapters remain available.
+- Removed the old game progress carousel and standalone connection button. The adventure section opens the first chapter or the full Playground catalogue. Free Ride retains its connection prompt. Trust and the compact battery readings stay in place.
+
+### Playground and Adventure
+
+[Playground](../app/playground/page.tsx) now lists four illustrated chapters. The [Adventure map](../app/adventure/page.tsx) follows a winding route from Wake Up to the ELXIE Licence. Both views use the same [22 mission previews](../data/adventures.ts) from the supplied prototype.
+
+| Chapter | Theme | Missions |
+| --- | --- | --- |
+| Hello, ELXIE! | Driving and control | 1.1–1.4 |
+| Card Magic | Instructions and order | 2.1–2.6 |
+| ELXIE Can See! | Senses and rules | 3.1–3.5 |
+| Road Builders | Tracks and speed | 4.1–4.7 |
+
+- Tap a chapter to see its missions, or open a numbered stop directly from the map. Each [preview](../components/adventure/Preview.tsx) includes an [illustration](../components/adventure/Scene.tsx), a task, materials, hints, star goals and a learning takeaway. Missions with step-by-step instructions include an expandable guide.
+- Old game links return to Playground. The Blocks editor remains available through Programs. Existing game records have been preserved.
+
+### Explorer Journal
+
+The [Journal](../app/journal/page.tsx) shows the selected child’s name and animal, four chapter groups and 22 empty stamps. Each stamp opens its mission preview. These screens do not start games, send mission commands or award progress. Counts start at zero until robot-reported mission results are integrated.
+
+### Verification
+
+All 35 tests passed, along with TypeScript and targeted lint checks. An isolated mobile-width Chromium run with a sample child covered Home, Playground, Adventure, Journal, all four chapter views and all 22 mission previews. A separate route check with mocked Next.js navigation covered legacy redirects and the Blocks entry point.
+
+## 10. Journal star rows
+
+Each [Journal](../app/journal/page.tsx) stamp now shows the game name, mission number, icon and three outlined stars. The stamps wrap into columns to suit the screen width. Tapping a stamp opens the game’s three star goals. All stars stay empty until mission results are available.
+
+## 11. Adventure trail
+
+The [Adventure map](../app/adventure/page.tsx) gives each stop more vertical space and each chapter its own landscape colors. A wider dashed trail connects the numbered stops. Mini ELXIE, owl and turtle avatars appear between games alongside flowers, trees and sparkles. The avatars stay still when reduced motion is enabled. All 22 stops still open their mission previews.
+
+## 12. Back to Adventure
+
+The top Back button on every [game and chapter preview](../components/adventure/Preview.tsx) now returns directly to the Adventure map, skipping the chapter list.
+
+## 13. Login sessions, Settings access and button clipping
+
+### Login and signup
+
+- [LoginSession](../components/LoginSession.tsx) checks a tab-specific marker for the current build before loading the app or syncing the parent account. Refreshing the same tab keeps the approved login. A fresh tab or different build without a matching marker signs out the restored Clerk session.
+- **Create a parent account** opens a fresh signup form even when the tab already has an approved login. The previous “You’re already signed in” prompt was removed. The [session checks](../lib/ui/loginSession.ts) allow a newly created session to finish verification across redirects.
+- Automatic sign-out clears the local progress cache and can sign out other tabs sharing the same Clerk session.
+
+### Settings
+
+Removed the lock from profile loading, the introduction, robot connection, child registration and the child picker. Parents can open [Settings](../components/SettingsAccess.tsx) by holding the Home lock for 1.5 seconds. Direct visits to locked Settings or firmware return to Home.
+
+### Button clipping
+
+The [shared login and signup form](../components/ui/AuthScreen.tsx) now has horizontal padding so Clerk’s card no longer clips button edges, input borders or focus outlines. The [Welcome and authentication grids](../components/ui/AuthScreen.module.css) can shrink to fit narrow screens.
+
+### Verification
+
+- All 39 tests passed, including four [login session tests](../lib/ui/loginSession.test.ts). TypeScript and targeted lint checks passed. Repository-wide lint still reported unrelated errors.
+- Chromium checks at 320, 360, 390 and 768 px confirmed the fix on login and signup. No additional button clipping was found on Welcome, setup, child registration, the profile picker, Home, Adventure, Journal, Playground, Programs or Settings.
+- Signed-in layout checks used simulated family data. Live Clerk login, signup and session restoration were not tested end to end.
+
+### Fork sync · 17 December 2026
+
+- Resolved the test script conflict in [package.json](../package.json) by keeping both the login session and progress store tests. Retained the upstream .mjs icon generator.

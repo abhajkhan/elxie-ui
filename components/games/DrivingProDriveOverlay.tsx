@@ -85,7 +85,7 @@ export default function DrivingProDriveOverlay({
       role="dialog"
       aria-modal="true"
       aria-label={`Task ${task.id} drive mode`}
-      className="fixed inset-0 z-[55] flex h-dvh flex-col bg-background pt-safe pb-safe select-none"
+      className="elxie-game-runtime elxie-drive-overlay fixed inset-0 z-[55] flex h-dvh flex-col bg-background pt-safe pb-safe select-none"
     >
       <div className="mx-auto flex h-full w-full max-w-md min-h-0 flex-col gap-3 px-4 pt-4 pb-4">
         {/* HUD: task + countdown ring */}
@@ -127,7 +127,7 @@ export default function DrivingProDriveOverlay({
             type="button"
             onClick={onExit}
             aria-label="Exit challenge"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white/60 transition hover:bg-white/10 hover:text-white"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white/60 transition hover:bg-white/10 hover:text-white"
           >
             <X size={18} />
           </button>

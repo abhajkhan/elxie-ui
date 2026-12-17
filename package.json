@@ -7,7 +7,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test lib/colourQuest.test.ts"
+    "test": "tsx --test data/adventures.test.ts lib/robot/RobotLink.test.ts lib/family.test.ts lib/colourQuest.test.ts lib/ui/designTokens.test.ts lib/ui/serviceWorker.test.ts lib/ui/shellRoutes.test.ts lib/ui/loginSession.test.ts lib/ui/joystickMath.test.ts lib/progressValidation.test.ts lib/progressStore.test.ts",
+    "typecheck": "next typegen && tsc --noEmit",
+    "brand:icons": "node scripts/generate-brand-icons.mjs",
+    "prebuild": "npm run brand:icons",
+    "predev": "npm run brand:icons"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.8.4",

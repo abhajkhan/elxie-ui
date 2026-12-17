@@ -177,21 +177,27 @@ export default function ReflexDashChallengePage() {
     };
   }, [game]);
 
-  // Sync color mapping from game_started payload if provided by robot
-  useEffect(() => {
+  // Accumulate only new robot messages, without an extra effect/render cycle.
+  const [previousMessage, setPreviousMessage] = useState<typeof lastMessage>(null);
+  if (lastMessage !== previousMessage) {
+    setPreviousMessage(lastMessage);
     if (lastMessage && lastMessage.type === "response" && lastMessage.response === "game_started") {
       const payload = lastMessage.payload as {
         gameId?: string;
+        level?: number;
         mapping?: { go: string[]; stop: string[] };
       };
-      if (payload.mapping?.go && payload.mapping?.stop) {
+      if (payload.gameId === "reflex_dash" &&
+          (payload.level === undefined || payload.level === levelId) &&
+          payload.mapping?.go && payload.mapping?.stop) {
         setColorMapping(payload.mapping);
       }
     }
-  }, [lastMessage]);
+  }
 
-  // Sync active cue from BLE signal_change events
-  useEffect(() => {
+  const [previousSignal, setPreviousSignal] = useState<typeof signalChangeEvent>(null);
+  if (signalChangeEvent !== previousSignal) {
+    setPreviousSignal(signalChangeEvent);
     if (signalChangeEvent && signalChangeEvent.gameId === "reflex_dash") {
       setCurrentCue({
         signal: signalChangeEvent.signal,
@@ -200,7 +206,7 @@ export default function ReflexDashChallengePage() {
         phaseIndex: signalChangeEvent.phaseIndex,
       });
     }
-  }, [signalChangeEvent]);
+  }
 
   const isUnlocked = isLevelUnlocked(levelId, userProgressMap);
 
@@ -335,12 +341,12 @@ export default function ReflexDashChallengePage() {
 
   if (!levelMeta) {
     return (
-      <main className="min-h-screen">
+      <main className="elxie-game-runtime min-h-0">
         <SubPageHeader
           title="Unknown level"
           backHref={`/playground/${params.mode}/challenges`}
         />
-        <div className="mx-auto min-h-screen max-w-md px-4 pb-10 pt-24">
+        <div className="elxie-game-content mx-auto min-h-0 max-w-md px-4 pb-4 pt-0">
           <p className="text-sm text-white/50">
             That level doesn&apos;t exist. Head back and pick another one.
           </p>
@@ -350,14 +356,14 @@ export default function ReflexDashChallengePage() {
   }
 
   return (
-    <main className="min-h-screen pb-16 select-none">
+    <main className="elxie-game-runtime min-h-0 select-none">
       <SubPageHeader
         title={`${game?.title ?? "Reflex Dash"} \u00b7 Level ${levelMeta.id}`}
         subtitle={`${levelMeta.difficulty} difficulty \u00b7 ${levelMeta.timing}`}
         backHref={`/playground/${params.mode}/challenges`}
       />
 
-      <div className="mx-auto min-h-screen max-w-md px-4 pb-10 pt-24 flex flex-col justify-between">
+      <div className="elxie-game-content mx-auto min-h-0 max-w-md px-4 pb-4 pt-0 flex flex-col justify-between">
         <div>
           {/* Header Section */}
           <section className="rounded-2xl border border-white/10 bg-surface p-5 shadow-lg flex flex-col items-center text-center">

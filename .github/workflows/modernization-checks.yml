@@ -1,0 +1,30 @@
+name: Modernization checks
+on:
+  push:
+    branches: [modernization/mobile-pwa]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install dependencies
+        id: install
+        run: npm ci
+      - name: Unit tests
+        if: steps.install.outcome == 'success'
+        run: npm test
+      - name: Type check
+        if: always() && steps.install.outcome == 'success'
+        run: npm run typecheck
+      - name: Lint
+        if: always() && steps.install.outcome == 'success'
+        run: npm run lint

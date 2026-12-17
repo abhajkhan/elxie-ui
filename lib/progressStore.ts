@@ -12,6 +12,19 @@ import type { LevelProgress, UserGameProgressResponse } from "@/types/colourQues
 const LOCAL_STORAGE_TRUST_KEY = "robotoy_trust_v1";
 const DEFAULT_TRUST_LEVEL = 50;
 
+/** Notify progress readers in this tab and in other tabs. */
+export function subscribeProgress(onChange: () => void): () => void {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key.startsWith("robotoy_progress_")) onChange();
+  };
+  window.addEventListener("progressChanged", onChange);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener("progressChanged", onChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
 export function getTrustLevel(): number {
   if (typeof window === "undefined") return DEFAULT_TRUST_LEVEL;
   try {
@@ -128,6 +141,7 @@ export function writeLocalProgress(
 
   try {
     localStorage.setItem(key, JSON.stringify(map));
+    window.dispatchEvent(new Event("progressChanged"));
   } catch (err) {
     console.warn(`[PROGRESS STORE] LocalStorage write failed for ${key}:`, err);
   }
@@ -168,6 +182,7 @@ export function clearAllLocalProgress(): void {
     for (const key of keysToRemove) {
       localStorage.removeItem(key);
     }
+    window.dispatchEvent(new Event("progressChanged"));
     console.info("[PROGRESS STORE] Local progress cache cleared.");
   } catch (err) {
     console.warn("[PROGRESS STORE] Failed to clear local progress cache:", err);
@@ -182,7 +197,7 @@ export async function fetchAndSyncProgress(
   const localMap = readLocalProgress(gameSlugOrId);
 
   try {
-    const res = await fetch(`/api/progress?game=${normGame}`);
+    const res = await fetch(`/api/progress?game=${encodeURIComponent(normGame)}`, { cache: "no-store" });
     if (res.ok) {
       const data: UserGameProgressResponse = await res.json();
       if (data.success && data.levels) {
@@ -306,7 +321,7 @@ export async function submitAndPersistLevelResult(
 
   // 2. Submit to API asynchronously
   try {
-    await fetch("/api/progress/submit", {
+    const response = await fetch("/api/progress/submit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -316,6 +331,7 @@ export async function submitAndPersistLevelResult(
         stars: awardedStars,
       }),
     });
+    if (!response.ok) console.warn("[PROGRESS STORE] Result saved locally; server rejected submission", response.status);
   } catch (err) {
     console.warn("[PROGRESS STORE] Remote submission error (saved locally):", err);
   }

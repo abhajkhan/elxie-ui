@@ -1,0 +1,162 @@
+/* Scoped ELXIE light design system. Legacy routes keep globals.css until migrated. */
+.elxie-theme {
+  color-scheme: light;
+  --elxie-canvas: #F7F3EA;
+  --elxie-surface: #FFFFFF;
+  --elxie-soft: #EFEADF;
+  --elxie-ink: #172B40;
+  --elxie-muted: #536171;
+  --elxie-line: #E6DFD0;
+  --elxie-outline: #817B70;
+  --elxie-teal: #4D9C91;
+  --elxie-action: #276D65;
+  --elxie-blue: #159DD8;
+  --elxie-blue-ink: #185E91;
+  --elxie-coral: #E88F79;
+  --elxie-amber: #E8B65E;
+  --elxie-teal-soft: #DCEEEA;
+  --elxie-blue-soft: #DCE6F5;
+  --elxie-coral-soft: #FBE3DC;
+  --elxie-amber-soft: #FBEBCB;
+  --elxie-success: #28684F;
+  --elxie-success-soft: #E3F1EC;
+  --elxie-warning: #785013;
+  --elxie-danger: #A43438;
+  --elxie-danger-soft: #FBE3E3;
+  --elxie-space-1: .25rem;
+  --elxie-space-2: .5rem;
+  --elxie-space-3: .75rem;
+  --elxie-space-4: 1rem;
+  --elxie-space-6: 1.5rem;
+  --elxie-space-8: 2rem;
+  --elxie-radius-sm: .75rem;
+  --elxie-radius-md: 1rem;
+  --elxie-radius-lg: 1.25rem;
+  --elxie-radius-xl: 1.5rem;
+  --elxie-touch: 3rem;
+  --elxie-font-body: var(--font-elxie-body, ui-rounded, system-ui, sans-serif);
+  --elxie-font-display: var(--font-elxie-display, ui-rounded, system-ui, sans-serif);
+  background: var(--elxie-canvas);
+  color: var(--elxie-ink);
+  font-family: var(--elxie-font-body);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.elxie-theme :where(button, input, textarea, select) { font: inherit; }
+.elxie-theme :where(h1, h2, h3) {
+  font-family: var(--elxie-font-display);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -.01em;
+  overflow-wrap: anywhere;
+}
+.elxie-theme :where(button, a, input, textarea, select, [tabindex]):focus-visible {
+  outline: 3px solid var(--elxie-blue-ink);
+  outline-offset: 3px;
+}
+.elxie-theme ::selection { background: var(--elxie-teal-soft); color: var(--elxie-ink); }
+
+.elxie-screen {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: max(var(--elxie-space-4), env(safe-area-inset-top, 0px))
+    max(var(--elxie-space-4), env(safe-area-inset-right, 0px))
+    max(var(--elxie-space-6), env(safe-area-inset-bottom, 0px))
+    max(var(--elxie-space-4), env(safe-area-inset-left, 0px));
+}
+.elxie-content {
+  width: 100%;
+  max-width: 30rem;
+  min-width: 0;
+  margin-inline: auto;
+}
+.elxie-stack { display: grid; gap: var(--elxie-space-4); min-width: 0; }
+.elxie-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--elxie-space-3); min-width: 0; }
+.elxie-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--elxie-space-3); }
+@media (max-width: 359px) { .elxie-grid { grid-template-columns: minmax(0, 1fr); } }
+.elxie-title { font-size: clamp(1.75rem, 6vw, 2.125rem); }
+.elxie-section-title { font-size: 1.375rem; }
+.elxie-body { font-size: 1rem; }
+.elxie-caption { color: var(--elxie-muted); font-size: .875rem; line-height: 1.45; }
+.elxie-card {
+  min-width: 0;
+  border: 1px solid var(--elxie-line);
+  border-radius: var(--elxie-radius-lg);
+  background: var(--elxie-surface);
+  padding: var(--elxie-space-4);
+  box-shadow: 0 2px 0 rgb(23 43 64 / .035);
+  overflow-wrap: anywhere;
+}
+.elxie-card[data-tone="teal"] { background: var(--elxie-teal-soft); border-color: transparent; }
+.elxie-card[data-tone="blue"] { background: var(--elxie-blue-soft); border-color: transparent; }
+.elxie-card[data-tone="coral"] { background: var(--elxie-coral-soft); border-color: transparent; }
+.elxie-card[data-tone="amber"] { background: var(--elxie-amber-soft); border-color: transparent; }
+.elxie-button {
+  display: inline-flex;
+  min-height: var(--elxie-touch);
+  min-width: var(--elxie-touch);
+  max-width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: var(--elxie-space-2);
+  border: 1px solid transparent;
+  border-radius: var(--elxie-radius-md);
+  padding: var(--elxie-space-3) var(--elxie-space-4);
+  background: var(--elxie-ink);
+  color: var(--elxie-surface);
+  font-weight: 800;
+  font-size: 1rem;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 100ms ease, background-color 150ms ease;
+}
+.elxie-button[data-variant="secondary"] { background: var(--elxie-action); }
+.elxie-button[data-variant="outline"] { background: var(--elxie-surface); color: var(--elxie-ink); border-color: var(--elxie-outline); }
+.elxie-button[data-variant="ghost"] { background: transparent; color: var(--elxie-ink); }
+.elxie-button[data-variant="danger"] { background: var(--elxie-danger); }
+.elxie-button[data-full] { width: 100%; }
+.elxie-button[data-icon-only] { width: var(--elxie-touch); flex: none; padding: 0; }
+.elxie-button-icon { display: inline-flex; flex: none; }
+.elxie-button-icon svg { width: 1.25rem; height: 1.25rem; }
+.elxie-button:active:not(:disabled) { transform: scale(.97); }
+.elxie-button:disabled { background: var(--elxie-soft); color: var(--elxie-muted); border-color: var(--elxie-line); cursor: not-allowed; }
+@media (hover: hover) and (pointer: fine) {
+  .elxie-button:hover:not(:disabled) { filter: brightness(.95); }
+}
+.elxie-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--elxie-space-2);
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 999px;
+  background: var(--elxie-soft);
+  color: var(--elxie-ink);
+  padding: .375rem .75rem;
+  font-size: .875rem;
+  font-weight: 800;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.elxie-status[data-tone="success"] { background: var(--elxie-success-soft); color: var(--elxie-success); }
+.elxie-status[data-tone="warning"] { background: var(--elxie-amber-soft); color: var(--elxie-warning); }
+.elxie-status[data-tone="danger"] { background: var(--elxie-danger-soft); color: var(--elxie-danger); }
+.elxie-status[data-tone="info"] { background: var(--elxie-blue-soft); color: var(--elxie-blue-ink); }
+.elxie-progress { display: grid; gap: var(--elxie-space-2); }
+.elxie-progress-label { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--elxie-space-2); font-weight: 800; }
+.elxie-progress-track { height: .625rem; border-radius: 999px; background: var(--elxie-soft); overflow: hidden; }
+.elxie-progress-fill { display: block; height: 100%; border-radius: inherit; background: var(--elxie-action); transition: width 150ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  .elxie-theme *, .elxie-theme *::before, .elxie-theme *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .elxie-button:active:not(:disabled) { transform: none; }
+}

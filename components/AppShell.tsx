@@ -1,43 +1,42 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
 import { usePathname } from "next/navigation";
-import AppHeader from "@/components/AppHeader";
-import BluetoothConnectionGate from "@/components/BluetoothConnectionGate";
-import BluetoothNotificationBanner from "@/components/BluetoothNotificationBanner";
-import BottomNav from "@/components/BottomNav";
+import { getShellMode } from "@/lib/ui/shellRoutes";
+import { useAuth } from "@clerk/nextjs";
+import FamilySetup from "./FamilySetup";
+import { SettingsAccess } from "./SettingsAccess";
+import AppChrome from "./AppChrome";
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
+  const { sessionId } = useAuth();
+  const path = usePathname();
+  if (getShellMode(path) === "standalone" && !path.startsWith("/settings/")) return <>{children}</>;
+  return <SettingsAccess key={sessionId}><ShellContent>{children}</ShellContent></SettingsAccess>;
+}
+
+function ShellContent({ children }: { children: React.ReactNode }) {
+  const { userId } = useAuth();
   const pathname = usePathname();
-  const { isSignedIn } = useAuth();
+  if (getShellMode(pathname) === "standalone") return <>{children}</>;
 
-  const isAuthPage = pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up");
-  const isFirmwarePage = pathname.startsWith("/settings/firmware");
-  // Blocks is a full-screen editor with its own back button and connect flow.
-  const isBlocksPage = pathname.startsWith("/playground/blocks");
-  const showAppComponents = Boolean(isSignedIn && !isAuthPage && !isFirmwarePage && !isBlocksPage);
+  const home = pathname === "/";
+  if (!userId) return home ? null : <AppChrome>{children}</AppChrome>;
 
+  // Keep family and player state across tab changes, but never across sign-ins.
   return (
-    <>
-      {showAppComponents && (
-        <>
-          <AppHeader />
-          <BluetoothNotificationBanner />
-          <BluetoothConnectionGate />
-        </>
+    <FamilySetup parentId={userId} home={home}>
+      {profile => (
+        <AppChrome>
+          {home ? (
+            <main className="elxie-page">
+              <div className="elxie-content elxie-stack">
+                {profile}
+                {children}
+              </div>
+            </main>
+          ) : children}
+        </AppChrome>
       )}
-
-      <div
-        className={
-          showAppComponents
-            ? "pt-[env(safe-area-inset-top,0px)] pb-[calc(5rem+env(safe-area-inset-bottom,0px))]"
-            : ""
-        }
-      >
-        {children}
-      </div>
-
-      {showAppComponents && <BottomNav />}
-    </>
+    </FamilySetup>
   );
 }
