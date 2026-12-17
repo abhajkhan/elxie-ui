@@ -1,9 +1,9 @@
 name: Modernization checks
 on:
   push:
-    branches: [modernization/mobile-pwa]
+    branches: [main, UI_prototype, modernization/mobile-pwa]
   pull_request:
-    branches: [main]
+    branches: [main, UI_prototype]
 permissions:
   contents: read
 jobs:
@@ -28,3 +28,6 @@ jobs:
       - name: Lint
         if: always() && steps.install.outcome == 'success'
         run: npm run lint
+      - name: Production build
+        if: always() && steps.install.outcome == 'success'
+        run: npm run build
