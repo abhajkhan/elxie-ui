@@ -82,8 +82,3 @@
 .elxie-theme [data-chapter="2"] { --tint:var(--elxie-coral-soft); --accent:var(--elxie-coral); }
 .elxie-theme [data-chapter="3"] { --tint:var(--elxie-amber-soft); --accent:#C99434; }
 .elxie-theme [data-chapter="4"] { --tint:var(--elxie-blue-soft); --accent:#5B86C4; }
-/* Flat candy chapter palette and nature scenes, matching the Journal pages. */
-.elxie-theme [data-chapter="1"] { --candy-sky:#F2FBF3; --candy-fill:#E1F7E4; --candy-ledge:#A3DDB0; --candy-edge:#7FD495; --candy-ink:#3E9B57; --scene-top:url("/brand/journal/meadow-top.svg"); --scene-ground:url("/brand/journal/meadow-ground.svg"); }
-.elxie-theme [data-chapter="2"] { --candy-sky:#FFF3F6; --candy-fill:#FFE3EB; --candy-ledge:#F5B3C6; --candy-edge:#F59AB4; --candy-ink:#C9577A; --scene-top:url("/brand/journal/blossom-top.svg"); --scene-ground:url("/brand/journal/blossom-ground.svg"); }
-.elxie-theme [data-chapter="3"] { --candy-sky:#FFF9E6; --candy-fill:#FFF1C9; --candy-ledge:#F2CF7A; --candy-edge:#F2C14E; --candy-ink:#B7861A; --scene-top:url("/brand/journal/sunflower-top.svg"); --scene-ground:url("/brand/journal/sunflower-ground.svg"); }
-.elxie-theme [data-chapter="4"] { --candy-sky:#F0F9FF; --candy-fill:#DFF2FF; --candy-ledge:#A9D6F2; --candy-edge:#7CC4F2; --candy-ink:#3A86C0; --scene-top:url("/brand/journal/river-top.svg"); --scene-ground:url("/brand/journal/river-ground.svg"); }

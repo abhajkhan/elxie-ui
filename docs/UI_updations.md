@@ -261,11 +261,10 @@ The chapter card has a light blue vector sky (clouds, birds and a pale sun) with
 
 The [Journal](../app/journal/page.tsx) follows the Home flat candy style. A lilac cover shows the child’s animal on a tilted white sticker, a peeking ELXIE and white tallies for missions and stars. Each chapter is a vector nature page with ELXIE in the corner: a sunny meadow with trees, a cherry-blossom garden with tulips and a butterfly, a sunflower field with a bee, mushrooms and a ladybird, and snowy mountains with a river and pines. Each page has a numbered badge, a round arrow to the chapter and white dashed sticker slots for its missions. Progress still reads zero until robot scoring arrives; nothing is fabricated.
 
-### Programs and Playground previews
+### Programs
 
 The [Programs page](../app/programs/page.tsx) uses the Home robot square’s orange theme: a warm radial glow with an orange inner glow and soft shadow, floating code blocks and stars around ELXIE, and a deep orange **Start a program** button. **My programs** is a matching glowing card with a folder sticker.
 
-The Playground chapter list, chapter mission lists and mission pages use the Journal’s chapter colours. Rows have a white-framed scene, a white chapter pill and a round orange arrow. Header cards add the chapter’s nature scene. Your job, Star challenges, hints, materials and ELXIE’s speech bubble are white or tinted candy cards with gold stars. Links and text are unchanged.
 
 ### Adventure page buttons
 

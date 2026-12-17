@@ -122,3 +122,7 @@
 
 - Moved Home’s glossy **Browse all chapters** markup and styles from `HomeAdventure` into [GlossyButton](../../components/ui/GlossyButton.tsx) with its [stylesheet](../../components/ui/GlossyButton.module.css), wrapped in its own inline-size container so the `cqw` sizing matches Home on any page. Home renders it unchanged; the Adventure page uses it for **Browse chapters** (map icons) and **My Explorer Journal** (book icons). The trail and its cards are unchanged.
 - Checked both buttons in a standalone headless Chromium mock-up. All 43 tests, typecheck, lint and the production build passed. Home and Adventure remain unverified in a browser.
+
+## Playground previews restored
+
+- Following the selective restore in the [UI redesign workflow](../UI_REDESIGN_WORKFLOW.md), restored `components/adventure/Preview.tsx`, `components/adventure/Preview.module.css` and `app/core-screens.css` from `f419cab^`, undoing the candy chapter colours and nature scenes on the Playground chapter list, mission lists and mission pages. No later commit had changed these files and nothing else used the removed `--candy-*` and `--scene-*` variables. The Journal and Programs keep their own styles. All 43 tests, typecheck, lint and the production build passed.
