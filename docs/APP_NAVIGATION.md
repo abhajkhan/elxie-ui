@@ -4,6 +4,8 @@
 
 [Route protection](../proxy.ts) sends signed-out visitors from `/` to `/welcome`. Welcome offers `/sign-up` and `/sign-in`. Signed-in visitors to Welcome return to Home. [LoginSession](../components/LoginSession.tsx) checks whether the current tab can resume the Clerk session. Test refresh and a fresh tab separately.
 
+A newly accepted login or signup shows the [ELXIE greeting](../components/LoginGreeting.tsx) over the destination screen. Tap anywhere, press Escape or wait 3.6 seconds to continue. The underlying app can load while the greeting plays. Approved session refreshes and Home visits skip it.
+
 [Family setup](../components/FamilySetup.tsx) runs at Home. The setup steps share the same URL.
 
 - **First visit** — Start setup, then choose Find ELXIE, Connect later or Use robot simulator. Enter a nickname of up to 14 characters, choose Owl or Turtle, save and select the named card.
@@ -31,3 +33,9 @@
 | `/settings`, `/settings/firmware` | Locked visits return Home. Firmware has a standalone layout. |
 
 [Shell routing](../lib/ui/shellRoutes.ts) separates root views, nested views and standalone screens. [BottomNav](../components/BottomNav.tsx) defines active tabs. The [legacy challenge routes](../app/playground/%5Bmode%5D/challenges/) still exist separately from the [22 previews](ADVENTURE_MISSIONS.md).
+
+## Development overlay
+
+In `npm run dev`, visit Home and finish setup. Once the dashboard renders, a floating **DEV** button appears above the bottom navigation. It follows you across Home, Adventure, Programs, Journal, Playground, chapter and mission previews, and Settings. Preview the login greeting at normal or half speed. Skipping or finishing the preview returns you to the panel on the same page.
+
+The launcher is absent during authentication, setup, profile selection, Free Ride, live games and standalone screens. Its state lives in the signed-in shell. Reloading, signing out or leaving that shell clears it. See [panel checks](TESTING_GUIDE.md#developer-controls).

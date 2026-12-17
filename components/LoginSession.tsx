@@ -2,10 +2,11 @@
 
 import { useClerk, useSession } from "@clerk/nextjs";
 import { redirect, usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { isLoginForm, loginAction } from "@/lib/ui/loginSession";
 import { clearAllLocalProgress } from "@/lib/progressStore";
 import { Button } from "./ui/primitives";
+import LoginGreeting from "./LoginGreeting";
 
 const key = "elxie_login:" + process.env.NEXT_PUBLIC_ELXIE_BUILD;
 
@@ -14,6 +15,8 @@ export default function LoginSession({ children }: { children: ReactNode }) {
   const { signOut } = useClerk();
   const path = usePathname();
   const [approved, setApproved] = useState<string>();
+  const [greetingSession, setGreetingSession] = useState<string>();
+  const dismissGreeting = useCallback(() => setGreetingSession(undefined), []);
   const form = isLoginForm(path);
   const [failed, setFailed] = useState(false);
   const signingOut = useRef<string | null>(null);
@@ -35,7 +38,10 @@ export default function LoginSession({ children }: { children: ReactNode }) {
       signingOut.current = null;
       if (action === "begin") sessionStorage.setItem(key, "pending:" + now);
       if (action === "clear") sessionStorage.removeItem(key);
-      if (action === "accept" && session) sessionStorage.setItem(key, session.id);
+      if (action === "accept" && session) {
+        sessionStorage.setItem(key, session.id);
+        setGreetingSession(session.id);
+      }
       setApproved(form ? "form" : session?.id ?? "welcome");
     }
     void check().catch(() => setFailed(true));
@@ -48,7 +54,10 @@ export default function LoginSession({ children }: { children: ReactNode }) {
 
   // Keep Clerk mounted while verification completes and redirects.
   if (form && approved === "form") return children;
-  if (!form && isLoaded && session && approved === session.id) return children;
+  if (!form && isLoaded && session && approved === session.id) return <>
+    {children}
+    {greetingSession === session.id && <LoginGreeting key={session.id} onDismiss={dismissGreeting} />}
+  </>;
   if (isLoaded && !session && approved === "welcome" && !form) {
     if (path !== "/welcome") redirect("/welcome");
     return children;

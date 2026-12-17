@@ -62,3 +62,7 @@ The last audit identified the following risks. Record current evidence before cl
 - Keep the existing production main deployment unchanged. Test candidate on preview with test accounts and controlled hardware.
 - Record approved commit, CI run and device-test evidence; only merge/promote after owner approval and all blockers resolved.
 - If post-release failure occurs, stop robot use, roll back application deployment to the last verified production version; close app windows to allow SW update activation. Re-test auth, offline/cache migration, game progress and physical motion before resuming. Rollback of application does not automatically undo cache changes or database writes. Never promote a build simply because it compiles.
+
+## Developer tooling exclusion
+
+Check the production build after completing setup. Visit all four tabs and confirm that the DEV launcher and dialog are absent. Review any new developer feature for accidental production access or changes to robot or account state.

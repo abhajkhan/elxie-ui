@@ -34,3 +34,14 @@ test("login and verification can finish across redirects without accepting old a
   assert.equal(loginAction(pending, fresh, "/", now + 1800_000), "signOut");
   assert.equal(loginAction(pending, null, "/welcome", now), "clear");
 });
+
+test("signup and returning login each reach the greeting trigger once per fresh session", () => {
+  for (const path of ["/sign-up/verify", "/sign-in"]) {
+    const pending = "pending:" + (now - 5000);
+    assert.equal(loginAction(pending, fresh, path, now), "finish");
+    assert.equal(loginAction(pending, fresh, "/", now), "accept");
+    for (const destination of ["/", "/adventure", "/"]) {
+      assert.equal(loginAction(fresh.id, fresh, destination, now), "resume");
+    }
+  }
+});

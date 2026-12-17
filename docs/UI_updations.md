@@ -214,3 +214,11 @@ The [shared login and signup form](../components/ui/AuthScreen.tsx) now has hori
 Moved daily developer logs to [logs](logs/) and the former game specifications to [archive/legacy-games](archive/legacy-games/). See the [17 December log](logs/Developer_Log_2026-12-17.md) for the full change record.
 
 Added a [guide index](README.md) covering design, navigation, all 22 missions and testing. The [release checklist](RELEASE_READINESS.md) now separates historical results from candidate checks. The [protocol note](Communication_JSON_Contract.md) distinguishes legacy game results from planned mission progress.
+
+### Developer controls
+
+Added a floating **DEV** button in development after the first dashboard visit. The [panel](../components/DeveloperControls.tsx) can replay the login greeting at normal or half speed without changing the current session.
+
+### Login greeting
+
+After signup or a fresh sign-in, [ELXIE](../components/LoginGreeting.tsx) jumps into the center, waves on the viewer’s left with the thumb facing inward and says “Hi, I’m ELXIE!” in a thought bubble. Tap to skip or wait 3.6 seconds. Reduced motion shows a still greeting. Refreshing an approved session and returning to Home do not replay it.

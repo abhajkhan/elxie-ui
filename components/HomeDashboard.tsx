@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { Bluetooth, Gamepad2, Heart, Maximize2, BookOpen, Map, Blocks } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
+import { DeveloperHomeReady } from "./DeveloperSlots";
 import BatteryIndicators from "./ui/BatteryIndicators";
 import { Button, ButtonLink, Card, IconButton, ProgressBar, SectionHeading, StatusPill } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/Modal";
@@ -31,6 +32,7 @@ export default function HomeDashboard() {
   const mood = petExpression(connected, trust);
   const drive = () => { if (connected) router.push("/rc-mode"); else openModal(); };
   return <section className="elxie-stack" aria-label="Home dashboard">
+    {process.env.NODE_ENV === "development" && <DeveloperHomeReady />}
     <Card tone="teal" className="elxie-stack">
       <div className="elxie-modal-heading"><StatusPill tone={connected ? "success" : "neutral"} icon={<Bluetooth />}>{connected ? "Robot connected" : status === "connecting" ? "Connecting…" : "Robot offline"}</StatusPill><IconButton label="Fullscreen robot face" icon={<Maximize2 />} onClick={() => setDialog("pet")} /></div>
       <div className="elxie-pet-hero">

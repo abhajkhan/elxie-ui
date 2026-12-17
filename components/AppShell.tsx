@@ -5,13 +5,22 @@ import { getShellMode } from "@/lib/ui/shellRoutes";
 import { useAuth } from "@clerk/nextjs";
 import FamilySetup from "./FamilySetup";
 import { SettingsAccess } from "./SettingsAccess";
+import dynamic from "next/dynamic";
+import { DeveloperLauncher } from "./DeveloperSlots";
 import AppChrome from "./AppChrome";
+
+const DeveloperTools = process.env.NODE_ENV === "development"
+  ? dynamic(() => import("./DeveloperControls").then(module => module.DeveloperTools))
+  : null;
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const { sessionId } = useAuth();
   const path = usePathname();
   if (getShellMode(path) === "standalone" && !path.startsWith("/settings/")) return <>{children}</>;
-  return <SettingsAccess key={sessionId}><ShellContent>{children}</ShellContent></SettingsAccess>;
+  const content = <SettingsAccess key={sessionId}><ShellContent>{children}</ShellContent></SettingsAccess>;
+  return DeveloperTools && sessionId
+    ? <DeveloperTools key={sessionId}>{content}</DeveloperTools>
+    : content;
 }
 
 function ShellContent({ children }: { children: React.ReactNode }) {
@@ -35,6 +44,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
               </div>
             </main>
           ) : children}
+          {process.env.NODE_ENV === "development" && <DeveloperLauncher />}
         </AppChrome>
       )}
     </FamilySetup>

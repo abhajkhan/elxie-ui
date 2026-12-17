@@ -17,3 +17,22 @@
 - All 41 automated tests passed with Node’s test runner and tsx. Checked the documentation’s relative links, all 22 mission entries and four milestones.
 - The four archived specifications match their original Git versions byte for byte. Only relative links changed in the previous daily log.
 - No application or firmware code changed. Browser, deployment and hardware checks remain separate release tasks.
+
+## Developer controls
+
+- Added a development-only launcher to the signed-in app shell after Home mounts. Added manual trigger buttons, automatic Home previews, a one-use app-opening simulation and a reset. Each trigger has a temporary confirmation while greeting artwork is pending. Existing animations and robot behavior are unchanged.
+- Added tests for eligible routes, repeated previews, one-use simulation and reset to the project test script.
+- Documented launcher access, manual and automatic checks, future animation integration and production exclusion in the navigation, testing and release guides.
+- Split the [shell integration](../../components/DeveloperSlots.tsx) from the development-only panel. Verified the greeting panel strings are absent from production client JavaScript after rebuilding.
+- All 44 tests, typecheck, lint and production build passed. An isolated 320px Chromium check used simulated navigation to verify first Home access, cross-tab availability within the app, both trigger sources, one-use opening, reset and driving exclusion. Live Clerk sign-in and hardware were outside this check.
+- Removed all greeting preview buttons, switches, counters, confirmations, related state and tests. Kept the empty development dialog, route checks and floating launcher. Updated the navigation, testing, release and UI notes.
+
+## Login greeting
+
+- Added a greeting for newly accepted signups and sign-ins using the Home avatar and a transparent SVG traced from the supplied hand. Added a centered jump, wrist wave, thought bubble, skip action and reduced-motion view. The DEV panel stays empty.
+- Documented the flow and manual checks in the navigation and testing guides. Added regression coverage for fresh versus resumed login actions. All 43 tests, typecheck, lint and production build passed.
+- Isolated Chromium checks with simulated Clerk sessions covered signup, returning login, tap dismissal, navigation, refresh, offscreen start, centered landing, wave poses and reduced-motion auto-dismissal. Live Clerk authentication was not exercised.
+- Added Play greeting and Play at ½ speed to DEV. Both use the login greeting component, preserve the active session and return to the panel after dismissal. Updated the testing guide, navigation and UI notes.
+- Verified normal, half-speed and repeated playback plus skip-to-panel behavior in isolated 320px Chromium with simulated navigation. All 43 tests, lint, typecheck and production build passed. The production client bundle excludes the preview buttons.
+- Mirrored the greeting wave to the viewer’s left and moved the sparkles to the right in both login and DEV previews.
+- Flipped the glove at the left wrist and adjusted the wave angles so the thumb points toward ELXIE.

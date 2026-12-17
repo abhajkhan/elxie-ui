@@ -1,0 +1,20 @@
+.launcher {
+  position: fixed;
+  z-index: 31;
+  right: calc(.75rem + env(safe-area-inset-right, 0px));
+  bottom: calc(var(--elxie-nav-height) + var(--elxie-safe-bottom) + .75rem);
+  width: var(--elxie-touch);
+  height: var(--elxie-touch);
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  border-radius: 50%;
+  border: 2px solid var(--elxie-surface);
+  background: var(--elxie-ink);
+  color: var(--elxie-surface);
+  box-shadow: 0 4px 12px #172b4033;
+  cursor: pointer;
+}
+button.launcher { font: 800 .65rem/1 var(--elxie-font-body); letter-spacing: .05em; }
+.launcher:hover { background: var(--elxie-action); }

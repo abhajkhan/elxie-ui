@@ -44,3 +44,14 @@ The [release checklist](RELEASE_READINESS.md) covers physical Bluetooth behavior
 | Commit | Device, OS, browser | Mode and viewport | Steps | Expected | Observed | Result and evidence |
 | --- | --- | --- | --- | --- | --- | --- |
 | | | | | | | |
+
+## Login greeting
+
+1. Complete signup with a test parent. Verify the greeting appears once after verification and clears to setup. Sign out and sign in with an existing account. Expect the same greeting before continuing to the account’s destination.
+2. Confirm ELXIE starts offscreen below the viewport, jumps to the center and waves beside the face. Check the thought bubble on a small phone and in landscape.
+3. Test automatic dismissal after 3.6 seconds, tap to skip and Escape on separate logins. The tap should leave underlying controls untouched.
+4. Refresh in the same approved tab and switch between Adventure and Home. Neither should replay the greeting. With reduced motion enabled, expect a still greeting.
+
+## Developer controls
+
+Run `npm run dev`. Confirm that the DEV button appears only after the Home dashboard loads. Open it on Home, Adventure, Programs and Journal. Choose **Play greeting** for the 3.6-second login animation or **Play at ½ speed** for a 7.2-second preview. Verify that the jump, wave, bubble and fade slow down together. Tap or press Escape to skip, or wait for dismissal. Each preview should return to the panel so you can replay it without signing out. Reduced motion still applies. Close it with the button or Escape and verify that the current page stays in place. Check that the launcher is absent in production.
