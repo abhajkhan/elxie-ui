@@ -186,7 +186,7 @@ export default function FamilySetup({ parentId, home, children }: {
       </form>;
       break;
     case "profiles":
-      return <main className={`elxie-theme elxie-screen ${styles.screen}`}>
+      return <main className={`elxie-theme elxie-screen ${styles.screen} ${styles.raised}`}>
         <div className={`elxie-stack ${styles.panel}`}>
           <div className="elxie-modal-heading">
             <IconButton label="Back to Home" variant="ghost" icon={<ArrowLeft />} onClick={() => go("home")} />

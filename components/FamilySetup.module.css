@@ -1,4 +1,8 @@
 .screen { display: grid; align-items: center; }
+/* Profile picker: pin the robot and player cards near the top instead of centring them. */
+.screen.raised { align-items: start; }
+.raised .panel { gap: .5rem; }
+.raised .panel .robot { margin-top: -.5rem; }
 .panel { width: min(100%, 25rem); margin-inline: auto; overflow-wrap: anywhere; }
 .panel header {
   display: grid;
