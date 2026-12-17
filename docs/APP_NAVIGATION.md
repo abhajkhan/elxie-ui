@@ -4,7 +4,7 @@
 
 [Route protection](../proxy.ts) sends signed-out visitors from `/` to `/welcome`. Welcome offers `/sign-up` and `/sign-in`. Signed-in visitors to Welcome return to Home. [LoginSession](../components/LoginSession.tsx) checks whether the current tab can resume the Clerk session. Test refresh and a fresh tab separately.
 
-A newly accepted login or signup shows the [ELXIE greeting](../components/LoginGreeting.tsx) over the destination screen. Tap anywhere, press Escape or wait 3.6 seconds to continue. The underlying app can load while the greeting plays. Approved session refreshes and Home visits skip it.
+A newly accepted login or signup shows the [ELXIE greeting](../components/LoginGreeting.tsx) over the destination screen. Tap anywhere, press Escape or wait 3.6 seconds to continue. The underlying app can load while the greeting plays. A pending Connect ELXIE dialog waits until the greeting closes and appears only if a connection is still needed. Approved session refreshes and Home visits skip it.
 
 [Family setup](../components/FamilySetup.tsx) runs at Home. The setup steps share the same URL.
 

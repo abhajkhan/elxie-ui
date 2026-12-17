@@ -1,7 +1,8 @@
 "use client";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Bluetooth, LoaderCircle, X } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
+import { LoginGreetingActive } from "./LoginSession";
 import { ElxieRobot } from "@/components/ui/ElxieRobot";
 import { Button, IconButton } from "@/components/ui/primitives";
 const subscribe = () => () => {};
@@ -33,6 +34,8 @@ function ConnectionDialog({ close, connect, connecting, lost }: { close: () => v
 }
 export default function BluetoothConnectionGate() {
   const { status, connectionLost, connect, isModalOpen, closeModal } = useBleConnection();
-  if (status === "connected" || !isModalOpen) return null;
+  // Keep the request pending without opening a second native dialog over the greeting.
+  const greetingActive = useContext(LoginGreetingActive);
+  if (greetingActive || status === "connected" || !isModalOpen) return null;
   return <ConnectionDialog close={closeModal} connect={connect} connecting={status === "connecting"} lost={connectionLost} />;
 }

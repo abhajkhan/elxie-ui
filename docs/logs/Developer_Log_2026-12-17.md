@@ -36,3 +36,5 @@
 - Verified normal, half-speed and repeated playback plus skip-to-panel behavior in isolated 320px Chromium with simulated navigation. All 43 tests, lint, typecheck and production build passed. The production client bundle excludes the preview buttons.
 - Mirrored the greeting wave to the viewer’s left and moved the sparkles to the right in both login and DEV previews.
 - Flipped the glove at the left wrist and adjusted the wave angles so the thumb points toward ELXIE.
+- Deferred the Connect ELXIE dialog during login greetings. Preserved the pending request and rechecked connection state at dismissal. Updated navigation and regression checks.
+- Typecheck, lint and 43 tests passed. An isolated render check covered all eight combinations of greeting visibility, connection and pending request. Browser and production build verification were not run for this fix.

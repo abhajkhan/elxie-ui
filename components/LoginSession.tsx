@@ -2,11 +2,13 @@
 
 import { useClerk, useSession } from "@clerk/nextjs";
 import { redirect, usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { isLoginForm, loginAction } from "@/lib/ui/loginSession";
 import { clearAllLocalProgress } from "@/lib/progressStore";
 import { Button } from "./ui/primitives";
 import LoginGreeting from "./LoginGreeting";
+
+export const LoginGreetingActive = createContext(false);
 
 const key = "elxie_login:" + process.env.NEXT_PUBLIC_ELXIE_BUILD;
 
@@ -54,10 +56,13 @@ export default function LoginSession({ children }: { children: ReactNode }) {
 
   // Keep Clerk mounted while verification completes and redirects.
   if (form && approved === "form") return children;
-  if (!form && isLoaded && session && approved === session.id) return <>
-    {children}
-    {greetingSession === session.id && <LoginGreeting key={session.id} onDismiss={dismissGreeting} />}
-  </>;
+  if (!form && isLoaded && session && approved === session.id) {
+    const greetingActive = greetingSession === session.id;
+    return <LoginGreetingActive.Provider value={greetingActive}>
+      {children}
+      {greetingActive && <LoginGreeting key={session.id} onDismiss={dismissGreeting} />}
+    </LoginGreetingActive.Provider>;
+  }
   if (isLoaded && !session && approved === "welcome" && !form) {
     if (path !== "/welcome") redirect("/welcome");
     return children;

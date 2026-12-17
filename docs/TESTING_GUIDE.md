@@ -50,7 +50,8 @@ The [release checklist](RELEASE_READINESS.md) covers physical Bluetooth behavior
 1. Complete signup with a test parent. Verify the greeting appears once after verification and clears to setup. Sign out and sign in with an existing account. Expect the same greeting before continuing to the account’s destination.
 2. Confirm ELXIE starts offscreen below the viewport, jumps to the center and waves beside the face. Check the thought bubble on a small phone and in landscape.
 3. Test automatic dismissal after 3.6 seconds, tap to skip and Escape on separate logins. The tap should leave underlying controls untouched.
-4. Refresh in the same approved tab and switch between Adventure and Home. Neither should replay the greeting. With reduced motion enabled, expect a still greeting.
+4. With a returning profile and a disconnected robot, let Home load during the greeting. Check that only the greeting has focus. The pending Connect ELXIE dialog should appear after timeout or skip. If the robot connects before dismissal, no prompt should appear.
+5. Refresh in the same approved tab and switch between Adventure and Home. Neither should replay the greeting. With reduced motion enabled, expect a still greeting.
 
 ## Developer controls
 
