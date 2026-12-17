@@ -105,3 +105,4 @@
 
 - Gave the four Journal chapter pages vector nature backgrounds in `public/brand/journal/` (a top detail and a ground strip per page: meadow, blossom, sunflower and river) with ELXIE standing on the ground at the bottom right. Fills are lighter to match the Home tiles; the stamps, links and labels are unchanged. The cover card stays plain lilac.
 - Checked all four pages in the standalone headless Chromium mock-up. All 43 tests, typecheck, lint and the production build passed. The real page remains unverified in a browser.
+- Defined the chapter page edges like the Home avatar square: a 2px inner rim and a soft inner glow in each chapter colour, the existing ledge and a soft tinted drop shadow. Checked in the mock-up; tests, typecheck, lint and build passed.

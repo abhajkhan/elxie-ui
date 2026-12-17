@@ -65,14 +65,20 @@
     var(--ground) no-repeat center bottom / 100% auto,
     var(--top) no-repeat right top / 100% auto,
     linear-gradient(var(--sky), var(--fill) 55%);
+  /* Defined edge like the Home avatar square: a coloured inner glow, a crisp rim and a soft drop shadow. */
+  box-shadow:
+    inset 0 0 0 2px var(--edge),
+    inset 0 0 14px 3px color-mix(in srgb, var(--edge) 70%, transparent),
+    0 5px 0 var(--ledge),
+    0 10px 18px color-mix(in srgb, var(--dash) 22%, transparent);
 }
-.page[data-page="1"] { --sky: #F2FBF3; --fill: #E1F7E4; --ledge: #A3DDB0; --dash: #3E9B57;
+.page[data-page="1"] { --sky: #F2FBF3; --fill: #E1F7E4; --ledge: #A3DDB0; --edge: #7FD495; --dash: #3E9B57;
   --top: url("/brand/journal/meadow-top.svg"); --ground: url("/brand/journal/meadow-ground.svg"); }
-.page[data-page="2"] { --sky: #FFF3F6; --fill: #FFE3EB; --ledge: #F5B3C6; --dash: #C9577A;
+.page[data-page="2"] { --sky: #FFF3F6; --fill: #FFE3EB; --ledge: #F5B3C6; --edge: #F59AB4; --dash: #C9577A;
   --top: url("/brand/journal/blossom-top.svg"); --ground: url("/brand/journal/blossom-ground.svg"); }
-.page[data-page="3"] { --sky: #FFF9E6; --fill: #FFF1C9; --ledge: #F2CF7A; --dash: #B7861A;
+.page[data-page="3"] { --sky: #FFF9E6; --fill: #FFF1C9; --ledge: #F2CF7A; --edge: #F2C14E; --dash: #B7861A;
   --top: url("/brand/journal/sunflower-top.svg"); --ground: url("/brand/journal/sunflower-ground.svg"); }
-.page[data-page="4"] { --sky: #F0F9FF; --fill: #DFF2FF; --ledge: #A9D6F2; --dash: #3A86C0;
+.page[data-page="4"] { --sky: #F0F9FF; --fill: #DFF2FF; --ledge: #A9D6F2; --edge: #7CC4F2; --dash: #3A86C0;
   --top: url("/brand/journal/river-top.svg"); --ground: url("/brand/journal/river-ground.svg"); }
 
 .heading {
