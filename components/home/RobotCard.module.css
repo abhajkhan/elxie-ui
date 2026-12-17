@@ -1,15 +1,24 @@
+/* Extend the background through the shell insets, keeping controls in the safe area. */
 .card {
-  container-type: inline-size;
-  width: 100%;
-  background: radial-gradient(ellipse, #ffb33665, transparent 71%);
+  margin-top: calc(-.75rem - var(--elxie-safe-top));
+  margin-inline: calc(-1 * env(safe-area-inset-left, 0px)) calc(-1 * env(safe-area-inset-right, 0px));
+  margin-bottom: clamp(2.25rem, 10vw, 3rem);
+  padding-top: calc(var(--elxie-safe-top) + .875rem);
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  border-radius: 0 0 clamp(2rem, 10vw, 4rem) clamp(2rem, 10vw, 4rem);
+  background: radial-gradient(ellipse at 50% 54%, #fff 34%, #fff8c4 62%, #ffcc65 90%, #ffad59 110%);
+  box-shadow: inset 0 -4px 18px 3px #ffa14d, 0 8px 14px #7b35083b;
 }
-
-/* A borderless rounded square holding the orange glow; the controls sit on its edges. */
+.profile {
+  padding-inline: 1rem;
+  margin-bottom: .5rem;
+}
 .ring {
   position: relative;
+  container-type: inline-size;
   aspect-ratio: 1;
-  width: 86%;
-  margin: 7cqw auto 5%;
+  width: min(94%, 27rem);
+  margin-inline: auto;
 }
 
 .ring button { cursor: pointer; touch-action: manipulation; }
@@ -20,10 +29,7 @@
   padding: 0;
   border: 0;
   border-radius: 12%;
-  background:
-    radial-gradient(ellipse 40% 3% at 50% 73%, #c3601377, transparent),
-    radial-gradient(ellipse at 50% 49%, #fff 38%, #fff8c4 65%, #ffcc65 92%, #ffad59 113%);
-  box-shadow: inset 0 0 2cqw .35cqw #ffa14d, 0 2cqw 3cqw #7b35083b;
+  background: radial-gradient(ellipse 40% 3% at 50% 73%, #c3601377, transparent);
 }
 .avatar {
   position: absolute;
@@ -90,13 +96,13 @@
 .link[data-status="connecting"] { color: #ff8100; }
 .link[data-status="connected"] { color: #1a8cd8; }
 
-/* Name plate sits on the top edge, mirroring the controls on the bottom edge. */
+/* Keep the wordmark below the profile controls and above the greeting. */
 .name {
   position: absolute;
   top: 0;
   left: 50%;
-  translate: -50% -55%;
-  font-size: 11cqw;
+  translate: -50% 0;
+  font-size: 10cqw;
   line-height: 1.2;
   color: #ffb112;
   -webkit-text-stroke: .5cqw #000;

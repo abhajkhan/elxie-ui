@@ -1,7 +1,6 @@
 "use client";
 
 import HomeAdventure from "./home/HomeAdventure";
-import RobotCard from "./home/RobotCard";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useBleConnection } from "@/context/BleContext";
@@ -16,7 +15,6 @@ export default function HomeDashboard() {
   const drive = () => { if (connected) router.push("/rc-mode"); else openModal(); };
   return <section className="elxie-stack" aria-label="Home dashboard">
     {process.env.NODE_ENV === "development" && <DeveloperHomeReady />}
-    <RobotCard />
     <HomeAdventure />
     <div className="elxie-stack">
       <SectionHeading title="Choose your play" />

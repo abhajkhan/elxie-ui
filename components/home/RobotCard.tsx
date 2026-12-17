@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import Image from "next/image";
 import { Pacifico } from "next/font/google";
 import { Bluetooth, BluetoothConnected, BluetoothOff, Heart, LoaderCircle } from "lucide-react";
@@ -27,7 +27,7 @@ function Hello() {
 /** Four .57s swings, as in the login greeting. */
 const WAVE_MS = 2400;
 
-export default function RobotCard() {
+export default function RobotCard({ children }: { children: ReactNode }) {
   const { status, deviceName, openModal } = useBleConnection();
   const connected = status === "connected";
   const trust = useSyncExternalStore(subscribeTrustLevel, getTrustLevel, getServerTrustLevel);
@@ -43,6 +43,7 @@ export default function RobotCard() {
   const connection = connected ? "Robot connected" : status === "connecting" ? "Connecting…" : "Robot offline";
 
   return <section className={styles.card} aria-label="Meet ELXIE">
+    <div className={`elxie-content elxie-stack ${styles.profile}`}>{children}</div>
     <div className={styles.ring}>
       <button type="button" className={styles.face} aria-label="Wave hello to ELXIE"
         onClick={() => setWave(count => count + 1)}>

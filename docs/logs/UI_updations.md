@@ -310,3 +310,9 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 
 - Replaced the pink Programs background and garden with a blue gradient, scattered interlocking blocks, and a dotted trail through colourful block stacks on blue hills. Left Journal and the program controls unchanged.
 - Verified CSS compilation, both rendered pages and the new vector artwork. Typecheck, lint and 45 tests passed using the Node test fallback after the sandbox blocked the npm test socket. Production build timed out and full browser layout remains unverified.
+
+### Full-width Home robot card
+
+- Moved the Home profile, switch and settings controls inside the [robot card](../../components/home/RobotCard.tsx). Extended the orange background to the top and both sides of the screen with square top corners and rounded lower corners. Kept safe-area padding around the controls and capped the avatar size on wide screens.
+- Kept the trust, battery and Bluetooth buttons on the lower edge and the Adventure and play sections at their existing width.
+- Typecheck and lint passed. All 45 tests passed using Node with the tsx loader after the sandbox blocked the npm test socket. Compiled the card CSS and verified rendered markup with mock profile controls and offline robot state. Production build timed out. Browser layout, physical safe areas and hardware interactions remain unverified.
