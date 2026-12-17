@@ -137,3 +137,8 @@
 
 - Added [GAME_DATA_AND_SYNC.md](../GAME_DATA_AND_SYNC.md), drawn from the *ELXIE Game Guide* (24 November 2026), `data/adventures.ts`, the development plan, the JSON contract and the Blocks spec in the firmware repository. It proposes the mission catalogue fields, per-mission checks for all 22 missions, robot flash stores, the progress event, phone IndexedDB stores, MongoDB collections, the sync sequence and the data for the 2.6 bonus and rule missions 3.3–3.5. Proposed fields are marked and need firmware agreement; no protocol, code or schema changed.
 - Recorded open decisions: checkable ★★ definitions, "2 different objects" on a distance sensor, open thresholds, grid size, `rule_upload` versus Blocks bytecode, event log sizing, catalogue versioning and the card ID format. Linked it from `docs/README.md`.
+
+## Game data and sync decision review
+
+- Added [Game data and sync decisions](GAME_DATA_AND_SYNC_DECISIONS.md) with ten priority questions, all 22 second-star candidates, physical testing needs, progress and recovery choices, and firmware follow-ups. Recommendations remain open for review.
+- Linked the checklist from [the docs index](../README.md). Left the original game data and sync proposal unchanged.
