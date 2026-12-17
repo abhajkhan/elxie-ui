@@ -244,3 +244,5 @@ The [Home adventure section](../components/home/HomeAdventure.tsx) pairs a new E
 ### Home play cards
 
 The [four play cards](../components/home/PlayCards.tsx) use glossy blue, gold, pink and purple artwork with live labels. The full Free ride card opens the connection prompt while offline and the controller when connected. Adventure, Programs and Journal keep their existing destinations.
+
+**Reverted 17 December 2026.** Home shows the original four tinted activity tiles again, restored from commit `4c9450b`. The PlayCards component, its styles and artwork remain in the repository unused. Restore `components/HomeDashboard.tsx` from `2a747b2` to bring them back.

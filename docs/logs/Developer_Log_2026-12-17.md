@@ -64,3 +64,9 @@
 ## Home play cards
 
 - Started from clean `ui-redesign` commit `4c9450b`. Moved the bottom Home actions into [PlayCards](../../components/home/PlayCards.tsx) with [scoped styles](../../components/home/PlayCards.module.css) and a [transparent WebP](../../public/brand/home-play.webp) adapted from the supplied dashboard. Kept the avatar, header, chapter preview and navigation unchanged.
+
+## Home play cards restored
+
+- Started from clean `ui-redesign` commit `bacd9fe`, with local pointer `before-playcards-restore`. Followed the selective restore in the [UI redesign workflow](../UI_REDESIGN_WORKFLOW.md). Restored only `components/HomeDashboard.tsx` from `4c9450b`, the commit before the play cards redesign, instead of `ui-v1.0`, which also predates the robot and adventure cards.
+- Kept [PlayCards](../../components/home/PlayCards.tsx), its styles and `public/brand/home-play.webp` unused so the redesign can return by restoring the same file from `2a747b2`. The original tiles reuse the `.elxie-activity` styles in `app/core-screens.css`.
+- All 43 tests, typecheck, lint and the production build passed. Browser layout at narrow and wide widths and the offline Free ride connection prompt remain unverified.
