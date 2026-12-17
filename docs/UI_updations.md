@@ -231,7 +231,7 @@ Added a [Git workflow guide](UI_REDESIGN_WORKFLOW.md) for saving the pre-redesig
 
 ### Home robot card
 
-[ELXIE’s card](../components/home/RobotCard.tsx) now has a circular amber background and metallic rim. Tap the floating avatar for fullscreen, the heart for Trust or the battery for connection status and the existing Robot and Remote readings. The battery symbol opens the readings and stays the same at every charge level. Data sources and scoring are unchanged.
+[ELXIE’s card](../components/home/RobotCard.tsx) now has a circular amber background and metallic rim. Tap the floating avatar to make ELXIE wave, as in the login greeting, the heart for Trust or the battery for connection status and the existing Robot and Remote readings. The battery symbol opens the readings and stays the same at every charge level. Data sources and scoring are unchanged.
 
 ### Home profile controls
 

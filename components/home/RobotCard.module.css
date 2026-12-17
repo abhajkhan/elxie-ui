@@ -25,11 +25,16 @@
     radial-gradient(ellipse at 50% 49%, #fff 38%, #fff8c4 65%, #ffcc65 92%, #ffad59 113%);
   box-shadow: inset 0 0 2cqw .35cqw #ffa14d, 0 2cqw 3cqw #7b35083b;
 }
-.robot {
+.avatar {
   position: absolute;
   left: 10%;
   top: 16%;
   width: 80%;
+  aspect-ratio: 4 / 3;
+}
+.robot {
+  display: block;
+  width: 100%;
   height: auto;
   aspect-ratio: 4 / 3;
   filter: saturate(1.45) brightness(1.04) drop-shadow(0 1cqw .8cqw #ae5b0029);
@@ -115,3 +120,23 @@
   border-radius: 50%;
   rotate: -25deg;
 }
+
+/* Tap ELXIE to wave: same hand, pivot and swing as the login greeting. */
+.hand {
+  position: absolute;
+  left: 13%;
+  top: 61%;
+  width: 26%;
+  height: auto;
+  transform-origin: 76% 86%;
+  translate: -76% -86%;
+  rotate: 15deg;
+  animation: hand-in .2s ease-out both, wave .57s .1s ease-in-out 4;
+}
+@keyframes hand-in { from { opacity: 0; scale: .6; } }
+@keyframes wave {
+  0%, 100% { rotate: 15deg; }
+  25% { rotate: 38deg; }
+  75% { rotate: -8deg; }
+}
+@media (prefers-reduced-motion: reduce) { .hand { animation: none; } }

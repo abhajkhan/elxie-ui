@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import Image from "next/image";
 import { Pacifico } from "next/font/google";
 import { Bluetooth, BluetoothConnected, BluetoothOff, Heart, LoaderCircle } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
@@ -13,15 +14,6 @@ import { getServerTrustLevel, getTrustLevel, subscribeTrustLevel } from "@/lib/p
 
 const script = Pacifico({ weight: "400", subsets: ["latin"], display: "swap" });
 
-function petExpression(connected: boolean, trust: number) {
-  if (!connected) return { label: "Resting", tip: "Connect your robot when you are ready to play." };
-  if (trust <= 20) return { label: "Quiet", tip: "Try a gentle touch or explore a game together." };
-  if (trust <= 40) return { label: "Curious", tip: "Explore a mission or take a free ride." };
-  if (trust <= 60) return { label: "Happy", tip: "What would you like to explore next?" };
-  if (trust <= 80) return { label: "Excited", tip: "Try a new challenge whenever you like." };
-  return { label: "Cheerful", tip: "Explore a mission, build a program or take a break." };
-}
-
 function Hello() {
   return <span className={styles.hello} aria-hidden="true">
     <svg viewBox="0 0 180 50" fill="currentColor">
@@ -32,21 +24,33 @@ function Hello() {
   </span>;
 }
 
+/** Four .57s swings, as in the login greeting. */
+const WAVE_MS = 2400;
+
 export default function RobotCard() {
   const { status, deviceName, openModal } = useBleConnection();
   const connected = status === "connected";
   const trust = useSyncExternalStore(subscribeTrustLevel, getTrustLevel, getServerTrustLevel);
-  const [dialog, setDialog] = useState<"pet" | "trust" | "battery" | "link" | null>(null);
-  const mood = petExpression(connected, trust);
+  const [dialog, setDialog] = useState<"trust" | "battery" | "link" | null>(null);
+  // Each tap restarts the greeting wave; 0 means ELXIE is not waving.
+  const [wave, setWave] = useState(0);
+  useEffect(() => {
+    if (!wave) return;
+    const timer = window.setTimeout(() => setWave(0), WAVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [wave]);
   const close = () => setDialog(null);
   const connection = connected ? "Robot connected" : status === "connecting" ? "Connecting…" : "Robot offline";
 
   return <section className={styles.card} aria-label="Meet ELXIE">
     <div className={styles.ring}>
-      <button type="button" className={styles.face} aria-label="Fullscreen robot face" aria-haspopup="dialog"
-        onClick={() => setDialog("pet")}>
+      <button type="button" className={styles.face} aria-label="Wave hello to ELXIE"
+        onClick={() => setWave(count => count + 1)}>
         <Hello />
-        <ElxieRobot floating size={340} className={styles.robot} />
+        <span className={`${styles.avatar} elxie-robot-float`}>
+          <ElxieRobot size={340} className={styles.robot} />
+          {wave > 0 && <Image key={wave} className={styles.hand} src="/brand/elxie-wave.svg" alt="" width={72} height={72} unoptimized />}
+        </span>
         <span className={styles.intro}>Hello, I am ELXIE!</span>
       </button>
       <span className={`${styles.name} ${script.className}`} aria-hidden="true">ELXIE</span>
@@ -83,13 +87,6 @@ export default function RobotCard() {
       <ProgressBar label="Trust level" value={trust} />
       <p>This is ELXIE’s in-app play indicator. It is not a score of how good a friend you are.</p>
       <p className="elxie-caption">You can interact using the touch sensor or explore challenges. Play at your own pace.</p>
-    </Modal>}
-    {dialog === "pet" && <Modal title="ELXIE" fullscreen onClose={close}>
-      <div className="elxie-pet-fullscreen">
-        <div className="elxie-pet-face"><ElxieRobot floating size={192} alt="ELXIE robot" className="elxie-pet-image" /></div>
-        <h2 className="elxie-title">{mood.label}</h2>
-        <p>{mood.tip}</p>
-      </div>
     </Modal>}
   </section>;
 }

@@ -98,3 +98,4 @@
 ## Home robot card introduction
 
 - Reduced the robot square to 86% of the card width and added “Hello, I am ELXIE!” under the avatar, above the bottom-edge controls. Checked in a standalone headless Chromium mock-up; typecheck and lint passed. The real Home page remains unverified in a browser.
+- Tapping the avatar now plays the login greeting’s hand wave (four .57s swings from `elxie-wave.svg`, same pivot) instead of opening the fullscreen pet dialog, which was removed with its mood text. Each tap restarts the wave; reduced motion shows the hand without swinging. Checked mid-wave in the mock-up.
