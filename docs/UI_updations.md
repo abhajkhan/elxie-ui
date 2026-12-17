@@ -208,3 +208,9 @@ The [shared login and signup form](../components/ui/AuthScreen.tsx) now has hori
 ### Fork sync · 17 December 2026
 
 - Resolved the test script conflict in [package.json](../package.json) by keeping both the login session and progress store tests. Retained the upstream .mjs icon generator.
+
+## 17 December 2026 · Documentation
+
+Moved daily developer logs to [logs](logs/) and the former game specifications to [archive/legacy-games](archive/legacy-games/). See the [17 December log](logs/Developer_Log_2026-12-17.md) for the full change record.
+
+Added a [guide index](README.md) covering design, navigation, all 22 missions and testing. The [release checklist](RELEASE_READINESS.md) now separates historical results from candidate checks. The [protocol note](Communication_JSON_Contract.md) distinguishes legacy game results from planned mission progress.

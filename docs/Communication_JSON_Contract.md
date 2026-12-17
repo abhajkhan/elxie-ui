@@ -778,6 +778,8 @@ aborted
 
 # 20. Game result
 
+> **Companion app scope.** Sections 20–21 describe legacy games. Phase 3 of the [development plan](COMPANION_APP_DEVELOPMENT_PLAN.md) proposes robot-owned mission progress for Adventure. Confirm firmware support before using those proposed messages. This note leaves the v1.0 payloads unchanged.
+
 When a task or level is completed:
 
 ```json
