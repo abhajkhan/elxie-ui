@@ -288,3 +288,9 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 - Added Wake up and each chapter milestone to the shared trail order. DEV starts with all 27 stops locked and can reset to that state. Each unlock moves ELXIE and extends the route. Only the 22 missions accept test stars.
 - Added lock icons and current-stop highlighting to the five extra stops. Outside simulation, retained the existing starting position at mission 1.1. Added tests for the full order, star totals and reset.
 - Typecheck, lint and 44 tests passed via the Node test fallback after the npm test socket was blocked. Checked rendered markup for all 28 map states including the locked start. Production build timed out. Browser and hardware interactions remain unverified.
+
+### Home adventure card
+
+- Connected [Your adventure](../../components/home/HomeAdventure.tsx) to the map’s latest unlocked stop. The chapter badge, title, mission count, theme, artwork and destination change together. Wake up and reset show Adventure 1. Each milestone keeps its own chapter until the next mission unlocks.
+- Kept the original card layout and added matching illustrated scenes for Card Magic, ELXIE Can See! and Road Builders with different ELXIE expressions and chapter colours. Added tests for chapter selection across the trail.
+- Verified rendered Home and map markup across all 28 states and inspected the four composed illustrations. Typecheck, lint and all 45 tests passed using the Node test fallback after the sandbox blocked the npm test socket. Production build timed out. Signed-in browser navigation and live robot integration remain unverified.

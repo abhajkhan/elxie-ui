@@ -26,7 +26,29 @@
 .chapter {
   --ledge: #A9D6F2;
   padding: .75rem;
-  background: url("/brand/play/sky.svg") center / cover, #DFF2FF;
+  background:
+    linear-gradient(var(--wash, transparent), var(--wash, transparent)),
+    url("/brand/play/sky.svg") center / cover, #DFF2FF;
+  --robot: url("/brand/elxie-happy.svg");
+  --landscape: url("/brand/play/trail.svg");
+}
+.chapter[data-adventure="2"] {
+  --ledge: #eda1b8;
+  --wash: #ffd7e6bd;
+  --robot: url("/brand/elxie-excited.svg");
+  --landscape: url("/brand/play/card-magic.svg");
+}
+.chapter[data-adventure="3"] {
+  --ledge: #efbd69;
+  --wash: #fff0b8c9;
+  --robot: url("/brand/elxie-curious.svg");
+  --landscape: url("/brand/play/senses.svg");
+}
+.chapter[data-adventure="4"] {
+  --ledge: #b5a6eb;
+  --wash: #e6ddffb8;
+  --robot: url("/brand/elxie-thinking.svg");
+  --landscape: url("/brand/play/road-builders.svg");
 }
 .scene {
   flex: none;
@@ -35,8 +57,8 @@
   border-radius: 1.125rem;
   box-shadow: 0 0 0 3px white;
   background:
-    url("/brand/elxie-happy.svg") no-repeat 40% 92% / 78% auto,
-    url("/brand/play/trail.svg") center / cover;
+    var(--robot) no-repeat 40% 92% / 78% auto,
+    var(--landscape) center / cover;
 }
 .details {
   display: grid;
