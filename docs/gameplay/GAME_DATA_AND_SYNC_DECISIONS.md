@@ -2,7 +2,7 @@
 
 **Review date** 17 December 2026 · **Status** Open for product review
 
-This checklist accompanies [Game data and synchronisation](GAME_DATA_AND_SYNC.md), the [companion app development plan](COMPANION_APP_DEVELOPMENT_PLAN.md) and the [mission catalogue](../data/adventures.ts). It covers the eight open items in section 12 of the proposal and questions raised by the mission and sync rules. All recommendations below are pending approval.
+This checklist accompanies [Game data and synchronisation](GAME_DATA_AND_SYNC.md), the [companion app development plan](../planning/COMPANION_APP_DEVELOPMENT_PLAN.md) and the [mission catalogue](../../data/adventures.ts). It covers the eight open items in section 12 of the proposal and questions raised by the mission and sync rules. All recommendations below are pending approval.
 
 ## Ten decisions to make first
 

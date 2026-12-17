@@ -98,7 +98,7 @@ git status --short
 
 In patch mode, `y` selects the displayed group of lines, `n` skips it, `s` splits it when possible and `q` ends the session. Stage new files explicitly. To unstage a file while keeping the edits on disk, run `git restore --staged -- app/mobile-shell.css`.
 
-Keep a component’s styling, dedicated assets and related tests together. Separate purely visual edits from login, Bluetooth, routing and progress changes. When a stylesheet affects several screens, prefer a component CSS module for new local styles. Record the reason and checks in [today’s developer log](logs/) and update [UI history](UI_updations.md) for visible changes.
+Keep a component’s styling, dedicated assets and related tests together. Separate purely visual edits from login, Bluetooth, routing and progress changes. When a stylesheet affects several screens, prefer a component CSS module for new local styles. Record the reason and checks in [today’s developer log](../logs/) and update [UI history](../logs/UI_updations.md) for visible changes.
 
 ### Parking edits
 
@@ -250,7 +250,7 @@ In one terminal, run the redesign from this repository.
 npm run dev -- --port 3000
 ```
 
-In another terminal, starting at this repository’s root, prepare the reference checkout with isolated test credentials as described in the [testing guide](TESTING_GUIDE.md).
+In another terminal, starting at this repository’s root, prepare the reference checkout with isolated test credentials as described in the [testing guide](../testing-and-release/TESTING_GUIDE.md).
 
 ```bash
 cd ../elxie-ui-baseline
@@ -291,7 +291,7 @@ For conflicts, inspect `git status`, reconcile both versions, stage only the res
 - [ ] Inspect `git status --short`, `git diff` and `git diff --cached`. Confirm that only intended files changed.
 - [ ] Run `npm test`, `npm run typecheck`, `npm run lint` and `npm run build`. Recheck generated files afterward.
 - [ ] Compare the changed screen at narrow and wide widths. Check adjacent pages that share styles, keyboard focus and reduced motion.
-- [ ] If login, connection or robot controls changed, follow the [testing guide](TESTING_GUIDE.md) and [release checklist](RELEASE_READINESS.md). Record untested areas.
+- [ ] If login, connection or robot controls changed, follow the [testing guide](../testing-and-release/TESTING_GUIDE.md) and [release checklist](../testing-and-release/RELEASE_READINESS.md). Record untested areas.
 - [ ] Record the component, baseline, reason, commit and verification in the daily log. Never include credentials.
 
 When ready to share the branch, run `git push -u origin ui-redesign`. Open a pull request targeting `UI_prototype` on the intended repository. Check the repository owner and base branch in GitHub before submitting.

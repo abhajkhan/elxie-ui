@@ -101,11 +101,11 @@ The connection screen explains unsupported browsers, cancelled selection and con
 
 ## 5. Main implementation files
 
-- [Welcome](../app/welcome/page.tsx), [signup](../app/sign-up/%5B%5B...sign-up%5D%5D/page.tsx), [login](../app/sign-in/%5B%5B...sign-in%5D%5D/page.tsx) and [authentication styling](../components/ui/AuthScreen.tsx)
-- [App shell](../components/AppShell.tsx), [navigation layout](../components/AppChrome.tsx), [Home dashboard](../components/HomeDashboard.tsx) and [Settings](../app/settings/page.tsx)
-- [Family setup](../components/FamilySetup.tsx), [profile cards](../components/ProfileCards.tsx), [child Home](../components/ProfileHome.tsx), [family validation](../lib/family.ts) and [family API](../app/api/children/route.ts)
-- [RobotLink](../lib/robot/RobotLink.ts), [BLE adapter](../lib/robot/BleRobotLink.ts), [SimRobot](../lib/robot/sim/SimRobot.ts) and [simulator adapter](../lib/robot/sim/SimRobotLink.ts)
-- [Shared robot](../components/ui/ElxieRobot.tsx), [icon generation](../scripts/generate-brand-icons.mjs) and [service worker](../public/sw.js)
+- [Welcome](../../app/welcome/page.tsx), [signup](../../app/sign-up/%5B%5B...sign-up%5D%5D/page.tsx), [login](../../app/sign-in/%5B%5B...sign-in%5D%5D/page.tsx) and [authentication styling](../../components/ui/AuthScreen.tsx)
+- [App shell](../../components/AppShell.tsx), [navigation layout](../../components/AppChrome.tsx), [Home dashboard](../../components/HomeDashboard.tsx) and [Settings](../../app/settings/page.tsx)
+- [Family setup](../../components/FamilySetup.tsx), [profile cards](../../components/ProfileCards.tsx), [child Home](../../components/ProfileHome.tsx), [family validation](../../lib/family.ts) and [family API](../../app/api/children/route.ts)
+- [RobotLink](../../lib/robot/RobotLink.ts), [BLE adapter](../../lib/robot/BleRobotLink.ts), [SimRobot](../../lib/robot/sim/SimRobot.ts) and [simulator adapter](../../lib/robot/sim/SimRobotLink.ts)
+- [Shared robot](../../components/ui/ElxieRobot.tsx), [icon generation](../../scripts/generate-brand-icons.mjs) and [service worker](../../public/sw.js)
 
 ## 6. Profile controls, parent settings and child navigation
 
@@ -119,20 +119,20 @@ The connection screen explains unsupported browsers, cancelled selection and con
 
 | Tab | Destination |
 | --- | --- |
-| [Home](../components/HomeDashboard.tsx) | Selected child, ELXIE and play shortcuts. Free Ride remains accessible here. |
-| [Adventure](../app/adventure/page.tsx) | A trail through the current games, with level completion and stars for each stop. |
-| [Programs](../app/programs/page.tsx) | Open ELXIE Blocks or resume the latest workspace saved on this device. Closing the editor from this flow returns to Programs. |
-| [Journal](../app/journal/page.tsx) | Family-wide stars, level stamps and discoveries from completed challenges. |
+| [Home](../../components/HomeDashboard.tsx) | Selected child, ELXIE and play shortcuts. Free Ride remains accessible here. |
+| [Adventure](../../app/adventure/page.tsx) | A trail through the current games, with level completion and stars for each stop. |
+| [Programs](../../app/programs/page.tsx) | Open ELXIE Blocks or resume the latest workspace saved on this device. Closing the editor from this flow returns to Programs. |
+| [Journal](../../app/journal/page.tsx) | Family-wide stars, level stamps and discoveries from completed challenges. |
 
-The new [bottom bar](../components/BottomNav.tsx) replaces the earlier Home, Playground and Settings tabs. Playground remains available through **All games**. Free Ride has no separate tab.
+The new [bottom bar](../../components/BottomNav.tsx) replaces the earlier Home, Playground and Settings tabs. Playground remains available through **All games**. Free Ride has no separate tab.
 
-Mobile-width Chromium checks with sample data covered the icon-only switcher, [unlock animation](../components/SettingsAccess.tsx), early release, successful hold, relocking, firmware access and all four tabs.
+Mobile-width Chromium checks with sample data covered the icon-only switcher, [unlock animation](../../components/SettingsAccess.tsx), early release, successful hold, relocking, firmware access and all four tabs.
 
 ## 7. Home battery indicators and lighting controls
 
-- Removed **Lights** and **Robot lights** from [Home](../components/HomeDashboard.tsx), including the Home colour wheel and LED commands. The existing [Free Ride controller](../components/ControlPanel.tsx) retains its lighting controls.
+- Removed **Lights** and **Robot lights** from [Home](../../components/HomeDashboard.tsx), including the Home colour wheel and LED commands. The existing [Free Ride controller](../../components/ControlPanel.tsx) retains its lighting controls.
 - Placed the **Robot** and **Remote** battery gauges together below ELXIE’s avatar and moved **Trust** beside the robot description. **Journal** fills the former Robot lights tile in the play grid.
-- Home and [Settings](../app/settings/page.tsx) share the same [battery indicators](../components/ui/BatteryIndicators.tsx). Each device has a rounded gauge and percentage based on Bluetooth telemetry. Normal readings use teal. Readings below 20% use a red warning treatment.
+- Home and [Settings](../../app/settings/page.tsx) share the same [battery indicators](../../components/ui/BatteryIndicators.tsx). Each device has a rounded gauge and percentage based on Bluetooth telemetry. Normal readings use teal. Readings below 20% use a red warning treatment.
 - A dash indicates an unavailable reading. A reported 0% remains visible. Disconnecting clears both displayed readings, and a missing remote reading leaves the robot gauge available.
 
 All 33 project tests, TypeScript and targeted lint checks passed. Five additional render checks used simulated readings to cover normal levels, the 20% threshold, zero charge, missing or invalid readings, and disconnection. Physical battery readings remain unverified.
@@ -151,7 +151,7 @@ All 33 project tests, TypeScript and targeted lint checks passed. Five additiona
 
 ### Playground and Adventure
 
-[Playground](../app/playground/page.tsx) now lists four illustrated chapters. The [Adventure map](../app/adventure/page.tsx) follows a winding route from Wake Up to the ELXIE Licence. Both views use the same [22 mission previews](../data/adventures.ts) from the supplied prototype.
+[Playground](../../app/playground/page.tsx) now lists four illustrated chapters. The [Adventure map](../../app/adventure/page.tsx) follows a winding route from Wake Up to the ELXIE Licence. Both views use the same [22 mission previews](../../data/adventures.ts) from the supplied prototype.
 
 | Chapter | Theme | Missions |
 | --- | --- | --- |
@@ -160,12 +160,12 @@ All 33 project tests, TypeScript and targeted lint checks passed. Five additiona
 | ELXIE Can See! | Senses and rules | 3.1–3.5 |
 | Road Builders | Tracks and speed | 4.1–4.7 |
 
-- Tap a chapter to see its missions, or open a numbered stop directly from the map. Each [preview](../components/adventure/Preview.tsx) includes an [illustration](../components/adventure/Scene.tsx), a task, materials, hints, star goals and a learning takeaway. Missions with step-by-step instructions include an expandable guide.
+- Tap a chapter to see its missions, or open a numbered stop directly from the map. Each [preview](../../components/adventure/Preview.tsx) includes an [illustration](../../components/adventure/Scene.tsx), a task, materials, hints, star goals and a learning takeaway. Missions with step-by-step instructions include an expandable guide.
 - Old game links return to Playground. The Blocks editor remains available through Programs. Existing game records have been preserved.
 
 ### Explorer Journal
 
-The [Journal](../app/journal/page.tsx) shows the selected child’s name and animal, four chapter groups and 22 empty stamps. Each stamp opens its mission preview. These screens do not start games, send mission commands or award progress. Counts start at zero until robot-reported mission results are integrated.
+The [Journal](../../app/journal/page.tsx) shows the selected child’s name and animal, four chapter groups and 22 empty stamps. Each stamp opens its mission preview. These screens do not start games, send mission commands or award progress. Counts start at zero until robot-reported mission results are integrated.
 
 ### Verification
 
@@ -173,65 +173,65 @@ All 35 tests passed, along with TypeScript and targeted lint checks. An isolated
 
 ## 10. Journal star rows
 
-Each [Journal](../app/journal/page.tsx) stamp now shows the game name, mission number, icon and three outlined stars. The stamps wrap into columns to suit the screen width. Tapping a stamp opens the game’s three star goals. All stars stay empty until mission results are available.
+Each [Journal](../../app/journal/page.tsx) stamp now shows the game name, mission number, icon and three outlined stars. The stamps wrap into columns to suit the screen width. Tapping a stamp opens the game’s three star goals. All stars stay empty until mission results are available.
 
 ## 11. Adventure trail
 
-The [Adventure map](../app/adventure/page.tsx) gives each stop more vertical space and each chapter its own landscape colors. A wider dashed trail connects the numbered stops. Mini ELXIE, owl and turtle avatars appear between games alongside flowers, trees and sparkles. The avatars stay still when reduced motion is enabled. All 22 stops still open their mission previews.
+The [Adventure map](../../app/adventure/page.tsx) gives each stop more vertical space and each chapter its own landscape colors. A wider dashed trail connects the numbered stops. Mini ELXIE, owl and turtle avatars appear between games alongside flowers, trees and sparkles. The avatars stay still when reduced motion is enabled. All 22 stops still open their mission previews.
 
 ## 12. Back to Adventure
 
-The top Back button on every [game and chapter preview](../components/adventure/Preview.tsx) now returns directly to the Adventure map, skipping the chapter list.
+The top Back button on every [game and chapter preview](../../components/adventure/Preview.tsx) now returns directly to the Adventure map, skipping the chapter list.
 
 ## 13. Login sessions, Settings access and button clipping
 
 ### Login and signup
 
-- [LoginSession](../components/LoginSession.tsx) checks a tab-specific marker for the current build before loading the app or syncing the parent account. Refreshing the same tab keeps the approved login. A fresh tab or different build without a matching marker signs out the restored Clerk session.
-- **Create a parent account** opens a fresh signup form even when the tab already has an approved login. The previous “You’re already signed in” prompt was removed. The [session checks](../lib/ui/loginSession.ts) allow a newly created session to finish verification across redirects.
+- [LoginSession](../../components/LoginSession.tsx) checks a tab-specific marker for the current build before loading the app or syncing the parent account. Refreshing the same tab keeps the approved login. A fresh tab or different build without a matching marker signs out the restored Clerk session.
+- **Create a parent account** opens a fresh signup form even when the tab already has an approved login. The previous “You’re already signed in” prompt was removed. The [session checks](../../lib/ui/loginSession.ts) allow a newly created session to finish verification across redirects.
 - Automatic sign-out clears the local progress cache and can sign out other tabs sharing the same Clerk session.
 
 ### Settings
 
-Removed the lock from profile loading, the introduction, robot connection, child registration and the child picker. Parents can open [Settings](../components/SettingsAccess.tsx) by holding the Home lock for 1.5 seconds. Direct visits to locked Settings or firmware return to Home.
+Removed the lock from profile loading, the introduction, robot connection, child registration and the child picker. Parents can open [Settings](../../components/SettingsAccess.tsx) by holding the Home lock for 1.5 seconds. Direct visits to locked Settings or firmware return to Home.
 
 ### Button clipping
 
-The [shared login and signup form](../components/ui/AuthScreen.tsx) now has horizontal padding so Clerk’s card no longer clips button edges, input borders or focus outlines. The [Welcome and authentication grids](../components/ui/AuthScreen.module.css) can shrink to fit narrow screens.
+The [shared login and signup form](../../components/ui/AuthScreen.tsx) now has horizontal padding so Clerk’s card no longer clips button edges, input borders or focus outlines. The [Welcome and authentication grids](../../components/ui/AuthScreen.module.css) can shrink to fit narrow screens.
 
 ### Verification
 
-- All 39 tests passed, including four [login session tests](../lib/ui/loginSession.test.ts). TypeScript and targeted lint checks passed. Repository-wide lint still reported unrelated errors.
+- All 39 tests passed, including four [login session tests](../../lib/ui/loginSession.test.ts). TypeScript and targeted lint checks passed. Repository-wide lint still reported unrelated errors.
 - Chromium checks at 320, 360, 390 and 768 px confirmed the fix on login and signup. No additional button clipping was found on Welcome, setup, child registration, the profile picker, Home, Adventure, Journal, Playground, Programs or Settings.
 - Signed-in layout checks used simulated family data. Live Clerk login, signup and session restoration were not tested end to end.
 
 ### Fork sync · 17 December 2026
 
-- Resolved the test script conflict in [package.json](../package.json) by keeping both the login session and progress store tests. Retained the upstream .mjs icon generator.
+- Resolved the test script conflict in [package.json](../../package.json) by keeping both the login session and progress store tests. Retained the upstream .mjs icon generator.
 
 ## 17 December 2026 · Documentation
 
-Moved daily developer logs to [logs](logs/) and the former game specifications to [archive/legacy-games](archive/legacy-games/). See the [17 December log](logs/Developer_Log_2026-12-17.md) for the full change record.
+Moved daily developer logs to [logs](./) and the former game specifications to [archive/legacy-games](../archive/legacy-games/). See the [17 December log](Developer_Log_2026-12-17.md) for the full change record.
 
-Added a [guide index](README.md) covering design, navigation, all 22 missions and testing. The [release checklist](RELEASE_READINESS.md) now separates historical results from candidate checks. The [protocol note](Communication_JSON_Contract.md) distinguishes legacy game results from planned mission progress.
+Added a [guide index](../README.md) covering design, navigation, all 22 missions and testing. The [release checklist](../testing-and-release/RELEASE_READINESS.md) now separates historical results from candidate checks. The [protocol note](../firmware/Communication_JSON_Contract.md) distinguishes legacy game results from planned mission progress.
 
 ### Developer controls
 
-Added a floating **DEV** button in development after the first dashboard visit. The [panel](../components/DeveloperControls.tsx) can replay the login greeting at normal or half speed without changing the current session.
+Added a floating **DEV** button in development after the first dashboard visit. The [panel](../../components/DeveloperControls.tsx) can replay the login greeting at normal or half speed without changing the current session.
 
 ### Login greeting
 
-After signup or a fresh sign-in, [ELXIE](../components/LoginGreeting.tsx) jumps into the center, waves on the viewer’s left with the thumb facing inward and says “Hi, I’m ELXIE!” in a thought bubble. Tap to skip or wait 3.6 seconds. Reduced motion shows a still greeting. Refreshing an approved session and returning to Home do not replay it.
+After signup or a fresh sign-in, [ELXIE](../../components/LoginGreeting.tsx) jumps into the center, waves on the viewer’s left with the thumb facing inward and says “Hi, I’m ELXIE!” in a thought bubble. Tap to skip or wait 3.6 seconds. Reduced motion shows a still greeting. Refreshing an approved session and returning to Home do not replay it.
 
 The Connect ELXIE popup waits for the login greeting to finish or be skipped. Home continues loading in the background.
 
 ### UI redesign workflow
 
-Added a [Git workflow guide](UI_REDESIGN_WORKFLOW.md) for saving the pre-redesign reference, comparing screens and restoring individual components while retaining unrelated work.
+Added a [Git workflow guide](../app-ui/UI_REDESIGN_WORKFLOW.md) for saving the pre-redesign reference, comparing screens and restoring individual components while retaining unrelated work.
 
 ### Home robot card
 
-[ELXIE’s card](../components/home/RobotCard.tsx) now has a circular amber background and metallic rim. Tap the floating avatar to make ELXIE wave, as in the login greeting, the heart for Trust or the battery for connection status and the existing Robot and Remote readings. The battery symbol opens the readings and stays the same at every charge level. Data sources and scoring are unchanged.
+[ELXIE’s card](../../components/home/RobotCard.tsx) now has a circular amber background and metallic rim. Tap the floating avatar to make ELXIE wave, as in the login greeting, the heart for Trust or the battery for connection status and the existing Robot and Remote readings. The battery symbol opens the readings and stays the same at every charge level. Data sources and scoring are unchanged.
 
 ### Home profile controls
 
@@ -239,15 +239,15 @@ Matched the profile row to the dashboard reference with a cyan animal badge, nav
 
 ### Home adventure card
 
-The [Home adventure section](../components/home/HomeAdventure.tsx) pairs a new ELXIE archway illustration with the first chapter’s title, mission count and theme. The entire card opens that chapter. The orange **Browse all chapters** button opens Playground.
+The [Home adventure section](../../components/home/HomeAdventure.tsx) pairs a new ELXIE archway illustration with the first chapter’s title, mission count and theme. The entire card opens that chapter. The orange **Browse all chapters** button opens Playground.
 
 ### Home play cards
 
-The [four play cards](../components/home/PlayCards.tsx) use glossy blue, gold, pink and purple artwork with live labels. The full Free ride card opens the connection prompt while offline and the controller when connected. Adventure, Programs and Journal keep their existing destinations.
+The [four play cards](../../components/home/PlayCards.tsx) use glossy blue, gold, pink and purple artwork with live labels. The full Free ride card opens the connection prompt while offline and the controller when connected. Adventure, Programs and Journal keep their existing destinations.
 
 **Reverted 17 December 2026.** Home shows the original four tinted activity tiles again, restored from commit `4c9450b`. The PlayCards component, its styles and artwork remain in the repository unused. Restore `components/HomeDashboard.tsx` from `2a747b2` to bring them back.
 
-The tiles now use a flat “candy” style shared with the adventure cards: soft vector scenes on sky, sunshine, bubblegum and mint (a road with cones, a sandy trail to a flag, floating code blocks on dotted paper and a lined journal page with stars), a darker bottom ledge that presses down on tap, a white sticker with a vector prop (controller, map, code blocks or journal) and ELXIE peeking from the corner. Props live in `public/brand/play/` and styles in [PlayTiles.module.css](../components/home/PlayTiles.module.css).
+The tiles now use a flat “candy” style shared with the adventure cards: soft vector scenes on sky, sunshine, bubblegum and mint (a road with cones, a sandy trail to a flag, floating code blocks on dotted paper and a lined journal page with stars), a darker bottom ledge that presses down on tap, a white sticker with a vector prop (controller, map, code blocks or journal) and ELXIE peeking from the corner. Props live in `public/brand/play/` and styles in [PlayTiles.module.css](../../components/home/PlayTiles.module.css).
 
 ### Home adventure cards, flat candy style
 
@@ -259,17 +259,17 @@ The chapter card has a light blue vector sky (clouds, birds and a pale sun) with
 
 ### Journal sticker book
 
-The [Journal](../app/journal/page.tsx) follows the Home flat candy style. A lilac cover shows the child’s animal on a tilted white sticker, a peeking ELXIE and white tallies for missions and stars. Each chapter is a vector nature page with ELXIE in the corner: a sunny meadow with trees, a cherry-blossom garden with tulips and a butterfly, a sunflower field with a bee, mushrooms and a ladybird, and snowy mountains with a river and pines. Each page has a numbered badge, a round arrow to the chapter and white dashed sticker slots for its missions. Progress still reads zero until robot scoring arrives; nothing is fabricated.
+The [Journal](../../app/journal/page.tsx) follows the Home flat candy style. A lilac cover shows the child’s animal on a tilted white sticker, a peeking ELXIE and white tallies for missions and stars. Each chapter is a vector nature page with ELXIE in the corner: a sunny meadow with trees, a cherry-blossom garden with tulips and a butterfly, a sunflower field with a bee, mushrooms and a ladybird, and snowy mountains with a river and pines. Each page has a numbered badge, a round arrow to the chapter and white dashed sticker slots for its missions. Progress still reads zero until robot scoring arrives; nothing is fabricated.
 
 ### Programs
 
-The [Programs page](../app/programs/page.tsx) uses the Home robot square’s orange theme: a warm radial glow with an orange inner glow and soft shadow, floating code blocks and stars around ELXIE, and a deep orange **Start a program** button. **My programs** is a matching glowing card with a folder sticker.
+The [Programs page](../../app/programs/page.tsx) uses the Home robot square’s orange theme: a warm radial glow with an orange inner glow and soft shadow, floating code blocks and stars around ELXIE, and a deep orange **Start a program** button. **My programs** is a matching glowing card with a folder sticker.
 
 
 ### Adventure page buttons
 
-**Browse chapters** and **My Explorer Journal** on the [Adventure page](../app/adventure/page.tsx) now use Home’s glossy orange **Browse all chapters** design, including the star and peeking ELXIE. The Journal button shows a book and sparkle instead of the map and pin. All three buttons share [GlossyButton](../components/ui/GlossyButton.tsx).
+**Browse chapters** and **My Explorer Journal** on the [Adventure page](../../app/adventure/page.tsx) now use Home’s glossy orange **Browse all chapters** design, including the star and peeking ELXIE. The Journal button shows a book and sparkle instead of the map and pin. All three buttons share [GlossyButton](../../components/ui/GlossyButton.tsx).
 
 ### Adventure map road
 
-The [Adventure map](../app/adventure/page.tsx) now has one continuous road. It starts at **Wake up**, passes behind each chapter banner, zigzags through the mission stops and leaves each chapter through its milestone (Feed Me!, Your cards become blocks, Open the sealed envelope, ELXIE Licence) into the next. Wake up and the milestones are white stops ringed in their chapter colour on the road. Chapter scenes, banners, stops and trail friends keep their existing styles.
+The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. It starts at **Wake up**, passes behind each chapter banner, zigzags through the mission stops and leaves each chapter through its milestone (Feed Me!, Your cards become blocks, Open the sealed envelope, ELXIE Licence) into the next. Wake up and the milestones are white stops ringed in their chapter colour on the road. Chapter scenes, banners, stops and trail friends keep their existing styles.

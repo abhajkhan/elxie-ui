@@ -1,7 +1,7 @@
 import type { Profile, ProfileList, Registration } from "@/lib/robot/RobotLink";
 /**
  * Protocol v1 Type Definitions for Elxie Robot System
- * Source of Truth: docs/Communication_JSON_Contract.md & docs/New_Architecture_and_System_Design.md
+ * Source of Truth: docs/firmware/Communication_JSON_Contract.md & docs/firmware/New Architecture and System Design.md
  */
 
 export const PROTOCOL_VERSION = 1;

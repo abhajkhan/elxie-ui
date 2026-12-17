@@ -4,7 +4,7 @@
 
 ## Current review
 
-Record the branch, exact candidate SHA, preview URL, date and tester before running the [testing guide](TESTING_GUIDE.md). No current candidate has been signed off here. Track each gate against the same build. The [development plan](COMPANION_APP_DEVELOPMENT_PLAN.md) defines the features expected at each phase.
+Record the branch, exact candidate SHA, preview URL, date and tester before running the [testing guide](TESTING_GUIDE.md). No current candidate has been signed off here. Track each gate against the same build. The [development plan](../planning/COMPANION_APP_DEVELOPMENT_PLAN.md) defines the features expected at each phase.
 
 ## Historical evidence from the mobile modernization audit
 
@@ -37,7 +37,7 @@ Record build SHA, browser version, OS, device, viewport, network, tester, expect
 
 - **Parent and family** — Verify Welcome, verification redirects, same-tab refresh, fresh sessions, two distinct child cards, picker restoration, Settings hold and relock. Confirm that server access stays scoped to the parent.
 - **Robot link** — Exercise Connect later, simulator registration, physical pairing, replacement, disconnect and reconnect. Check missing, zero and low battery readings. Record hardware and simulated evidence separately.
-- **Adventure and Journal** — Check all [22 previews](ADVENTURE_MISSIONS.md) from the map and stamps. Confirm that preview visits award no stars. For a progress-enabled build, test duplicate events, offline replay, card changes, reset recovery and robot-confirmed milestones.
+- **Adventure and Journal** — Check all [22 previews](../gameplay/ADVENTURE_MISSIONS.md) from the map and stamps. Confirm that preview visits award no stars. For a progress-enabled build, test duplicate events, offline replay, card changes, reset recovery and robot-confirmed milestones.
 - **Programs** — Check workspace restore, editor exit and explicit execution. Verify that upload alone never starts a program. Record which unlock policy the candidate implements.
 - **Release scope** — Mark planned features as unavailable with their target phase. A missing feature required by the selected phase blocks that release.
 

@@ -1,6 +1,6 @@
 # ELXIE UI developer log · 16 December 2026
 
-This log groups the day’s changes by implementation stage. Later entries record revisions to earlier designs. See [UI updates](../UI_updations.md) for the full user flows and implementation notes.
+This log groups the day’s changes by implementation stage. Later entries record revisions to earlier designs. See [UI updates](UI_updations.md) for the full user flows and implementation notes.
 
 ## Parent onboarding and child profiles · de49f70
 

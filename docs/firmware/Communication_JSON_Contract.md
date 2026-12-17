@@ -4,7 +4,7 @@
 **Status:** Implementation contract for Phase 5\
 **Scope:** ESP32-S3 ↔ Mobile/Web over BLE and ESP32-S3 ↔ Physical Remote
 over ESP-NOW\
-**Source of truth:** [New_Architecture_and_System_Design.md](./New%20Architecture%20and%20System%20Design.md)
+**Source of truth:** [New_Architecture_and_System_Design.md](New%20Architecture%20and%20System%20Design.md)
 
 This document defines the communication contract that must be
 implemented by the firmware and consumed by the mobile/web application
@@ -778,7 +778,7 @@ aborted
 
 # 20. Game result
 
-> **Companion app scope.** Sections 20–21 describe legacy games. Phase 3 of the [development plan](COMPANION_APP_DEVELOPMENT_PLAN.md) proposes robot-owned mission progress for Adventure. Confirm firmware support before using those proposed messages. This note leaves the v1.0 payloads unchanged.
+> **Companion app scope.** Sections 20–21 describe legacy games. Phase 3 of the [development plan](../planning/COMPANION_APP_DEVELOPMENT_PLAN.md) proposes robot-owned mission progress for Adventure. Confirm firmware support before using those proposed messages. This note leaves the v1.0 payloads unchanged.
 
 When a task or level is completed:
 

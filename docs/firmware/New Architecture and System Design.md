@@ -770,7 +770,7 @@ This prevents a late ESP-NOW packet from stealing control from the mobile app.
 
 The BLE transport remains Nordic UART Service with newline-delimited JSON. The mobile application uses the same BLE session for ControlPanel movement, game commands, telemetry, and synchronization.
 
-The detailed message schemas defined in separate file [Communication_JSON_Contract.md](./Communication_JSON_Contract.md)
+The detailed message schemas defined in separate file [Communication_JSON_Contract.md](Communication_JSON_Contract.md)
 
 ---
 

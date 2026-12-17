@@ -1,6 +1,6 @@
 # Adventure missions
 
-The [map](../app/adventure/page.tsx), [Playground](../app/playground/page.tsx) and [Journal](../app/journal/page.tsx) share [one catalogue](../data/adventures.ts). All 22 previews are accessible. Each preview describes a task, materials, hints, star goals and a learning takeaway. The map shows milestone labels and the Journal shows empty stamps. Opening a preview awards no progress.
+The [map](../../app/adventure/page.tsx), [Playground](../../app/playground/page.tsx) and [Journal](../../app/journal/page.tsx) share [one catalogue](../../data/adventures.ts). All 22 previews are accessible. Each preview describes a task, materials, hints, star goals and a learning takeaway. The map shows milestone labels and the Journal shows empty stamps. Opening a preview awards no progress.
 
 Use `/playground/1` for a chapter or `/playground/1.1` for a mission. Preserve the dotted IDs as strings. Bold rows mark final challenges. Activities below describe the intended experience, including planned app interactions.
 
@@ -56,15 +56,15 @@ Tracks and speed · **Milestone — ELXIE Licence**
 
 ## Planned progression
 
-The [development plan](COMPANION_APP_DEVELOPMENT_PLAN.md) describes the following behavior for phases 3–5 and 7.
+The [development plan](../planning/COMPANION_APP_DEVELOPMENT_PLAN.md) describes the following behavior for phases 3–5 and 7.
 
 - **Stars** — The robot reports completion, another approach and the bonus separately. Merge each flag with logical OR so duplicate events cannot double-count. Three stars across 22 missions give a maximum of 66 per child.
 - **Chapter gates** — A first star on 1.4, 2.6 or 3.5 opens the next chapter. Prefer the robot snapshot if the app disagrees. The Licence follows 4.7.
 - **App activities** — The 2.6 bonus bridges cards and blocks. Missions 3.3–3.5 introduce a rule builder. The existing preview routes describe these activities.
 - **Open decision** — Phase 7 targets full Blocks access after the Licence. The plan also records Adventure 3 as an alternative. Programs currently links directly to the editor.
 
-The [legacy results contract](Communication_JSON_Contract.md) describes game results in sections 20–21. Keep that flow separate from the proposed mission events until the app and firmware agree on the new protocol.
+The [legacy results contract](../firmware/Communication_JSON_Contract.md) describes game results in sections 20–21. Keep that flow separate from the proposed mission events until the app and firmware agree on the new protocol.
 
 ## Updating the catalogue
 
-Edit the mission data first, then update this table and [catalogue tests](../data/adventures.test.ts). Check each changed stop from the map, chapter list and Journal, including the return link to Adventure.
+Edit the mission data first, then update this table and [catalogue tests](../../data/adventures.test.ts). Check each changed stop from the map, chapter list and Journal, including the return link to Adventure.

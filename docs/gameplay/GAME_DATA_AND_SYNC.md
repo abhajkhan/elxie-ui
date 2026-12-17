@@ -1,7 +1,7 @@
 # Game data and synchronisation
 
 **Status:** proposal for review, 17 December 2026. Nothing here is implemented yet.
-**Sources:** *ELXIE Game Guide: From Unboxing to Level 22* (24 November 2026), the [mission catalogue](../data/adventures.ts), the [development plan](COMPANION_APP_DEVELOPMENT_PLAN.md), the [JSON contract](Communication_JSON_Contract.md) and the Blocks specification in `../elxie-firmware/blockcode/spec/`.
+**Sources:** *ELXIE Game Guide: From Unboxing to Level 22* (24 November 2026), the [mission catalogue](../../data/adventures.ts), the [development plan](../planning/COMPANION_APP_DEVELOPMENT_PLAN.md), the [JSON contract](../firmware/Communication_JSON_Contract.md) and the Blocks specification in `../elxie-firmware/blockcode/spec/`.
 
 This document lists the data the 22 missions need, where each piece is stored and how it moves between ELXIE, the phone and the server. It also covers the four activities that use the app: the optional 2.6 bonus and the rule missions 3.3, 3.4 and 3.5.
 
@@ -52,7 +52,7 @@ flowchart LR
 
 ## 3. The mission catalogue (static content)
 
-ELXIE and the app need the same description of every mission. The current [catalogue](../data/adventures.ts) holds the child-facing preview text only. To run and check missions, each mission also needs the fields marked *new* below.
+ELXIE and the app need the same description of every mission. The current [catalogue](../../data/adventures.ts) holds the child-facing preview text only. To run and check missions, each mission also needs the fields marked *new* below.
 
 ```ts
 type MissionDefinition = {

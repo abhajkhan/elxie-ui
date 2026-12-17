@@ -10,7 +10,7 @@ This file tells a developer what each phase builds and what must be ticked off b
 
 ## Ground rules (apply to every phase)
 
-1. **The robot is the single source of truth for progress.** The app never awards a star; it stores what the robot reports. This reverses §20 of `docs/Communication_JSON_Contract.md` (amended in Phase 3).
+1. **The robot is the single source of truth for progress.** The app never awards a star; it stores what the robot reports. This reverses §20 of `docs/firmware/Communication_JSON_Contract.md` (amended in Phase 3).
 2. **Progress only grows.** Each mission has three earned flags: `c` (finished), `a` (another way), `b` (bonus). Merging is a logical OR.
 3. **Every feature works in Test mode.** A feature ships with its simulator support in the same pull request, or it is not done.
 4. **Card IDs are opaque strings.** Placeholders until the real reader format arrives:
@@ -161,7 +161,7 @@ Firmware owns this behaviour; the app follows it.
 - [ ] `progress_snapshot_request { cardId }` / `progress_snapshot { cardId, missions }`
 - [ ] `progress_restore { cardId, missions }` (parent-confirmed, after a robot reset only)
 - [ ] Event fields: `epoch`, `seq`, `cardId`, `missionId`, `kind` (`complete` | `another` | `bonus` | `milestone`), `milestone`, `robotTime`, `uptimeMs`, `bootCount`
-- [ ] Rewrite §20–21 of `docs/Communication_JSON_Contract.md`
+- [ ] Rewrite §20–21 of `docs/firmware/Communication_JSON_Contract.md`
 
 **Tasks: app and server**
 
@@ -305,7 +305,7 @@ The app side of each phase can be finished in Test mode first. A phase is releas
 - [ ] Protocol conformance: JSON fixtures in `docs/protocol-fixtures/`, replayed against `SimRobot` and real firmware
 - [ ] API: `tsx --test` with `mongodb-memory-server` (new dev dependency)
 - [ ] End to end: Playwright in Test mode (new dev dependency), one spec per phase's "Done when" list
-- [ ] Hardware: manual checklist in `docs/RELEASE_READINESS.md`, Android Chrome
+- [ ] Hardware: manual checklist in `docs/testing-and-release/RELEASE_READINESS.md`, Android Chrome
 
 ## Release gates
 

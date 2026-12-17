@@ -9,8 +9,8 @@
 
 - Moved the 16 December entry into this daily log folder and adjusted its links. Use `Developer_Log_YYYY-MM-DD.md` for each new day.
 - Recovered the four deleted game specifications from Git into [the legacy archive](../archive/legacy-games/). Left the earlier mobile modernization audit out of the active set.
-- Added the [documentation index](../README.md), [design system](../UI_DESIGN_SYSTEM.md), [navigation guide](../APP_NAVIGATION.md), [mission catalogue](../ADVENTURE_MISSIONS.md) and [testing guide](../TESTING_GUIDE.md).
-- Separated historical deployment results from the current [release checklist](../RELEASE_READINESS.md), retained open risks and added family, mission and Programs checks. Clarified the legacy scope of sections 20–21 in the [JSON contract](../Communication_JSON_Contract.md) without changing messages.
+- Added the [documentation index](../README.md), [design system](../app-ui/UI_DESIGN_SYSTEM.md), [navigation guide](../app-ui/APP_NAVIGATION.md), [mission catalogue](../gameplay/ADVENTURE_MISSIONS.md) and [testing guide](../testing-and-release/TESTING_GUIDE.md).
+- Separated historical deployment results from the current [release checklist](../testing-and-release/RELEASE_READINESS.md), retained open risks and added family, mission and Programs checks. Clarified the legacy scope of sections 20–21 in the [JSON contract](../firmware/Communication_JSON_Contract.md) without changing messages.
 
 ## Verification
 
@@ -41,14 +41,14 @@
 
 ## UI redesign workflow
 
-- Added the [Git reference](../UI_REDESIGN_WORKFLOW.md) and linked it from the documentation index and UI history. Recorded the reference commit `c5af778` and examples for selective restoration, recovery, worktrees and fork synchronization. No baseline tag or redesign branch was created in the project.
+- Added the [Git reference](../app-ui/UI_REDESIGN_WORKFLOW.md) and linked it from the documentation index and UI history. Recorded the reference commit `c5af778` and examples for selective restoration, recovery, worktrees and fork synchronization. No baseline tag or redesign branch was created in the project.
 - Verified guide links and component paths. Tested selective restoration, cancellation, revert and worktree creation and removal in a temporary Git repository using the baseline Adventure, Home and Journal files.
 
 ## Home robot card
 
 - Created the local tag `ui-v1.0` at `c5af778` and branched `ui-redesign` from `68cb6d3`. The intervening commit contained documentation only.
 - Isolated the [Home robot card](../../components/home/RobotCard.tsx) and [styles](../../components/home/RobotCard.module.css). Retained the floating avatar, fullscreen view and Trust calculation. The top-right battery button opens the existing readings and connection status. The bottom heart opens Trust.
-- Adjusted the greeting accents for narrow screens and documented the design. To restore only this card after committing, follow the [selective restore guide](../UI_REDESIGN_WORKFLOW.md#4-restore-selectively) for `components/HomeDashboard.tsx`, `components/home/RobotCard.tsx` and `components/home/RobotCard.module.css`. The two new files are absent from the baseline. If other dashboard work follows, revert the focused card commit or select just the card edits.
+- Adjusted the greeting accents for narrow screens and documented the design. To restore only this card after committing, follow the [selective restore guide](../app-ui/UI_REDESIGN_WORKFLOW.md#4-restore-selectively) for `components/HomeDashboard.tsx`, `components/home/RobotCard.tsx` and `components/home/RobotCard.module.css`. The two new files are absent from the baseline. If other dashboard work follows, revert the focused card commit or select just the card edits.
 - Verified the isolated card in Chromium at 320, 390 and 768px with simulated Bluetooth and Trust data. All three controls opened, idle animation was present, and zero and unavailable readings stayed distinct. All 43 tests, typecheck, lint and production build passed. Live robot behavior was not tested.
 
 ## Home profile controls
@@ -67,7 +67,7 @@
 
 ## Home play cards restored
 
-- Started from clean `ui-redesign` commit `bacd9fe`, with local pointer `before-playcards-restore`. Followed the selective restore in the [UI redesign workflow](../UI_REDESIGN_WORKFLOW.md). Restored only `components/HomeDashboard.tsx` from `4c9450b`, the commit before the play cards redesign, instead of `ui-v1.0`, which also predates the robot and adventure cards.
+- Started from clean `ui-redesign` commit `bacd9fe`, with local pointer `before-playcards-restore`. Followed the selective restore in the [UI redesign workflow](../app-ui/UI_REDESIGN_WORKFLOW.md). Restored only `components/HomeDashboard.tsx` from `4c9450b`, the commit before the play cards redesign, instead of `ui-v1.0`, which also predates the robot and adventure cards.
 - Kept [PlayCards](../../components/home/PlayCards.tsx), its styles and `public/brand/home-play.webp` unused so the redesign can return by restoring the same file from `2a747b2`. The original tiles reuse the `.elxie-activity` styles in `app/core-screens.css`.
 - All 43 tests, typecheck, lint and the production build passed. Browser layout at narrow and wide widths and the offline Free ride connection prompt remain unverified.
 
@@ -125,7 +125,7 @@
 
 ## Playground previews restored
 
-- Following the selective restore in the [UI redesign workflow](../UI_REDESIGN_WORKFLOW.md), restored `components/adventure/Preview.tsx`, `components/adventure/Preview.module.css` and `app/core-screens.css` from `f419cab^`, undoing the candy chapter colours and nature scenes on the Playground chapter list, mission lists and mission pages. No later commit had changed these files and nothing else used the removed `--candy-*` and `--scene-*` variables. The Journal and Programs keep their own styles. All 43 tests, typecheck, lint and the production build passed.
+- Following the selective restore in the [UI redesign workflow](../app-ui/UI_REDESIGN_WORKFLOW.md), restored `components/adventure/Preview.tsx`, `components/adventure/Preview.module.css` and `app/core-screens.css` from `f419cab^`, undoing the candy chapter colours and nature scenes on the Playground chapter list, mission lists and mission pages. No later commit had changed these files and nothing else used the removed `--candy-*` and `--scene-*` variables. The Journal and Programs keep their own styles. All 43 tests, typecheck, lint and the production build passed.
 
 ## Continuous Adventure road
 
@@ -135,10 +135,16 @@
 
 ## Game data and sync proposal
 
-- Added [GAME_DATA_AND_SYNC.md](../GAME_DATA_AND_SYNC.md), drawn from the *ELXIE Game Guide* (24 November 2026), `data/adventures.ts`, the development plan, the JSON contract and the Blocks spec in the firmware repository. It proposes the mission catalogue fields, per-mission checks for all 22 missions, robot flash stores, the progress event, phone IndexedDB stores, MongoDB collections, the sync sequence and the data for the 2.6 bonus and rule missions 3.3–3.5. Proposed fields are marked and need firmware agreement; no protocol, code or schema changed.
+- Added [GAME_DATA_AND_SYNC.md](../gameplay/GAME_DATA_AND_SYNC.md), drawn from the *ELXIE Game Guide* (24 November 2026), `data/adventures.ts`, the development plan, the JSON contract and the Blocks spec in the firmware repository. It proposes the mission catalogue fields, per-mission checks for all 22 missions, robot flash stores, the progress event, phone IndexedDB stores, MongoDB collections, the sync sequence and the data for the 2.6 bonus and rule missions 3.3–3.5. Proposed fields are marked and need firmware agreement; no protocol, code or schema changed.
 - Recorded open decisions: checkable ★★ definitions, "2 different objects" on a distance sensor, open thresholds, grid size, `rule_upload` versus Blocks bytecode, event log sizing, catalogue versioning and the card ID format. Linked it from `docs/README.md`.
 
 ## Game data and sync decision review
 
-- Added [Game data and sync decisions](GAME_DATA_AND_SYNC_DECISIONS.md) with ten priority questions, all 22 second-star candidates, physical testing needs, progress and recovery choices, and firmware follow-ups. Recommendations remain open for review.
+- Added [Game data and sync decisions](../gameplay/GAME_DATA_AND_SYNC_DECISIONS.md) with ten priority questions, all 22 second-star candidates, physical testing needs, progress and recovery choices, and firmware follow-ups. Recommendations remain open for review.
 - Linked the checklist from [the docs index](../README.md). Left the original game data and sync proposal unchanged.
+
+## Documentation folders
+
+- Grouped guides under planning, gameplay, app-ui, firmware and testing-and-release. Moved the UI history into logs and retained the legacy game archive.
+- Rebuilt the [documentation index](../README.md) by topic, linked it from the repository README and updated relative links, plan references and the source comment in `types/protocol.ts`.
+- Checked local links and section anchors across the docs and ran `git diff --check`. Verified that only link destinations changed inside the [game data proposal](../gameplay/GAME_DATA_AND_SYNC.md). No runtime behaviour changed.
