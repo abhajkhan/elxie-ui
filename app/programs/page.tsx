@@ -2,8 +2,9 @@
 
 import { useSyncExternalStore } from "react";
 import { Blocks, FolderOpen } from "lucide-react";
-import { ButtonLink, Card } from "@/components/ui/primitives";
+import { ButtonLink } from "@/components/ui/primitives";
 import { ElxieRobot } from "@/components/ui/ElxieRobot";
+import styles from "./Programs.module.css";
 
 function subscribe(refresh: () => void) {
   window.addEventListener("storage", refresh);
@@ -21,21 +22,24 @@ function currentProject() {
 
 export default function ProgramsPage() {
   const name = useSyncExternalStore(subscribe, currentProject, () => null);
-  return <main className="elxie-page"><div className="elxie-content elxie-stack">
+  return <main className="elxie-page"><div className={`elxie-content ${styles.programs}`}>
     <h1 className="elxie-title">Programs</h1>
-    <Card tone="teal" className="elxie-stack text-center">
-      <ElxieRobot size={144} className="mx-auto" floating />
-      <h2 className="elxie-section-title">Build with ELXIE Blocks</h2>
+    <section className={styles.hero} aria-labelledby="programs-build">
+      <ElxieRobot size={144} className={styles.robot} floating />
+      <h2 id="programs-build">Build with ELXIE Blocks</h2>
       <p>Snap blocks together, then connect ELXIE to run your program.</p>
       <ButtonLink href="/playground/blocks?from=programs" icon={<Blocks />}>{name ? "Open editor" : "Start a program"}</ButtonLink>
-    </Card>
+    </section>
     <h2 className="elxie-section-title">My programs</h2>
-    <Card className="elxie-stack">
+    <section className={styles.saved} aria-label="My programs">
       {name ? <>
         <p className="elxie-caption">Last workspace on this device</p>
         <ButtonLink href="/playground/blocks?from=programs" variant="outline" icon={<FolderOpen />}>{name}</ButtonLink>
-      </> : <p>Your latest workspace will appear here when you edit a program on this device.</p>}
+      </> : <div className={styles.file}>
+        <span className={styles.sticker} aria-hidden="true"><FolderOpen /></span>
+        <p>Your latest workspace will appear here when you edit a program on this device.</p>
+      </div>}
       <p className="elxie-caption">Use the editor’s Save and Open controls to keep multiple programs as files.</p>
-    </Card>
+    </section>
   </div></main>;
 }

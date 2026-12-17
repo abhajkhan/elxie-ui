@@ -1,0 +1,51 @@
+/* Programs in the flat candy style: a bubblegum block garden with ELXIE, defined edges like the Home avatar. */
+.programs { --sky: #FFF3F6; --fill: #FFE3EB; --ledge: #F5B3C6; --edge: #F59AB4; --ink: #C9577A; display: grid; gap: 1rem; }
+.hero, .saved {
+  border-radius: 1.5rem;
+  color: var(--elxie-ink);
+  box-shadow:
+    inset 0 0 0 2px var(--edge),
+    inset 0 0 14px 3px color-mix(in srgb, var(--edge) 60%, transparent),
+    0 5px 0 var(--ledge),
+    0 10px 18px color-mix(in srgb, var(--ink) 18%, transparent);
+}
+.hero {
+  display: grid;
+  justify-items: center;
+  gap: .5rem;
+  padding: 1.25rem 1rem 1.25rem;
+  text-align: center;
+  background: url("/brand/programs/garden.svg") center bottom / cover, var(--fill);
+}
+.robot { width: 9rem; height: auto; margin-top: .25rem; }
+.hero h2 { font-size: 1.375rem; }
+.hero p {
+  max-width: 20rem;
+  padding: .5rem .875rem;
+  border-radius: 1rem;
+  background: #ffffffcc;
+  font-weight: 700;
+}
+.hero a { margin-top: .25rem; }
+
+.saved {
+  display: grid;
+  gap: .75rem;
+  padding: 1rem;
+  background: linear-gradient(var(--sky), var(--fill));
+}
+.file { display: flex; align-items: center; gap: .75rem; }
+.sticker {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  aspect-ratio: 1;
+  border-radius: 1rem;
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--ledge);
+  rotate: -4deg;
+}
+.sticker svg { width: 55%; height: auto; }
+.file p { font-weight: 700; }
