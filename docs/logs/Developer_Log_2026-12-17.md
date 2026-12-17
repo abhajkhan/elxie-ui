@@ -89,3 +89,8 @@
 - Started from `ui-redesign` commit `b0ed0ba`. Restyled [the Journal page](../../app/journal/page.tsx) with a scoped [stylesheet](../../app/journal/Journal.module.css). The shared `Stamp` component and `Preview.module.css` are unchanged; the Journal only overrides stamp border, fill and tilt inside its own grid. Links, labels and the zero progress values are unchanged.
 - To return to the previous Journal, restore `app/journal/page.tsx` from `b0ed0ba` and remove `app/journal/Journal.module.css`.
 - Checked the layout in a headless Chromium render of a standalone mock-up at 398px. All 43 tests, typecheck, lint and the production build passed. The real page remains unverified in a browser.
+
+## Home adventure card sky
+
+- Toned down the sunshine chapter card to a light blue background from the new `public/brand/play/sky.svg`, with a soft blue ledge and edges on the white pill, arrow and scene window so they stay distinct on the clouds. Browse all chapters is unchanged. Checked in the standalone headless Chromium mock-up; all 43 tests, typecheck, lint and the production build passed. The real Home page remains unverified in a browser.
+- Gave the Choose your play tiles matching scenes (`public/brand/play/bg-ride.svg`, `bg-adventure.svg`, `bg-programs.svg`, `bg-journal.svg`) on lighter fills and ledges, with a short fade at the bottom so labels stay readable. Checked in the same mock-up; all 43 tests, typecheck, lint and the production build passed.

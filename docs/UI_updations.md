@@ -247,11 +247,11 @@ The [four play cards](../components/home/PlayCards.tsx) use glossy blue, gold, p
 
 **Reverted 17 December 2026.** Home shows the original four tinted activity tiles again, restored from commit `4c9450b`. The PlayCards component, its styles and artwork remain in the repository unused. Restore `components/HomeDashboard.tsx` from `2a747b2` to bring them back.
 
-The tiles now use a flat “candy” style shared with the adventure cards: solid sky, sunshine, bubblegum and mint fills, a darker bottom ledge that presses down on tap, a white sticker with a vector prop (controller, map, code blocks or journal) and ELXIE peeking from the corner. Props live in `public/brand/play/` and styles in [PlayTiles.module.css](../components/home/PlayTiles.module.css).
+The tiles now use a flat “candy” style shared with the adventure cards: soft vector scenes on sky, sunshine, bubblegum and mint (a road with cones, a sandy trail to a flag, floating code blocks on dotted paper and a lined journal page with stars), a darker bottom ledge that presses down on tap, a white sticker with a vector prop (controller, map, code blocks or journal) and ELXIE peeking from the corner. Props live in `public/brand/play/` and styles in [PlayTiles.module.css](../components/home/PlayTiles.module.css).
 
 ### Home adventure cards, flat candy style
 
-The chapter card is a solid sunshine card with a vector trail scene behind ELXIE, a white chapter pill and a white round arrow. **Browse all chapters** keeps its original glossy orange button with the star, map, pin and peeking ELXIE. The chapter card’s glossy gradients, stars and archway artwork are no longer used; `public/brand/home-adventure.webp` remains for a later restore.
+The chapter card has a light blue vector sky (clouds, birds and a pale sun) with a vector trail scene behind ELXIE, a white chapter pill and a white round arrow. **Browse all chapters** keeps its original glossy orange button with the star, map, pin and peeking ELXIE. The chapter card’s glossy gradients, stars and archway artwork are no longer used; `public/brand/home-adventure.webp` remains for a later restore.
 
 ### Profile picker
 

@@ -14,7 +14,10 @@
   border: 0;
   border-radius: 1.5rem;
   color: var(--elxie-ink);
-  background: var(--fill);
+  background:
+    linear-gradient(to top, var(--fill) 14%, transparent 40%),
+    var(--scene) center / cover,
+    var(--fill);
   box-shadow: 0 5px 0 var(--ledge);
   text-align: left;
   text-decoration: none;
@@ -47,8 +50,8 @@
   rotate: -8deg;
   pointer-events: none;
 }
-.ride { --fill: #CDEBFF; --ledge: #7CC4F2; --prop: url("/brand/play/ride.svg"); }
-.adventure { --fill: #FFE7A3; --ledge: #F2C14E; --prop: url("/brand/play/adventure.svg"); }
-.programs { --fill: #FFD3DF; --ledge: #F59AB4; --prop: url("/brand/play/programs.svg"); }
-.journal { --fill: #CFF3D6; --ledge: #7FD495; --prop: url("/brand/play/journal.svg"); }
+.ride { --fill: #DFF2FF; --ledge: #A9D6F2; --prop: url("/brand/play/ride.svg"); --scene: url("/brand/play/bg-ride.svg"); }
+.adventure { --fill: #FFF1C9; --ledge: #F2CF7A; --prop: url("/brand/play/adventure.svg"); --scene: url("/brand/play/bg-adventure.svg"); }
+.programs { --fill: #FFE3EB; --ledge: #F5B3C6; --prop: url("/brand/play/programs.svg"); --scene: url("/brand/play/bg-programs.svg"); }
+.journal { --fill: #E1F7E4; --ledge: #A3DDB0; --prop: url("/brand/play/journal.svg"); --scene: url("/brand/play/bg-journal.svg"); }
 @media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
