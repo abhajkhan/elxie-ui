@@ -1,19 +1,22 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { useSimulatedTrail } from "@/components/DeveloperSlots";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Flag, Sparkles, Star } from "lucide-react";
+import { ArrowRight, Flag, LockKeyhole, LockOpen, Sparkles, Star } from "lucide-react";
 import { chapters, locationLabel, missionCount } from "@/data/adventures";
 import { StatusPill } from "@/components/ui/primitives";
 import { GlossyButton } from "@/components/ui/GlossyButton";
 import styles from "./trail.module.css";
 
-const friends = ["elxie-happy", "owl", "elxie-curious", "turtle", "elxie-excited", "elxie-thinking"];
+const friends = ["owl", "turtle"];
 
 function TrailFriends({ index }: { index: number }) {
   const friend = friends[index % friends.length];
-  const robot = friend.startsWith("elxie");
   return <div className={styles.scenery} aria-hidden="true">
     <div className={styles.friend}>
-      <Image src={`/brand/${friend}.svg`} alt="" width={robot ? 76 : 50} height={robot ? 57 : 50} unoptimized />
+      <Image src={`/brand/${friend}.svg`} alt="" width={50} height={50} unoptimized />
       <Sparkles size={18} />
     </div>
     <svg viewBox="0 0 80 60" className={styles.garden}>
@@ -33,63 +36,112 @@ function TrailFriends({ index }: { index: number }) {
   </div>;
 }
 
-/**
- * One stretch of the continuous map road, in units of 100 per stop. It enters from the
- * centre above the trail (behind the chapter banner, from the previous milestone) and
- * leaves through the centre below it toward the next milestone, so the stretches join up.
- */
-const ROAD_REACH = 80;
-function Road({ count }: { count: number }) {
-  const zigzag = Array.from({ length: count - 1 }, (_, i) => {
-    const x = i % 2 ? 80 : 20;
-    return `C ${x} ${i*100+100} ${100-x} ${i*100+100} ${100-x} ${i*100+150}`;
-  }).join(" ");
-  const end = count * 100 - 50;
-  const endX = count % 2 ? 20 : 80;
-  // Starts and ends under the milestone stops above and below the region, which cover the ends.
-  const d = `M50 ${-ROAD_REACH} C50 -20 20 -10 20 50 ${zigzag} C${endX} ${end+50} 50 ${end+40} 50 ${count*100 + ROAD_REACH - 50}`;
-  return <svg className={styles.road} viewBox={`0 0 100 ${count*100}`} preserveAspectRatio="none" aria-hidden="true">
+function RoadPaint({ d, progress }: { d: string; progress?: string }) {
+  return <>
     <path d={d} fill="none" stroke="var(--route)" strokeOpacity=".25" strokeWidth="32" vectorEffect="non-scaling-stroke" />
     <path d={d} fill="none" stroke="#fffdf2" strokeWidth="25" vectorEffect="non-scaling-stroke" />
-    <path d={d} fill="none" stroke="var(--route)" strokeWidth="4" strokeDasharray="6 12" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    <path d={d} fill="none" stroke="#a3b4be" strokeWidth="4" strokeDasharray="6 12" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    {progress && <>
+      <path d={progress} fill="none" stroke="var(--route)" strokeWidth="21" vectorEffect="non-scaling-stroke" />
+      <path d={progress} fill="none" stroke="white" strokeWidth="4" strokeDasharray="6 12" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </>}
+  </>;
+}
+
+function Connector({ className, active }: { className: string; active: boolean }) {
+  const line = "M50 0 V100";
+  return <svg className={className} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <RoadPaint d={line} progress={active ? line : undefined} />
   </svg>;
 }
 
+// Each grid row spans 100 units. Keep the approach vertical through the stars
+// and meet the chapter connectors at the exact centre of each trail edge.
+function Road({ count, open }: { count: number; open: number }) {
+  const segments = ["M50 0 C50 16 20 12 20 26 V50"];
+  for (let i = 1; i < count; i++) {
+    const x = i % 2 ? 80 : 20;
+    const y = i * 100;
+    segments.push(`C${100-x} ${y+8} ${x} ${y-16} ${x} ${y+22} V${y+50}`);
+  }
+  const bottom = count * 100;
+  segments.push(`C${count % 2 ? 20 : 80} ${bottom-16} 50 ${bottom-24} 50 ${bottom}`);
+  return <svg className={styles.road} viewBox={`0 0 100 ${bottom}`} preserveAspectRatio="none" aria-hidden="true">
+    <RoadPaint d={segments.join(" ")} progress={segments.slice(0, Math.max(0, open)).join(" ")} />
+  </svg>;
+}
+
+const ids = chapters.flatMap(chapter => chapter.missions.map(mission => mission.id));
+
 export default function AdventurePage() {
+  const trail = useSimulatedTrail();
+  const open = trail?.length ?? 1;
+  const current = useRef<HTMLAnchorElement>(null);
+  const previous = useRef(open);
+  useEffect(() => {
+    if (previous.current !== open) current.current?.scrollIntoView({ block: "center" });
+    previous.current = open;
+  }, [open]);
+  const total = trail?.reduce((sum, value) => sum + value, 0);
   return <main className="elxie-page"><div className="elxie-content elxie-stack">
     <div className="elxie-modal-heading">
       <h1 className="elxie-title">Adventure</h1>
-      <StatusPill tone="warning" icon={<Star />}>0 stars</StatusPill>
+      <StatusPill tone="warning" icon={<Star />}>{total === undefined ? "Stars unavailable" : `${total} test stars`}</StatusPill>
     </div>
-    <p>Tap a stop to preview any of the {missionCount} missions. Play and scoring are coming soon.</p>
+    <p>{trail ? "Simulation · " : ""}Follow ELXIE to mission {ids[open - 1]}. Browse chapters to preview all {missionCount} missions.</p>
     <GlossyButton href="/playground" icon="map">Browse chapters</GlossyButton>
     <div className={styles.gate} data-chapter="1"><Sparkles aria-hidden="true" /> Wake up · Pat ELXIE’s head</div>
-    {chapters.map(chapter => <section key={chapter.number} data-chapter={chapter.number}>
-      <div className={styles.region}>
-        <Link href={`/playground/${chapter.number}`} className={styles.header}>
-          <div><h2>{chapter.number}. {chapter.title}</h2>
-            <small>{chapter.theme} · {chapter.missions.length} missions</small>
+    {chapters.map(chapter => {
+      const offset = ids.indexOf(chapter.missions[0].id);
+      return <section key={chapter.number} className={styles.chapter} data-chapter={chapter.number}>
+        <div className={styles.region}>
+          <Connector className={styles.entry} active={open > offset} />
+          <Link href={`/playground/${chapter.number}`} className={styles.header}>
+            <div><h2>{chapter.number}. {chapter.title}</h2>
+              <small>{chapter.theme} · {chapter.missions.length} missions</small>
+            </div>
+            <ArrowRight size={20} aria-hidden="true" />
+          </Link>
+          <div className={styles.trail}>
+            <Road count={chapter.missions.length} open={open - offset} />
+            <ol>
+              {chapter.missions.map((mission, index) => {
+                const position = offset + index;
+                const locked = position >= open;
+                const latest = position === open - 1;
+                const stars = trail?.[position] ?? 0;
+                const Lock = locked ? LockKeyhole : LockOpen;
+                const contents = <>
+                  <span className={styles.number}>
+                    <span className={styles.stars} aria-hidden="true">
+                      {[1, 2, 3].map(n => <Star key={n} size={22} fill={n <= stars ? "#ffda37" : "white"}
+                        color={n <= stars ? "#ac6200" : "#687f91"} />)}
+                    </span>
+                    {latest ? <Image src="/brand/elxie-happy.svg" alt="" width={70} height={53} unoptimized /> : mission.id}
+                    <span className={styles.lock}><Lock size={15} strokeWidth={3} aria-hidden="true" /></span>
+                  </span>
+                  <div className={styles.label}>
+                    <strong>{latest && `${mission.id} · `}{mission.name}</strong>
+                    <small>{locked ? "Locked" : latest ? "You’re here" : mission.challenge ? "Big challenge" : locationLabel[mission.where]}</small>
+                  </div>
+                </>;
+                return <li key={mission.id}>
+                  {locked ? <div className={styles.stop} data-locked>{contents}</div> :
+                    <Link href={`/playground/${mission.id}`} className={styles.stop}
+                      ref={latest ? current : undefined} aria-current={latest ? "step" : undefined}
+                      aria-label={`${mission.id} ${mission.name}, ${latest ? "current mission" : "unlocked"}, ${trail ? stars + " of 3 test stars" : "stars unavailable"}`}>
+                      {contents}
+                    </Link>}
+                  {index < chapter.missions.length - 1 && <TrailFriends index={index + chapter.number - 1} />}
+                </li>;
+              })}
+            </ol>
           </div>
-          <ArrowRight size={20} aria-hidden="true" />
-        </Link>
-        <div className={styles.trail}>
-          <Road count={chapter.missions.length} />
-          <ol>
-            {chapter.missions.map((mission, index) => <li key={mission.id}>
-              <Link href={`/playground/${mission.id}`} className={styles.stop}>
-                <span className={styles.number}>{mission.id}</span>
-                <div className={styles.label}>
-                  <strong>{mission.name}</strong>
-                  <small>{mission.challenge ? "Big challenge" : locationLabel[mission.where]}</small>
-                </div>
-              </Link>
-              {index < chapter.missions.length - 1 && <TrailFriends index={index + chapter.number - 1} />}
-            </li>)}
-          </ol>
+          <Connector className={styles.exit} active={open > offset + chapter.missions.length} />
         </div>
-      </div>
-      <div className={styles.gate}><Flag size={20} aria-hidden="true" />{chapter.milestone}</div>
-    </section>)}
+        <div className={styles.gate}><Flag size={20} aria-hidden="true" />{chapter.milestone}</div>
+      </section>;
+    })}
     <GlossyButton href="/journal" icon="journal">My Explorer Journal</GlossyButton>
   </div></main>;
 }

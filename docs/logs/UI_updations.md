@@ -273,3 +273,12 @@ The [Programs page](../../app/programs/page.tsx) uses the Home robot square’s 
 ### Adventure map road
 
 The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. It starts at **Wake up**, passes behind each chapter banner, zigzags through the mission stops and leaves each chapter through its milestone (Feed Me!, Your cards become blocks, Open the sealed envelope, ELXIE Licence) into the next. Wake up and the milestones are white stops ringed in their chapter colour on the road. Chapter scenes, banners, stops and trail friends keep their existing styles.
+
+### Adventure progression testing · 17 December 2026
+
+- Added a development-only Adventure simulation to the [DEV panel](../../components/DeveloperControls.tsx), available directly on the signed-in map. Set 0–3 test stars for the latest mission, unlock the next stop or reset to 1.1. The in-memory simulation survives navigation and clears on refresh or sign-out. It never writes to a profile or robot.
+- Added tests for single-step advancement, preserving test stars, invalid values, the final stop and reset.
+- Added locks and three star slots to each [map stop](../../app/adventure/page.tsx). ELXIE marks the most recently opened mission. The chapter colour follows the road up to that stop, and the map scrolls there on advance or reset. Locked stops stay off the tab order. Chapter previews remain available separately.
+- Typecheck and lint passed. All 44 tests passed via Node with the tsx loader after the sandbox blocked the npm test IPC socket. Verified rendered markup at all 22 unlock positions. The production build timed out after 90 seconds and Webpack could not parse TypeScript configuration output. Browser interaction and robot scoring remain unverified.
+- Corrected the [road alignment](../../app/adventure/page.tsx) by ending curves at the exact centre of each chapter edge and sizing straight connectors from the [layout gaps](../../app/adventure/trail.module.css). The approach to each mission runs vertically through the stars. The coloured and remaining paths share the same geometry.
+- Alignment checks passed for the rendered SVG endpoints and all mission centres across 22 unlock states. Typecheck, lint and 44 tests passed using the same Node test fallback. The sandboxed build timed out. Browser layout remains unverified.
