@@ -8,7 +8,7 @@ All token names below use the `--elxie-` prefix.
 
 | Purpose | Token and value |
 | --- | --- |
-| Page and card backgrounds | `canvas` #F7F3EA, `surface` #FFFFFF |
+| Page and card backgrounds | `canvas` #F7F3EA, `surface` #FFFFFF; full pages (except Adventure) and the login greeting use `canvas-gradient` (cream centre #FFF3E3 to peach edges #FEE4BB) |
 | Main text and captions | `ink` #172B40, `muted` #536171 |
 | Primary action and focus ring | `action` #276D65, `blue-ink` #185E91 |
 | Decorative accents | `teal` #4D9C91, `coral` #E88F79, `amber` #E8B65E, `blue` #159DD8 |

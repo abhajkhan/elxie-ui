@@ -9,7 +9,7 @@ dialog.greeting {
   padding: 0;
   border: 0;
   overflow: hidden;
-  background: radial-gradient(ellipse at 50% 45%, #fffdf3 12%, #e1f5eb 72%, #c9edeb);
+  background: var(--elxie-canvas-gradient), var(--elxie-canvas-warm);
   animation: leave .3s 3.3s ease-in both;
 }
 .greeting::backdrop { background: transparent; }
@@ -54,7 +54,7 @@ dialog.greeting {
   color: var(--elxie-action);
   background: white;
   font: 600 min(7.5vw, 6dvh, 2rem)/1.15 var(--elxie-font-display);
-  box-shadow: 0 .15em 0 #b1dcd4, 0 .4em 1em #276d6515;
+  box-shadow: 0 .15em 0 #f3c98a, 0 .4em 1em #c3601320;
   transform-origin: 40% 100%;
   animation: pop .38s .66s cubic-bezier(.2,.95,.35,1.45) both;
 }
@@ -63,7 +63,7 @@ dialog.greeting {
   position: absolute;
   border-radius: 50%;
   background: white;
-  box-shadow: 0 2px 0 #b1dcd4;
+  box-shadow: 0 2px 0 #f3c98a;
   width: .6em;
   aspect-ratio: 1;
   left: 32%;

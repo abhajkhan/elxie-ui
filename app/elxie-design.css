@@ -2,6 +2,11 @@
 .elxie-theme {
   color-scheme: light;
   --elxie-canvas: #F7F3EA;
+  /* Warm page backdrop: cream centre fading to peach at the edges. */
+  --elxie-canvas-warm: #FFECD0;
+  --elxie-canvas-gradient:
+    radial-gradient(ellipse 70% 55% at 50% 38%, #FFF8EE, #FFF8EE00 72%),
+    linear-gradient(90deg, #FEE4BB, #FFECD0 20%, #FFF3E3 50%, #FFECD0 80%, #FEE4BB);
   --elxie-surface: #FFFFFF;
   --elxie-soft: #EFEADF;
   --elxie-ink: #172B40;
@@ -41,6 +46,9 @@
   font-family: var(--elxie-font-body);
   font-size: 1rem;
   line-height: 1.5;
+}
+:is(.elxie-app-shell, main).elxie-theme:not([data-canvas="plain"]) {
+  background: var(--elxie-canvas-gradient), var(--elxie-canvas-warm);
 }
 .elxie-theme :where(button, input, textarea, select) { font: inherit; }
 .elxie-theme :where(h1, h2, h3) {
