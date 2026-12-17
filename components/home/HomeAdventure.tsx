@@ -13,13 +13,13 @@ export default function HomeAdventure() {
       <p>{chapters.length} chapters · {missionCount} missions to explore</p>
     </header>
     <Link className={styles.chapter} href={`/playground/${chapter.number}`}>
+      <span className={styles.scene} aria-hidden="true" />
       <span className={styles.details}>
         <span className={styles.badge}>Adventure {chapter.number}</span>
         <strong>{chapter.title}</strong>
         <span>{chapter.missions.length} missions · {chapter.theme}</span>
-        <span className={styles.arrow} aria-hidden="true"><ChevronRight strokeWidth={4} /></span>
       </span>
-      <span className={styles.stars} aria-hidden="true"><Star /><Star /><Star /></span>
+      <span className={styles.arrow} aria-hidden="true"><ChevronRight strokeWidth={3.5} /></span>
     </Link>
     <Link className={styles.browse} href="/playground">
       <span className={styles.map} aria-hidden="true">

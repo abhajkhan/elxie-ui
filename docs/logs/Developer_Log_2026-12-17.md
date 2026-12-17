@@ -70,3 +70,16 @@
 - Started from clean `ui-redesign` commit `bacd9fe`, with local pointer `before-playcards-restore`. Followed the selective restore in the [UI redesign workflow](../UI_REDESIGN_WORKFLOW.md). Restored only `components/HomeDashboard.tsx` from `4c9450b`, the commit before the play cards redesign, instead of `ui-v1.0`, which also predates the robot and adventure cards.
 - Kept [PlayCards](../../components/home/PlayCards.tsx), its styles and `public/brand/home-play.webp` unused so the redesign can return by restoring the same file from `2a747b2`. The original tiles reuse the `.elxie-activity` styles in `app/core-screens.css`.
 - All 43 tests, typecheck, lint and the production build passed. Browser layout at narrow and wide widths and the offline Free ride connection prompt remain unverified.
+
+## Play tile art and raised profile picker
+
+- Started from `ui-redesign` commit `d9c7b6e`. Added four vector props in `public/brand/play/` and a scoped [PlayTiles](../../components/home/PlayTiles.module.css) layer that dims each prop and the existing ELXIE mascot to 16% opacity behind the original tiles. The shared `.elxie-activity` styles are unchanged.
+- The profile picker screen in [FamilySetup](../../components/FamilySetup.tsx) aligns to the top with a tighter gap. Other setup steps stay vertically centred.
+- All 43 tests, typecheck, lint and the production build passed. Checked the tile composition in a headless Chromium render of a standalone mock-up. The real Home and profile picker remain unverified in a browser.
+
+## Flat candy Home cards
+
+- Started from `ui-redesign` commit `d9c7b6e` plus the uncommitted tile art and profile picker changes. Restyled [HomeAdventure](../../components/home/HomeAdventure.tsx) and the Choose your play tiles in one flat style: solid fills, 1.5rem corners, a 5px ledge that drops to 2px on tap, white stickers with vector props and ELXIE. Added `public/brand/play/trail.svg`. The tiles now use [PlayTiles](../../components/home/PlayTiles.module.css) classes instead of the shared `.elxie-activity` styles, which stay in `app/core-screens.css`. Links and the Free ride connection behaviour are unchanged.
+- To return to the glossy adventure card, restore `components/home/HomeAdventure.tsx` and its stylesheet from `d9c7b6e`.
+- Checked both sections in a headless Chromium render of a standalone mock-up at 398px. All 43 tests, typecheck, lint and the production build passed. The real Home page remains unverified in a browser.
+- Reverted **Browse all chapters** to its glossy design from `d9c7b6e` at the user’s request. Its markup and rules are scoped to `.browse`, `.map` and `.mascot` in [HomeAdventure.module.css](../../components/home/HomeAdventure.module.css); the flat chapter card is unchanged.
