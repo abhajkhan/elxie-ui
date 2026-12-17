@@ -60,3 +60,7 @@
 
 - Started from clean `ui-redesign` commit `8922f23`. Replaced the Home chapter preview and browse button with [HomeAdventure](../../components/home/HomeAdventure.tsx), a [local stylesheet](../../components/home/HomeAdventure.module.css) and [archway artwork](../../public/brand/home-adventure.webp) based on the dashboard reference. Left the shared Playground chapter cards, robot and profile controls unchanged.
 - Verified both link destinations and catalogue labels with an isolated server render. All 43 tests, lint and typecheck passed. Browser layout and production build checks were not approved and remain unverified.
+
+## Home play cards
+
+- Started from clean `ui-redesign` commit `4c9450b`. Moved the bottom Home actions into [PlayCards](../../components/home/PlayCards.tsx) with [scoped styles](../../components/home/PlayCards.module.css) and a [transparent WebP](../../public/brand/home-play.webp) adapted from the supplied dashboard. Kept the avatar, header, chapter preview and navigation unchanged.

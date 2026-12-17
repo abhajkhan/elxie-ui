@@ -240,3 +240,7 @@ Matched the profile row to the dashboard reference with a cyan animal badge, nav
 ### Home adventure card
 
 The [Home adventure section](../components/home/HomeAdventure.tsx) pairs a new ELXIE archway illustration with the first chapter’s title, mission count and theme. The entire card opens that chapter. The orange **Browse all chapters** button opens Playground.
+
+### Home play cards
+
+The [four play cards](../components/home/PlayCards.tsx) use glossy blue, gold, pink and purple artwork with live labels. The full Free ride card opens the connection prompt while offline and the controller when connected. Adventure, Programs and Journal keep their existing destinations.

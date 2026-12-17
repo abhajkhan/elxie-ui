@@ -1,0 +1,85 @@
+.play {
+  container-type: inline-size;
+  color: #07143d;
+}
+
+.play h2 {
+  font-size: clamp(1.25rem, 5.7cqw, 1.65rem);
+  margin-bottom: .65rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .45rem .35rem;
+}
+
+/* Each tile shows a 704 × 480 region of the 1454 × 1082 illustration. */
+.ride      { --position: 3% 6%;     --ink: #073d9b; --pill: #bdeaff; }
+.adventure { --position: 97% 6%;    --ink: #8e3007; --pill: #ffe698; }
+.programs  { --position: 3% 86.4%;  --ink: #970942; --pill: #ffc6df; }
+.journal   { --position: 97% 86.4%; --ink: #581399; --pill: #e6caff; }
+
+.grid > * {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  width: 100%;
+  aspect-ratio: 704 / 480;
+  padding: 0;
+  border: 0;
+  border-radius: 18% / 25%;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+.grid > *::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: url(/brand/home-play.webp) var(--position) / 206.53% 225.42% no-repeat;
+  filter: drop-shadow(0 3px 3px #7e34243d);
+}
+.grid strong {
+  margin: 28% 0 0 7.5%;
+  color: white;
+  font: 600 9.7cqw/1.1 var(--elxie-font-display);
+  letter-spacing: -.02em;
+  -webkit-text-stroke: .22em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 .14em .07em var(--ink);
+}
+.grid span {
+  margin: 3% 0 0 7%;
+  display: grid;
+  place-items: center;
+  max-width: 50%;
+  min-height: 10cqw;
+  padding: .22em .55em;
+  border-radius: 2rem;
+  background: linear-gradient(#ffffff52, transparent), var(--pill);
+  box-shadow: inset 0 1px 1px #fff, 0 2px 2px #4718293b;
+  font: 800 max(.6875rem, 4.9cqw)/1.08 var(--elxie-font-body);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.grid > :focus-visible { outline-offset: 1px; }
+.grid > :active { transform: scale(.97); }
+@media (hover: hover) {
+  .grid > :hover::before { filter: brightness(1.05) drop-shadow(0 4px 4px #7e342451); }
+}
+@container (width < 18rem) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (forced-colors: active) {
+  .grid > * { border: 2px solid ButtonText; }
+  .grid strong { -webkit-text-stroke: 0; }
+}
