@@ -112,3 +112,7 @@
 - Started from `ui-redesign` commit `57a73ac`. Restyled [Programs](../../app/programs/page.tsx) with a scoped [stylesheet](../../app/programs/Programs.module.css) and a new `public/brand/programs/garden.svg`. The editor links, saved-workspace lookup and labels are unchanged.
 - Restyled the Playground previews in [Preview.module.css](../../components/adventure/Preview.module.css): chapter colours, edges matching the Journal pages and nature scenes on the header cards. [Preview.tsx](../../components/adventure/Preview.tsx) swaps the shared `Card` and `StatusPill` wrappers on the mission page for local panels and material chips; content is unchanged. The shared `Stamp` styles are untouched. Added `--candy-*` and `--scene-*` chapter variables beside the existing chapter colours in `app/core-screens.css`.
 - Checked Programs, the chapter list and a mission page in standalone headless Chromium mock-ups with placeholder scenes. All 43 tests, typecheck, lint and the production build passed. The real pages remain unverified in a browser.
+
+## Programs orange theme
+
+- Replaced the pink garden on Programs with the Home robot square’s orange theme: the same radial glow stops, an orange inner glow and soft drop shadow on both cards, floating blocks from the new `public/brand/programs/blocks.svg` and a `#C2410C` Blocks button (white text above 4.5:1). `garden.svg` is no longer used and stays for a possible restore. Checked in the standalone mock-up; all 43 tests, typecheck, lint and the production build passed.

@@ -1,13 +1,9 @@
-/* Programs in the flat candy style: a bubblegum block garden with ELXIE, defined edges like the Home avatar. */
-.programs { --sky: #FFF3F6; --fill: #FFE3EB; --ledge: #F5B3C6; --edge: #F59AB4; --ink: #C9577A; display: grid; gap: 1rem; }
+/* Programs uses the Home robot square's orange theme: a warm radial glow, an orange inner glow and soft shadow. */
+.programs { --glow: #ffa14d; --ink: #A8410A; display: grid; gap: 1rem; }
 .hero, .saved {
   border-radius: 1.5rem;
   color: var(--elxie-ink);
-  box-shadow:
-    inset 0 0 0 2px var(--edge),
-    inset 0 0 14px 3px color-mix(in srgb, var(--edge) 60%, transparent),
-    0 5px 0 var(--ledge),
-    0 10px 18px color-mix(in srgb, var(--ink) 18%, transparent);
+  box-shadow: inset 0 0 14px 3px var(--glow), 0 10px 18px #7b35083b;
 }
 .hero {
   display: grid;
@@ -15,7 +11,9 @@
   gap: .5rem;
   padding: 1.25rem 1rem 1.25rem;
   text-align: center;
-  background: url("/brand/programs/garden.svg") center bottom / cover, var(--fill);
+  background:
+    url("/brand/programs/blocks.svg") center / cover,
+    radial-gradient(ellipse at 50% 32%, #fff 30%, #fff8c4 56%, #ffcc65 82%, #ffad59 104%);
 }
 .robot { width: 9rem; height: auto; margin-top: .25rem; }
 .hero h2 { font-size: 1.375rem; }
@@ -26,13 +24,14 @@
   background: #ffffffcc;
   font-weight: 700;
 }
+.start { background: #C2410C; border-color: #C2410C; box-shadow: 0 4px 0 #8a2c06; }
 .hero a { margin-top: .25rem; }
 
 .saved {
   display: grid;
   gap: .75rem;
   padding: 1rem;
-  background: linear-gradient(var(--sky), var(--fill));
+  background: radial-gradient(ellipse at 50% 0%, #fff 30%, #fff8c4 70%, #ffdc8f 115%);
 }
 .file { display: flex; align-items: center; gap: .75rem; }
 .sticker {
@@ -44,7 +43,7 @@
   border-radius: 1rem;
   background: white;
   color: var(--ink);
-  box-shadow: 0 3px 0 var(--ledge);
+  box-shadow: 0 3px 0 #ffb867;
   rotate: -4deg;
 }
 .sticker svg { width: 55%; height: auto; }

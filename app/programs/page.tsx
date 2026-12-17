@@ -28,7 +28,7 @@ export default function ProgramsPage() {
       <ElxieRobot size={144} className={styles.robot} floating />
       <h2 id="programs-build">Build with ELXIE Blocks</h2>
       <p>Snap blocks together, then connect ELXIE to run your program.</p>
-      <ButtonLink href="/playground/blocks?from=programs" icon={<Blocks />}>{name ? "Open editor" : "Start a program"}</ButtonLink>
+      <ButtonLink href="/playground/blocks?from=programs" icon={<Blocks />} className={styles.start}>{name ? "Open editor" : "Start a program"}</ButtonLink>
     </section>
     <h2 className="elxie-section-title">My programs</h2>
     <section className={styles.saved} aria-label="My programs">
