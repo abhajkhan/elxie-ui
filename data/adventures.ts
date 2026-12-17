@@ -259,6 +259,14 @@ export const chapters: Chapter[] = [
   },
 ];
 
+export const trailStops = [
+  { id: null, name: "Wake up", chapter: chapters[0] },
+  ...chapters.flatMap(chapter => [
+    ...chapter.missions.map(({ id, name }) => ({ id, name, chapter })),
+    { id: null, name: chapter.milestone, chapter },
+  ]),
+];
+
 export const missionCount = chapters.reduce((total, chapter) => total + chapter.missions.length, 0);
 export const locationLabel = { robot: "On ELXIE", cards: "Cards + ELXIE", app: "App + ELXIE" };
 

@@ -49,7 +49,18 @@
   box-shadow: 0 0 0 4px var(--route), 0 6px 0 var(--route);
   font-size: .9375rem;
 }
-.gate svg { color: var(--elxie-warning); }
+.gate svg, .gate img { flex-shrink: 0; }
+.gate svg { color: #096954; }
+.gate[data-locked] {
+  background: #e6edf2;
+  color: #475e72;
+  box-shadow: 0 0 0 4px #8196a5, 0 6px 0 #647a8c;
+}
+.gate[data-locked] svg { color: inherit; }
+.gate[aria-current] {
+  background: #fff6bd;
+  box-shadow: 0 0 0 4px #ffbc24, 0 6px 0 #d18413;
+}
 .trail { position: relative; }
 .road, .entry, .exit {
   position: absolute;

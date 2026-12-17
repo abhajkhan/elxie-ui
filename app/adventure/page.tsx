@@ -4,8 +4,8 @@ import { useEffect, useRef } from "react";
 import { useSimulatedTrail } from "@/components/DeveloperSlots";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Flag, LockKeyhole, LockOpen, Sparkles, Star } from "lucide-react";
-import { chapters, locationLabel, missionCount } from "@/data/adventures";
+import { ArrowRight, LockKeyhole, LockOpen, Sparkles, Star } from "lucide-react";
+import { chapters, locationLabel, missionCount, trailStops } from "@/data/adventures";
 import { StatusPill } from "@/components/ui/primitives";
 import { GlossyButton } from "@/components/ui/GlossyButton";
 import styles from "./trail.module.css";
@@ -71,28 +71,40 @@ function Road({ count, open }: { count: number; open: number }) {
   </svg>;
 }
 
-const ids = chapters.flatMap(chapter => chapter.missions.map(mission => mission.id));
+function Gate({ position, open }: { position: number; open: number }) {
+  const locked = position >= open;
+  const latest = position === open - 1;
+  const Lock = locked ? LockKeyhole : LockOpen;
+  return <div className={styles.gate} data-chapter={position === 0 ? "1" : undefined}
+    data-locked={locked || undefined} aria-current={latest ? "step" : undefined}>
+    {latest && <Image src="/brand/elxie-happy.svg" alt="ELXIE" width={54} height={41} unoptimized />}
+    <span>{trailStops[position].name}{position === 0 && " · Pat ELXIE’s head"}</span>
+    <Lock size={20} aria-hidden="true" />
+    <span className="sr-only">{locked ? "Locked" : latest ? "You’re here" : "Unlocked"}</span>
+  </div>;
+}
 
 export default function AdventurePage() {
   const trail = useSimulatedTrail();
-  const open = trail?.length ?? 1;
-  const current = useRef<HTMLAnchorElement>(null);
+  const open = trail?.length ?? 2;
+  const map = useRef<HTMLElement>(null);
   const previous = useRef(open);
   useEffect(() => {
-    if (previous.current !== open) current.current?.scrollIntoView({ block: "center" });
+    if (previous.current !== open) map.current?.querySelector('[aria-current="step"]')?.scrollIntoView({ block: "center" });
     previous.current = open;
   }, [open]);
+  const latestStop = trailStops[open - 1];
   const total = trail?.reduce((sum, value) => sum + value, 0);
-  return <main className="elxie-page"><div className="elxie-content elxie-stack">
+  return <main ref={map} className="elxie-page"><div className="elxie-content elxie-stack">
     <div className="elxie-modal-heading">
       <h1 className="elxie-title">Adventure</h1>
       <StatusPill tone="warning" icon={<Star />}>{total === undefined ? "Stars unavailable" : `${total} test stars`}</StatusPill>
     </div>
-    <p>{trail ? "Simulation · " : ""}Follow ELXIE to mission {ids[open - 1]}. Browse chapters to preview all {missionCount} missions.</p>
+    <p>{trail ? "Simulation · " : ""}{latestStop ? `Follow ELXIE to ${latestStop.id ? "mission " + latestStop.id : latestStop.name}.` : "Unlock Wake up to begin."} Browse chapters to preview all {missionCount} missions.</p>
     <GlossyButton href="/playground" icon="map">Browse chapters</GlossyButton>
-    <div className={styles.gate} data-chapter="1"><Sparkles aria-hidden="true" /> Wake up · Pat ELXIE’s head</div>
+    <Gate position={0} open={open} />
     {chapters.map(chapter => {
-      const offset = ids.indexOf(chapter.missions[0].id);
+      const offset = trailStops.findIndex(stop => stop.id === chapter.missions[0].id);
       return <section key={chapter.number} className={styles.chapter} data-chapter={chapter.number}>
         <div className={styles.region}>
           <Connector className={styles.entry} active={open > offset} />
@@ -128,7 +140,7 @@ export default function AdventurePage() {
                 return <li key={mission.id}>
                   {locked ? <div className={styles.stop} data-locked>{contents}</div> :
                     <Link href={`/playground/${mission.id}`} className={styles.stop}
-                      ref={latest ? current : undefined} aria-current={latest ? "step" : undefined}
+                      aria-current={latest ? "step" : undefined}
                       aria-label={`${mission.id} ${mission.name}, ${latest ? "current mission" : "unlocked"}, ${trail ? stars + " of 3 test stars" : "stars unavailable"}`}>
                       {contents}
                     </Link>}
@@ -139,7 +151,7 @@ export default function AdventurePage() {
           </div>
           <Connector className={styles.exit} active={open > offset + chapter.missions.length} />
         </div>
-        <div className={styles.gate}><Flag size={20} aria-hidden="true" />{chapter.milestone}</div>
+        <Gate position={offset + chapter.missions.length} open={open} />
       </section>;
     })}
     <GlossyButton href="/journal" icon="journal">My Explorer Journal</GlossyButton>

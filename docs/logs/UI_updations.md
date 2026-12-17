@@ -282,3 +282,9 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 - Typecheck and lint passed. All 44 tests passed via Node with the tsx loader after the sandbox blocked the npm test IPC socket. Verified rendered markup at all 22 unlock positions. The production build timed out after 90 seconds and Webpack could not parse TypeScript configuration output. Browser interaction and robot scoring remain unverified.
 - Corrected the [road alignment](../../app/adventure/page.tsx) by ending curves at the exact centre of each chapter edge and sizing straight connectors from the [layout gaps](../../app/adventure/trail.module.css). The approach to each mission runs vertically through the stars. The coloured and remaining paths share the same geometry.
 - Alignment checks passed for the rendered SVG endpoints and all mission centres across 22 unlock states. Typecheck, lint and 44 tests passed using the same Node test fallback. The sandboxed build timed out. Browser layout remains unverified.
+
+### Unlockable Adventure milestones
+
+- Added Wake up and each chapter milestone to the shared trail order. DEV starts with all 27 stops locked and can reset to that state. Each unlock moves ELXIE and extends the route. Only the 22 missions accept test stars.
+- Added lock icons and current-stop highlighting to the five extra stops. Outside simulation, retained the existing starting position at mission 1.1. Added tests for the full order, star totals and reset.
+- Typecheck, lint and 44 tests passed via the Node test fallback after the npm test socket was blocked. Checked rendered markup for all 28 map states including the locked start. Production build timed out. Browser and hardware interactions remain unverified.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { missionCount } from "../../data/adventures";
+import { chapters, missionCount, trailStops } from "../../data/adventures";
 import { simulateTrail, supportsDeveloperControls } from "./developerControls";
 
 test("developer controls cover companion pages and exclude driving, gameplay and standalone routes", () => {
@@ -10,16 +10,27 @@ test("developer controls cover companion pages and exclude driving, gameplay and
     assert.equal(supportsDeveloperControls(path), false, path);
 });
 
-test("trail simulation opens one mission at a time and preserves only explicitly selected stars", () => {
-  let stars: readonly number[] = [0];
-  for (let i = 1; i < missionCount; i++) {
-    stars = simulateTrail(stars, i % 4, missionCount);
-    stars = simulateTrail(stars, "next", missionCount);
-    assert.equal(stars.length, i + 1);
-    assert.equal(stars.at(-2), i % 4);
+test("Wake up and each milestone unlock separately without earning stars", () => {
+  assert.equal(trailStops.length, missionCount + 5);
+  assert.equal(trailStops[0].name, "Wake up");
+  let stars: readonly number[] = [];
+  assert.equal(simulateTrail(stars, 3), stars);
+  stars = simulateTrail(stars, "next");
+  assert.equal(simulateTrail(stars, 3), stars);
+  for (const chapter of chapters) {
+    for (const mission of chapter.missions) {
+      assert.equal(trailStops[stars.length].id, mission.id);
+      stars = simulateTrail(stars, "next");
+      assert.equal(stars.at(-1), 0);
+      for (const invalid of [-1, 4, 1.5]) assert.equal(simulateTrail(stars, invalid), stars);
+      stars = simulateTrail(stars, 3);
+    }
+    assert.equal(trailStops[stars.length].name, chapter.milestone);
+    stars = simulateTrail(stars, "next");
+    assert.equal(simulateTrail(stars, 3), stars);
     assert.equal(stars.at(-1), 0);
   }
-  for (const action of ["next", -1, 4, 1.5] as const)
-    assert.equal(simulateTrail(stars, action, missionCount), stars);
-  assert.deepEqual(simulateTrail(stars, "reset", missionCount), [0]);
+  assert.equal(stars.reduce((sum, n) => sum + n, 0), missionCount * 3);
+  assert.equal(simulateTrail(stars, "next"), stars);
+  assert.deepEqual(simulateTrail(stars, "reset"), []);
 });
