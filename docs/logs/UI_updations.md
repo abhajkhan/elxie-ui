@@ -316,3 +316,9 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 - Moved the Home profile, switch and settings controls inside the [robot card](../../components/home/RobotCard.tsx). Extended the orange background to the top and both sides of the screen with square top corners and rounded lower corners. Kept safe-area padding around the controls and capped the avatar size on wide screens.
 - Kept the trust, battery and Bluetooth buttons on the lower edge and the Adventure and play sections at their existing width.
 - Typecheck and lint passed. All 45 tests passed using Node with the tsx loader after the sandbox blocked the npm test socket. Compiled the card CSS and verified rendered markup with mock profile controls and offline robot state. Production build timed out. Browser layout, physical safe areas and hardware interactions remain unverified.
+
+### Chapter mission lists
+
+- Redesigned the four [chapter mission lists](../../components/adventure/ChapterPreview.tsx) with blue, pink, amber and lavender backgrounds, the matching ELXIE portrait and landscape, numbered mission cards and a gold trophy treatment for each final challenge.
+- Added direct navigation to both the map and Browse Chapters. Kept every mission preview accessible and left individual instruction pages unchanged. Lists use one column on phones and two on wider screens.
+- Verified rendered navigation and all 22 mission links and detail pages. Both CSS modules compiled. Typecheck, lint and 45 tests passed using Node with the tsx loader after the npm test socket was blocked. The production build timed out and browser visuals remain unverified.

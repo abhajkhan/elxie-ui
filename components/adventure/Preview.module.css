@@ -1,20 +1,12 @@
-.chapter, .hero, .notes {
+.hero, .notes {
   background: white;
   border: 1px solid var(--elxie-line);
   border-radius: 1.25rem;
   overflow: hidden;
 }
-.chapter {
-  display: grid;
-  grid-template-columns: 30% minmax(0,1fr) 1.5rem;
-  align-items: center;
-  padding-right: .5rem;
-}
-.chapter > svg:first-child { height: 100%; background: var(--tint); }
-.chapter > div, .hero > div { padding: .875rem; }
-.chapter :is(h2,h3) { font-size: 1.2rem; }
-.chapter:hover, .stamp:hover { border-color: var(--elxie-ink); }
-.chapter small, .hero small { font-weight: 800; color: var(--elxie-muted); }
+.hero > div { padding: .875rem; }
+.stamp:hover { border-color: var(--elxie-ink); }
+.hero small { font-weight: 800; color: var(--elxie-muted); }
 .back { display: inline-flex; align-items: center; gap: .4rem; min-height: 3rem; font-weight: 800; }
 .speech { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .75rem; }
 .speech p { padding: 1rem; border-radius: 1.25rem 1.25rem 1.25rem 0; background: var(--tint); font-weight: 800; }

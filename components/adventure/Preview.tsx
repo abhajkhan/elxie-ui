@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Blocks, ChevronRight, Gamepad2, Gauge, Layers, Route, Star, Waves } from "lucide-react";
+import { ArrowLeft, Blocks, Gamepad2, Gauge, Layers, Route, Star, Waves } from "lucide-react";
 import { locationLabel, type Chapter, type Mission } from "@/data/adventures";
 import { Card, StatusPill } from "../ui/primitives";
 import { ElxieRobot } from "../ui/ElxieRobot";
@@ -21,24 +21,6 @@ export function Stamp({ mission }: { mission: Mission }) {
 
 function BackToAdventure() {
   return <Link href="/adventure" className={styles.back}><ArrowLeft size={19} aria-hidden="true" /> Back to Adventure</Link>;
-}
-
-export function ChapterPreview({ chapter }: { chapter: Chapter }) {
-  return <div className="elxie-stack" data-chapter={chapter.number}>
-    <BackToAdventure />
-    <div className={styles.hero}>
-      <Scene mission={chapter.missions[chapter.missions.length - 1]} />
-      <div><small>Adventure {chapter.number}</small><h1 className="elxie-title">{chapter.title}</h1>
-        <p>{chapter.description}</p></div>
-    </div>
-    <h2 className="elxie-section-title">Mission previews</h2>
-    {chapter.missions.map(mission => <Link className={styles.chapter} key={mission.id} href={`/playground/${mission.id}`}>
-      <Scene mission={mission} />
-      <div><small>{mission.id}{mission.challenge && " · Big challenge"}</small>
-        <h3>{mission.name}</h3><p className="elxie-caption">{locationLabel[mission.where]}</p></div>
-      <ChevronRight aria-hidden="true" />
-    </Link>)}
-  </div>;
 }
 
 export function MissionPreview({ chapter, mission }: { chapter: Chapter; mission: Mission }) {
