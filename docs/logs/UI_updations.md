@@ -328,3 +328,8 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 - Checked the two entry points and Clerk’s built-in SignUp form. Adjusted the [auth form gutters](../../components/ui/AuthScreen.module.css) on narrow screens to allow for a 300px Turnstile widget and the existing card padding. Welcome and family setup retain their spacing. No authentication or challenge settings changed. The live failure has not been reproduced.
 - Found Turnstile error 600010 in the local browser log before the missing-widget warning. Added a collapsible recovery option below Clerk’s sign-up form. Restarting uses a full GET to /sign-up without submitting credentials. Kept Clerk’s routing and protection intact. A successful live challenge remains unverified.
 - Typecheck and lint passed. All 45 tests passed via the Node test fallback after the sandbox blocked the npm test socket. Checked calculated form width and rendered recovery markup with a mock Clerk form. Production build timed out. Neither Google nor password sign-up was tested against live Clerk.
+
+### Development account reset
+
+- Reset the requested development account’s family and game progress in a single database transaction. Verified that the parent record remains and no family or progress records remain for that account. No credentials, user identifiers or child details are recorded here. Browser storage and physical robot state were not accessed.
+- Repeated the development reset on request. Removed the newly created family record and verified that the parent record remains with no family or progress records. Browser and robot storage were unchanged.
