@@ -224,3 +224,7 @@ Added a floating **DEV** button in development after the first dashboard visit. 
 After signup or a fresh sign-in, [ELXIE](../components/LoginGreeting.tsx) jumps into the center, waves on the viewer’s left with the thumb facing inward and says “Hi, I’m ELXIE!” in a thought bubble. Tap to skip or wait 3.6 seconds. Reduced motion shows a still greeting. Refreshing an approved session and returning to Home do not replay it.
 
 The Connect ELXIE popup waits for the login greeting to finish or be skipped. Home continues loading in the background.
+
+### UI redesign workflow
+
+Added a [Git workflow guide](UI_REDESIGN_WORKFLOW.md) for saving the pre-redesign reference, comparing screens and restoring individual components while retaining unrelated work.

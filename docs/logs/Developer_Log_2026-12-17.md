@@ -38,3 +38,8 @@
 - Flipped the glove at the left wrist and adjusted the wave angles so the thumb points toward ELXIE.
 - Deferred the Connect ELXIE dialog during login greetings. Preserved the pending request and rechecked connection state at dismissal. Updated navigation and regression checks.
 - Typecheck, lint and 43 tests passed. An isolated render check covered all eight combinations of greeting visibility, connection and pending request. Browser and production build verification were not run for this fix.
+
+## UI redesign workflow
+
+- Added the [Git reference](../UI_REDESIGN_WORKFLOW.md) and linked it from the documentation index and UI history. Recorded the reference commit `c5af778` and examples for selective restoration, recovery, worktrees and fork synchronization. No baseline tag or redesign branch was created in the project.
+- Verified guide links and component paths. Tested selective restoration, cancellation, revert and worktree creation and removal in a temporary Git repository using the baseline Adventure, Home and Journal files.

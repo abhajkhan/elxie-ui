@@ -4,6 +4,7 @@ Start with the [development plan](COMPANION_APP_DEVELOPMENT_PLAN.md) for the roa
 
 | I want to… | Read |
 | --- | --- |
+| Redesign one UI element and restore it later | [Reversible Git workflow](UI_REDESIGN_WORKFLOW.md) |
 | Build a screen using existing components | [UI design system](UI_DESIGN_SYSTEM.md) |
 | Trace a route, profile switch or parent action | [App navigation](APP_NAVIGATION.md) |
 | Look up a mission or chapter milestone | [Adventure missions](ADVENTURE_MISSIONS.md) |
