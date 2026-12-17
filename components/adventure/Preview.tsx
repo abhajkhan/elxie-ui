@@ -19,16 +19,6 @@ export function Stamp({ mission }: { mission: Mission }) {
   </Link>;
 }
 
-export function ChapterCard({ chapter }: { chapter: Chapter }) {
-  return <Link href={`/playground/${chapter.number}`} className={styles.chapter} data-chapter={chapter.number}>
-    <Scene mission={chapter.missions[chapter.missions.length - 1]} />
-    <div><small>Adventure {chapter.number}</small><h2>{chapter.title}</h2>
-      <p className="elxie-caption">{chapter.missions.length} missions · {chapter.theme}</p>
-    </div>
-    <ChevronRight aria-hidden="true" />
-  </Link>;
-}
-
 function BackToAdventure() {
   return <Link href="/adventure" className={styles.back}><ArrowLeft size={19} aria-hidden="true" /> Back to Adventure</Link>;
 }

@@ -294,3 +294,9 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 - Connected [Your adventure](../../components/home/HomeAdventure.tsx) to the map’s latest unlocked stop. The chapter badge, title, mission count, theme, artwork and destination change together. Wake up and reset show Adventure 1. Each milestone keeps its own chapter until the next mission unlocks.
 - Kept the original card layout and added matching illustrated scenes for Card Magic, ELXIE Can See! and Road Builders with different ELXIE expressions and chapter colours. Added tests for chapter selection across the trail.
 - Verified rendered Home and map markup across all 28 states and inspected the four composed illustrations. Typecheck, lint and all 45 tests passed using the Node test fallback after the sandbox blocked the npm test socket. Production build timed out. Signed-in browser navigation and live robot integration remain unverified.
+
+### Browse chapters
+
+- Redesigned [Browse chapters](../../app/playground/page.tsx) with a sky-to-mint background, illustrated hills, a waving ELXIE, chapter and mission totals, and the shared glossy map button.
+- Shared the [illustrated chapter card](../../components/adventure/ChapterCard.tsx) with Home to keep all four landscapes, expressions and colours consistent. Cards stack on phones and use two columns on larger screens. All chapter preview links remain available.
+- Typecheck and lint passed. All 45 tests passed via Node with the tsx loader after the npm test socket was blocked. Verified rendered headings, chapter and map destinations, all 28 Home states and the composed mascot artwork. Production build timed out. Full browser layout remains unverified.
