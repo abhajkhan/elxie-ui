@@ -24,7 +24,8 @@
   background: #ffffffcc;
   font-weight: 700;
 }
-.start { background: #C2410C; border-color: #C2410C; box-shadow: 0 4px 0 #8a2c06; }
+/* Doubled class beats the shared .elxie-button variants regardless of stylesheet order. */
+.hero .start.start { background: #C2410C; border-color: #C2410C; box-shadow: 0 4px 0 #8a2c06; }
 .hero a { margin-top: .25rem; }
 
 .saved {
