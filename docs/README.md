@@ -8,6 +8,7 @@ Start with the [development plan](COMPANION_APP_DEVELOPMENT_PLAN.md) for the roa
 | Build a screen using existing components | [UI design system](UI_DESIGN_SYSTEM.md) |
 | Trace a route, profile switch or parent action | [App navigation](APP_NAVIGATION.md) |
 | Look up a mission or chapter milestone | [Adventure missions](ADVENTURE_MISSIONS.md) |
+| Plan mission data, storage and robot–app–server sync | [Game data and sync](GAME_DATA_AND_SYNC.md) |
 | Run automated checks or try the simulator | [Testing guide](TESTING_GUIDE.md) |
 | Assess a release candidate | [Release readiness](RELEASE_READINESS.md) |
 | Check robot responsibilities and messages | [System design](New%20Architecture%20and%20System%20Design.md) and [JSON contract](Communication_JSON_Contract.md) |
