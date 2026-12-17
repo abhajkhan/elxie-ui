@@ -228,3 +228,11 @@ The Connect ELXIE popup waits for the login greeting to finish or be skipped. Ho
 ### UI redesign workflow
 
 Added a [Git workflow guide](UI_REDESIGN_WORKFLOW.md) for saving the pre-redesign reference, comparing screens and restoring individual components while retaining unrelated work.
+
+### Home robot card
+
+[ELXIE’s card](../components/home/RobotCard.tsx) now has a circular amber background and metallic rim. Tap the floating avatar for fullscreen, the heart for Trust or the battery for connection status and the existing Robot and Remote readings. The battery symbol opens the readings and stays the same at every charge level. Data sources and scoring are unchanged.
+
+### Home profile controls
+
+Matched the profile row to the dashboard reference with a cyan animal badge, navy explorer name and glossy orange profile and Settings buttons. The Settings lock retains its 1.5-second hold gesture.

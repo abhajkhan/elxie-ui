@@ -43,3 +43,15 @@
 
 - Added the [Git reference](../UI_REDESIGN_WORKFLOW.md) and linked it from the documentation index and UI history. Recorded the reference commit `c5af778` and examples for selective restoration, recovery, worktrees and fork synchronization. No baseline tag or redesign branch was created in the project.
 - Verified guide links and component paths. Tested selective restoration, cancellation, revert and worktree creation and removal in a temporary Git repository using the baseline Adventure, Home and Journal files.
+
+## Home robot card
+
+- Created the local tag `ui-v1.0` at `c5af778` and branched `ui-redesign` from `68cb6d3`. The intervening commit contained documentation only.
+- Isolated the [Home robot card](../../components/home/RobotCard.tsx) and [styles](../../components/home/RobotCard.module.css). Retained the floating avatar, fullscreen view and Trust calculation. The top-right battery button opens the existing readings and connection status. The bottom heart opens Trust.
+- Adjusted the greeting accents for narrow screens and documented the design. To restore only this card after committing, follow the [selective restore guide](../UI_REDESIGN_WORKFLOW.md#4-restore-selectively) for `components/HomeDashboard.tsx`, `components/home/RobotCard.tsx` and `components/home/RobotCard.module.css`. The two new files are absent from the baseline. If other dashboard work follows, revert the focused card commit or select just the card edits.
+- Verified the isolated card in Chromium at 320, 390 and 768px with simulated Bluetooth and Trust data. All three controls opened, idle animation was present, and zero and unavailable readings stayed distinct. All 43 tests, typecheck, lint and production build passed. Live robot behavior was not tested.
+
+## Home profile controls
+
+- Scoped the new badge, typography and orange controls to the Home explorer row in [FamilySetup.module.css](../../components/FamilySetup.module.css). The profile picker, Journal, shared button behavior and robot card are unchanged by this edit.
+- Verified 320, 390 and 768px layouts in isolated Chromium with both animal profiles, a 14-character name, simulated profile switching, the short-press hint and the full keyboard hold. All 43 tests, typecheck, lint and production build passed.
