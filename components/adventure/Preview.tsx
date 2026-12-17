@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, Blocks, ChevronRight, Gamepad2, Gauge, Layers, Route, Star, Waves } from "lucide-react";
 import { locationLabel, type Chapter, type Mission } from "@/data/adventures";
-import { Card, StatusPill } from "../ui/primitives";
+import { StatusPill } from "../ui/primitives";
 import { ElxieRobot } from "../ui/ElxieRobot";
 import { Scene } from "./Scene";
 import styles from "./Preview.module.css";
@@ -63,9 +63,9 @@ export function MissionPreview({ chapter, mission }: { chapter: Chapter; mission
         <h1 className="elxie-title">{mission.name}</h1></div>
     </div>
     <div className={styles.speech}><ElxieRobot size={84} floating /><p>{mission.say}</p></div>
-    <Card><h2 className="elxie-section-title">Your job</h2><p>{mission.job}</p></Card>
+    <div className={styles.panel}><h2 className="elxie-section-title">Your job</h2><p>{mission.job}</p></div>
     <div><h2 className="elxie-section-title">You need</h2>
-      <ul className="elxie-row mt-2">{mission.materials.map(item => <li key={item}><StatusPill>{item}</StatusPill></li>)}</ul>
+      <ul className={`elxie-row mt-2 ${styles.materials}`}>{mission.materials.map(item => <li key={item}>{item}</li>)}</ul>
     </div>
     {mission.steps && <details className={styles.notes}><summary>How it works</summary>
       <ol className="list-decimal pl-5">{mission.steps.map(step => <li key={step}>{step}</li>)}</ol>
@@ -73,14 +73,14 @@ export function MissionPreview({ chapter, mission }: { chapter: Chapter; mission
     <details className={styles.notes}><summary>Hints</summary>
       <ul className="list-disc pl-5">{mission.hints.map(hint => <li key={hint}>{hint}</li>)}</ul>
     </details>
-    <Card>
+    <div className={styles.panel}>
       <h2 className="elxie-section-title">Star challenges</h2>
       {["Finish the mission", "Try another way", mission.bonus].map((goal, index) =>
         <div className={styles.goal} key={goal}>
-          <span aria-label={`${index+1} stars`}>{Array.from({ length: index+1 }, (_, i) => <Star key={i} size={16} aria-hidden="true" />)}</span>
+          <span aria-label={`${index+1} stars`}>{Array.from({ length: index+1 }, (_, i) => <Star key={i} size={18} aria-hidden="true" />)}</span>
           {goal}
         </div>)}
-    </Card>
+    </div>
     <details className={styles.notes}><summary>What you’ll discover</summary><p>{mission.learn}</p></details>
     <p className="elxie-caption">Mission play and star tracking are coming soon.</p>
     <Link href="/adventure" className="elxie-button">Back to the adventure map</Link>
