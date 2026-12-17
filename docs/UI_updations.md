@@ -256,3 +256,7 @@ The chapter card is a solid sunshine card with a vector trail scene behind ELXIE
 ### Profile picker
 
 **Who’s playing?** now starts near the top of the screen instead of centring vertically, so the robot and player cards sit higher.
+
+### Journal sticker book
+
+The [Journal](../app/journal/page.tsx) follows the Home flat candy style. A lilac cover shows the child’s animal on a tilted white sticker, a peeking ELXIE and white tallies for missions and stars. Each chapter is a coloured page (mint, bubblegum, sunshine, sky) with a numbered badge, a round arrow to the chapter and white dashed sticker slots for its missions. Progress still reads zero until robot scoring arrives; nothing is fabricated.

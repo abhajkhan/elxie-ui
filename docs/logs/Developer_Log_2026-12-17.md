@@ -83,3 +83,9 @@
 - To return to the glossy adventure card, restore `components/home/HomeAdventure.tsx` and its stylesheet from `d9c7b6e`.
 - Checked both sections in a headless Chromium render of a standalone mock-up at 398px. All 43 tests, typecheck, lint and the production build passed. The real Home page remains unverified in a browser.
 - Reverted **Browse all chapters** to its glossy design from `d9c7b6e` at the user’s request. Its markup and rules are scoped to `.browse`, `.map` and `.mascot` in [HomeAdventure.module.css](../../components/home/HomeAdventure.module.css); the flat chapter card is unchanged.
+
+## Journal sticker book
+
+- Started from `ui-redesign` commit `b0ed0ba`. Restyled [the Journal page](../../app/journal/page.tsx) with a scoped [stylesheet](../../app/journal/Journal.module.css). The shared `Stamp` component and `Preview.module.css` are unchanged; the Journal only overrides stamp border, fill and tilt inside its own grid. Links, labels and the zero progress values are unchanged.
+- To return to the previous Journal, restore `app/journal/page.tsx` from `b0ed0ba` and remove `app/journal/Journal.module.css`.
+- Checked the layout in a headless Chromium render of a standalone mock-up at 398px. All 43 tests, typecheck, lint and the production build passed. The real page remains unverified in a browser.

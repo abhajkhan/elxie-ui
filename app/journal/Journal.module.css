@@ -1,0 +1,107 @@
+/* Sticker-book Journal in the flat candy style used on Home. */
+.journal { display: grid; gap: 1rem; min-width: 0; }
+
+.cover, .page {
+  position: relative;
+  min-width: 0;
+  border-radius: 1.5rem;
+  background: var(--fill);
+  box-shadow: 0 5px 0 var(--ledge);
+  color: var(--elxie-ink);
+}
+
+.cover {
+  --fill: #E6DBFF;
+  --ledge: #B79CF2;
+  display: grid;
+  gap: .875rem;
+  padding: 1rem;
+  overflow: hidden;
+}
+.owner { display: flex; align-items: center; gap: .875rem; padding-right: 22%; }
+.owner h2 { font-size: 1.25rem; }
+.owner p { margin: .125rem 0 0; font-size: .875rem; font-weight: 700; color: var(--elxie-muted); }
+.sticker {
+  flex: none;
+  width: 4.5rem;
+  padding: .3rem;
+  border-radius: 1.125rem;
+  background: white;
+  box-shadow: 0 3px 0 var(--ledge);
+  rotate: -4deg;
+}
+.tallies { display: flex; flex-wrap: wrap; gap: .5rem; }
+.tallies span {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  padding: .3rem .75rem;
+  border-radius: 999px;
+  background: white;
+  font-size: .875rem;
+  font-weight: 800;
+}
+.tallies svg { width: 1.05rem; height: auto; color: #E8590C; }
+.tallies span:last-child svg { color: #E8B65E; fill: #FFD45C; }
+.mascot {
+  position: absolute;
+  right: -.75rem;
+  top: .5rem;
+  width: 30%;
+  max-width: 8rem;
+  height: auto;
+  rotate: 8deg;
+  pointer-events: none;
+}
+
+.page { display: grid; gap: .75rem; padding: .875rem; }
+.page[data-page="1"] { --fill: #CFF3D6; --ledge: #7FD495; --dash: #3E9B57; }
+.page[data-page="2"] { --fill: #FFD3DF; --ledge: #F59AB4; --dash: #C9577A; }
+.page[data-page="3"] { --fill: #FFE7A3; --ledge: #F2C14E; --dash: #B7861A; }
+.page[data-page="4"] { --fill: #CDEBFF; --ledge: #7CC4F2; --dash: #3A86C0; }
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  min-height: var(--elxie-touch);
+  color: inherit;
+  text-decoration: none;
+}
+.heading h2 { flex: 1; min-width: 0; font-size: 1.2rem; }
+.number, .go {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 3px 0 var(--ledge);
+}
+.number { font: 600 1.125rem/1 var(--elxie-font-display); }
+.go { color: #E8590C; }
+.go svg { width: 60%; height: auto; }
+
+/* Restyles the shared Stamp only inside the Journal: white sticker slots, gently tilted. */
+.stamps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.25rem), 1fr)); gap: .625rem; }
+.stamps > a {
+  border: 2px dashed var(--dash);
+  background: white;
+  transition: transform 120ms ease;
+}
+.stamps > a:nth-child(odd) { rotate: -1.5deg; }
+.stamps > a:nth-child(even) { rotate: 1.5deg; }
+.stamps > a:active { transform: scale(.96); }
+.stamps > a > span:first-child svg { color: var(--dash); }
+
+.count {
+  justify-self: start;
+  padding: .2rem .7rem;
+  border-radius: 999px;
+  background: #ffffffa6;
+  font-size: .8125rem;
+  font-weight: 800;
+}
+
+@media (prefers-reduced-motion: reduce) { .stamps > a { transition: none; } }
