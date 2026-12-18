@@ -1,25 +1,16 @@
 "use client";
+import { FreeRide } from "./freeRide";
+import { object } from "./product";
 import type { Profile, ProfileList, Registration } from "../robot/RobotLink";
 
 import { BleTransport, type VmChannel } from "./transport";
 import {
   PROTOCOL_VERSION,
-  type AckPayload,
   type AnyProtocolMessage,
-  type ButtonInputPayload,
-  type CanonicalGameId,
   type DeviceInfoPayload,
-  type DirectionInputPayload,
   type GameResultPayload,
-  type GameStartedPayload,
   type GameStatePayload,
-  type HelloAckPayload,
-  type InputPayload,
   type InboundProtocolMessage,
-  type JoystickInputPayload,
-  type LevelDefinitionAckPayload,
-  type LevelDefinitionPayload,
-  type PongPayload,
   type ProtocolEnvelope,
   type GameResultMessage,
   type GameFeedbackMessage,
@@ -28,10 +19,8 @@ import {
   type ProtocolErrorPayload,
   type ResultsSyncPayload,
   type TelemetryPayload,
-  type JoyStickDir,
   type SignalChangeEventPayload,
   type SignalChangeMessage,
-  type TaskStartedPayload,
 } from "@/types/protocol";
 
 type RequestResolver = {
@@ -41,6 +30,7 @@ type RequestResolver = {
 };
 
 export class ProtocolClient {
+  readonly ride: FreeRide;
   private transport: BleTransport;
   private messageCounter = 0;
   private isHandshakeDone = false;
@@ -62,6 +52,10 @@ export class ProtocolClient {
 
   constructor(transport?: BleTransport) {
     this.transport = transport ?? new BleTransport();
+    this.ride = new FreeRide(
+      (line, current, urgent) => this.transport.write(line, current, urgent),
+      process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_ELXIE_FREE_RIDE === "true",
+    );
     this.setupTransportListeners();
   }
 
@@ -73,7 +67,7 @@ export class ProtocolClient {
   }
 
   /**
-   * Returns true if version handshake (hello <-> hello_ack) has successfully completed.
+   * Returns true if version handshake (device.hello) has successfully completed.
    */
   isHandshakeComplete(): boolean {
     return this.isConnected() && this.isHandshakeDone;
@@ -90,24 +84,15 @@ export class ProtocolClient {
    * Connect transport, perform Protocol v1 handshake, and fetch device info.
    */
   async connect(deviceName?: string): Promise<DeviceInfoPayload | null> {
-    console.info("[ProtocolClient] Beginning connection and handshake", { deviceName });
-    await this.transport.connect(deviceName);
-    console.info("[ProtocolClient] Transport connected; sending hello");
-
     try {
-      const helloAck = await this.sendHello();
-      console.info("[ProtocolClient] Hello acknowledgement received", helloAck);
-      if (!helloAck.accepted) {
-        throw new Error(
-          `Protocol v1 handshake rejected by robot (version ${helloAck.protocolVersion}).`,
-        );
-      }
-
+      await this.transport.connect(deviceName);
+      const hello = await this.ride.connect();
       this.isHandshakeDone = true;
-      console.info("[ProtocolClient] Handshake complete; requesting device info");
-      const info = await this.requestDeviceInfo();
-      console.info("[ProtocolClient] Device info received", info);
-      return info;
+      // Identity is still a legacy request until P3. A product-only device
+      // can show live state without being eligible for family registration.
+      const info = await this.requestDeviceInfo().catch(() => null);
+      if (!this.isHandshakeComplete()) throw new Error("ELXIE disconnected");
+      return info && { ...info, firmware: hello.firmware };
     } catch (error) {
       console.error("[ProtocolClient] Connect/handshake failed", error);
       this.disconnect();
@@ -120,6 +105,7 @@ export class ProtocolClient {
    */
   disconnect(): void {
     console.info("[ProtocolClient] Disconnect requested", { pendingRequests: this.pendingRequests.size });
+    this.ride.disconnect();
     this.isHandshakeDone = false;
     this.rejectAllPendingRequests("Protocol client disconnected.");
     this.transport.disconnect();
@@ -136,198 +122,18 @@ export class ProtocolClient {
   /* ─── Outbound Protocol Operations ────────────────────────────────── */
 
   /**
-   * Send Protocol v1 version handshake request.
-   */
-  async sendHello(): Promise<HelloAckPayload> {
-    return this.sendRequest<HelloAckPayload>("hello", {
-      client: "elxie-web",
-      clientVersion: "1.0.0",
-      protocolVersion: PROTOCOL_VERSION,
-    });
-  }
-
-  /**
    * Request robot device information and capabilities.
    */
   async requestDeviceInfo(): Promise<DeviceInfoPayload> {
-    const info = await this.sendRequest<DeviceInfoPayload>(
-      "device_info_request",
-      {},
-    );
-    for (const sub of this.deviceInfoSubscribers) {
-      try {
-        sub(info);
-      } catch (err) {
-        console.error("[ProtocolClient] Error in deviceInfo subscriber:", err);
-      }
-    }
-    return info;
+    return this.sendRequest<DeviceInfoPayload>("device_info_request", {}, 2000);
   }
 
-  /**
-   * Send normalized input message (joystick, direction, or button).
-   */
-  async sendInput(payload: InputPayload): Promise<void> {
-    await this.sendUncorrelatedMessage("input", payload, true);
+  async setLedColor(r: number, g: number, b: number) {
+    await this.ride.feedback("feedback.setLedColor", { r, g, b });
   }
 
-  /**
-   * Convenience helper to send normalized joystick input.
-   */
-  async sendJoystickInput(
-    direction: JoyStickDir,
-    magnitude?: number,
-  ): Promise<void> {
-    const payload: JoystickInputPayload = {
-      inputType: "joystick",
-      dir: direction,
-      ...(magnitude !== undefined
-        ? { magnitude: Math.round(Math.max(0, Math.min(1, magnitude)) * 1000) / 1000 }
-        : {}),
-    };
-
-    await this.sendInput(payload);
-  }
-
-  /**
-   * Convenience helper to send normalized direction input.
-   */
-  async sendDirectionInput(
-    direction: JoyStickDir,
-  ): Promise<void> {
-    const payload: DirectionInputPayload = {
-      inputType: "direction",
-      direction,
-    };
-    await this.sendInput(payload);
-  }
-
-  /**
-   * Convenience helper to send normalized button input.
-   */
-  async sendButtonInput(
-    button: "up" | "down" | "left" | "right" | "select" | "back" | "start" | "stop",
-    pressed: boolean,
-  ): Promise<void> {
-    const payload: ButtonInputPayload = {
-      inputType: "button",
-      button,
-      pressed,
-    };
-    await this.sendInput(payload);
-  }
-
-  /** Set the robot's RGB LED strip using the Protocol v1 hardware command. */
-  async setLedColor(r: number, g: number, b: number): Promise<void> {
-    const envelope = {
-      v: PROTOCOL_VERSION,
-      type: "command",
-      command: "led_set",
-      r: Math.round(Math.max(0, Math.min(255, r))),
-      g: Math.round(Math.max(0, Math.min(255, g))),
-      b: Math.round(Math.max(0, Math.min(255, b))),
-    };
-    await this.transport.write(JSON.stringify(envelope));
-  }
-
-  /** Play a short horn tone on the robot's buzzer. */
-  async honk(frequency = 1200, duration = 400): Promise<void> {
-    const envelope = {
-      v: PROTOCOL_VERSION,
-      type: "command",
-      command: "honk",
-      frequency: Math.max(1, Math.round(frequency)),
-      duration: Math.max(1, Math.round(duration)),
-    };
-    await this.transport.write(JSON.stringify(envelope));
-  }
-
-  /**
-   * Request game start on the robot.
-   */
-  async startGame(
-    game: CanonicalGameId,
-    level?: number,
-  ): Promise<GameStartedPayload> {
-    return this.sendCommandRequest<GameStartedPayload>("game_start", { gameId: game, level });
-  }
-
-
-  /**
-   * Request active game abort on the robot.
-   */
-  async abortGame(): Promise<void> {
-    const id = this.generateMessageId();
-    const envelope = { v: PROTOCOL_VERSION, type: "command", command: "game_abort", id, payload: {} };
-    await this.transport.write(JSON.stringify(envelope));
-  }
-
-  /**
-   * Request sequence execution start command on the robot (Reflex Dash / Echo Memory).
-   */
-  async runSeq(game: CanonicalGameId, level?: number): Promise<void> {
-    const id = this.generateMessageId();
-    const envelope = { v: PROTOCOL_VERSION, type: "command", command: "run_seq", id, payload: { gameId: game, level } };
-    await this.transport.write(JSON.stringify(envelope));
-  }
-
-  /**
-   * Request task start on the robot (Driving Pro).
-   */
-  async startTask(
-    game: CanonicalGameId,
-    level: number,
-    taskId: number,
-  ): Promise<TaskStartedPayload> {
-    const id = this.generateMessageId();
-    const envelope = {
-      v: PROTOCOL_VERSION,
-      type: "command",
-      command: "task_start",
-      id,
-      payload: { gameId: game, level, taskId },
-    };
-    await this.transport.write(JSON.stringify(envelope));
-    return { gameId: game, level, taskId, durationMs: taskId === 3 ? 9000 : 7000 };
-  }
-
-  /**
-   * Configure robot telemetry streaming.
-   */
-  async configureTelemetry(
-    enabled: boolean,
-    intervalMs?: number,
-  ): Promise<AckPayload> {
-    return this.sendRequest<AckPayload>("telemetry_config", {
-      enabled,
-      ...(intervalMs !== undefined ? { intervalMs } : {}),
-    });
-  }
-
-  /**
-   * Send acknowledgement for offline results sync stream.
-   */
-  async acknowledgeResultsSync(accepted: boolean): Promise<void> {
-    await this.sendUncorrelatedMessage("results_sync_ack", { accepted });
-  }
-
-  /**
-   * Send custom level definition payload to robot.
-   */
-  async sendLevelDefinition(
-    levelDef: LevelDefinitionPayload,
-  ): Promise<LevelDefinitionAckPayload> {
-    return this.sendRequest<LevelDefinitionAckPayload>(
-      "level_definition",
-      levelDef,
-    );
-  }
-
-  /**
-   * Send protocol ping request and await pong.
-   */
-  async ping(): Promise<PongPayload> {
-    return this.sendRequest<PongPayload>("ping", {});
+  async honk(durationMs?: number) {
+    await this.ride.feedback("feedback.honk", durationMs === undefined ? {} : { durationMs });
   }
 
   /* ─── Event Subscriptions ─────────────────────────────────────────── */
@@ -403,17 +209,6 @@ export class ProtocolClient {
     };
   }
 
-  private async sendUncorrelatedMessage<
-    TType extends string,
-    TPayload extends object,
-  >(type: TType, payload: TPayload, includeId = false): Promise<void> {
-    const envelope = this.constructEnvelope(type, payload, includeId ? this.generateMessageId() : undefined);
-    const json = JSON.stringify(envelope);
-    console.debug("[ProtocolClient] Sending message", { type, json });
-    await this.transport.write(json);
-    console.debug("[ProtocolClient] Message write completed", { type });
-  }
-
   private async sendRequest<TResponsePayload>(
     type: string,
     payload: object,
@@ -422,16 +217,6 @@ export class ProtocolClient {
     const id = this.generateMessageId();
     const envelope = this.constructEnvelope(type, payload, id);
     return this.sendCorrelatedRequest<TResponsePayload>(JSON.stringify(envelope), id, type, timeoutMs);
-  }
-
-  private async sendCommandRequest<TResponsePayload>(
-    command: string,
-    payload: object,
-    timeoutMs = 8000,
-  ): Promise<TResponsePayload> {
-    const id = this.generateMessageId();
-    const envelope = { v: PROTOCOL_VERSION, type: "command", command, id, payload };
-    return this.sendCorrelatedRequest<TResponsePayload>(JSON.stringify(envelope), id, command, timeoutMs);
   }
 
   private async sendCorrelatedRequest<TResponsePayload>(
@@ -473,6 +258,7 @@ export class ProtocolClient {
       this.transport.subscribeToConnectionChange((connected) => {
         console.info("[ProtocolClient] Transport connection event", { connected, pendingRequests: this.pendingRequests.size });
         if (!connected) {
+          this.ride.disconnect();
           this.isHandshakeDone = false;
           this.rejectAllPendingRequests("Transport connection lost.");
         }
@@ -485,25 +271,25 @@ export class ProtocolClient {
   }
 
   private handleRawMessage(raw: string): void {
-    const isTelemetry = raw.includes('"telemetry"');
-    if (!isTelemetry) {
-      console.info("[ProtocolClient] Incoming raw message", raw);
-    }
     let parsed: unknown;
-    try {
-      parsed = JSON.parse(raw);
-      if (typeof parsed === "object" && parsed !== null) {
-        const obj = parsed as Record<string, unknown>;
-        if (obj.type === "phase" || obj.game === "echo_memory" || obj.game === "echo-memory") {
-          console.log("[EchoMemory BLE PARSED]", parsed);
-        }
-      }
-    } catch (err) {
-      console.warn("[ProtocolClient] Failed to parse JSON message:", raw, err);
+    try { parsed = JSON.parse(raw); }
+    catch {
       this.emitError("INVALID_JSON", "Failed to parse incoming JSON string.");
       return;
     }
-
+    if (!object(parsed)) return;
+    if (parsed.type === "res" || parsed.type === "event" || parsed.type === "stream") {
+      this.ride.receive(parsed);
+      return;
+    }
+    // Do not accept obsolete telemetry, game results or input on a P2 link.
+    if (!["device_info", "error", "profile_list", "profile_registered", "card_event", "robot_status"].includes(String(parsed.type))) return;
+    if (parsed.type === "device_info") {
+      const info = parsed.payload;
+      if (!object(info) || typeof info.deviceId !== "string" || !info.deviceId ||
+          typeof info.name !== "string" || typeof info.model !== "string" ||
+          typeof info.firmware !== "string" || info.protocolVersion !== 1) return;
+    }
     if (!this.isValidEnvelope(parsed)) {
       console.warn("[ProtocolClient] Invalid message envelope:", parsed);
       this.emitError(

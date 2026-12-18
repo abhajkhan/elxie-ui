@@ -12,6 +12,7 @@ import {
 } from "react";
 import { incrementTrustLevel } from "@/lib/progressStore";
 import { BleRobotLink } from "@/lib/robot/BleRobotLink";
+import { initialRide, type RideState } from "@/lib/ble/freeRide";
 import { ProtocolClient } from "@/lib/ble/protocolClient";
 import type { VmChannel } from "@/lib/ble/transport";
 import type {
@@ -48,7 +49,7 @@ export type BleContextValue = {
   signalChangeEvent: SignalChangeEventPayload | null;
   protocolError: ProtocolErrorPayload | null;
   lastMessage: AnyProtocolMessage | null;
-  controlOwner: "mobile" | "remote" | "none";
+  controlOwner: "app" | "remote" | "none";
   robotState: "IDLE" | "RC" | "GAME" | string;
   /** Elxie Blocks VM service on the shared connection; null on game-only firmware. */
   vmChannel: VmChannel | null;
@@ -70,7 +71,7 @@ export type BleContextValue = {
     pressed: boolean,
   ) => Promise<void>;
   setLedColor: (r: number, g: number, b: number) => Promise<void>;
-  honk: (frequency?: number, duration?: number) => Promise<void>;
+  honk: (durationMs?: number) => Promise<void>;
   startGame: (
     game: CanonicalGameId,
     level?: number,
@@ -92,7 +93,12 @@ const TRUST_DECAY_AMOUNT = -3;
 const BleContext = createContext<BleContextValue | null>(null);
 type ConnectionSnapshot = Pick<BleContextValue, "profileLink" | "status" | "connectionLost" | "isHandshakeComplete" | "deviceName" | "deviceInfo" | "isModalOpen" | "openModal" | "closeModal" | "connect" | "disconnect" | "setLedColor">;
 type BatterySnapshot = { robot: number | null; remote: number | null };
-type ControlSnapshot = Pick<BleContextValue, "status" | "telemetry" | "robotState" | "sendJoystickInput" | "setLedColor" | "honk">;
+type ControlSnapshot = Pick<BleContextValue, "status" | "telemetry" | "robotState" | "sendJoystickInput" | "setLedColor" | "honk" | "stop"> & {
+  rideState: RideState;
+  changeControl: () => Promise<void>;
+  steer: (dx: number, dy: number) => void;
+  leave: () => void;
+};
 const ConnectionContext = createContext<ConnectionSnapshot | null>(null);
 const BatteryContext = createContext<BatterySnapshot | null>(null);
 const ControlContext = createContext<ControlSnapshot | null>(null);
@@ -117,7 +123,7 @@ export function BleProvider({ children }: { children: ReactNode }) {
   const [signalChangeEvent, setSignalChangeEvent] = useState<SignalChangeEventPayload | null>(null);
   const [protocolError, setProtocolError] = useState<ProtocolErrorPayload | null>(null);
   const [lastMessage, setLastMessage] = useState<AnyProtocolMessage | null>(null);
-  const [controlOwner, setControlOwner] = useState<"mobile" | "remote" | "none">("none");
+  const [rideState, setRideState] = useState(initialRide);
   const [robotState, setRobotState] = useState<string>("IDLE");
   const [vmChannel, setVmChannel] = useState<VmChannel | null>(null);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(true);
@@ -197,14 +203,14 @@ export function BleProvider({ children }: { children: ReactNode }) {
     gameFeedbackSequenceRef.current = 0;
     setProtocolError(null);
     setLastMessage(null);
-    setControlOwner("none");
+    setRideState(initialRide);
     setRobotState("IDLE");
     setVmChannel(null);
   }, []);
 
   const connect = useCallback(async () => {
     console.info("[BleContext] Connect requested", { status });
-    if (status === "connecting" || status === "connected") return;
+    if (clientRef.current || status !== "disconnected") return;
 
     console.info("[BleContext] Connection state: connecting");
     setStatus("connecting");
@@ -216,17 +222,11 @@ export function BleProvider({ children }: { children: ReactNode }) {
 
     // Register Protocol v1 client subscribers
     client.onDeviceInfo((info) => setDeviceInfo(info));
-    client.onTelemetry((t) => {
-      setTelemetry(t);
-      if (t.state) setRobotState(t.state);
-      if (
-        t.controller.active === "mobile" ||
-        t.controller.active === "remote" ||
-        t.controller.active === "none"
-      ) {
-        setControlOwner(t.controller.active);
-      }
-    });
+    client.ride.onChange = state => {
+      if (clientRef.current !== client) return;
+      setRideState(state);
+      setRobotState(state.activity);
+    };
     client.onGameState((s) => setGameState(s));
     client.onGameResult((r) => setGameResult(r));
     client.onGameFeedback((feedback) => {
@@ -248,7 +248,7 @@ export function BleProvider({ children }: { children: ReactNode }) {
     try {
       console.info("[BleContext] Protocol client connect started");
       const info = await client.connect();
-      console.info("[BleContext] Handshake and device info completed", info);
+      if (clientRef.current !== client) { client.disconnect(); return; }
       setProfileLink(info?.capabilities?.profiles === true ? new BleRobotLink(client) : null);
       setDeviceInfo(info);
       setDeviceName(info?.name ?? "Elxie Robot");
@@ -256,12 +256,12 @@ export function BleProvider({ children }: { children: ReactNode }) {
       setStatus("connected");
       setConnectionLost(false);
       setIsHandshakeComplete(true);
-      setControlOwner("mobile"); // BLE connected -> Mobile App owns control
       setVmChannel(client.getVmChannel());
       setIsModalOpen(false);
     } catch (error) {
       console.error("[BleContext] BLE connect/handshake flow failed", error);
       client.disconnect();
+      if (clientRef.current !== client) throw error;
       clientRef.current = null;
       clearState();
       throw error;
@@ -272,8 +272,9 @@ export function BleProvider({ children }: { children: ReactNode }) {
     console.info("[BleContext] Disconnect requested by application");
     setConnectionLost(false);
     if (clientRef.current) {
-      clientRef.current.disconnect();
+      const client = clientRef.current;
       clientRef.current = null;
+      client.disconnect();
     }
     clearState();
   }, [clearState]);
@@ -285,47 +286,17 @@ export function BleProvider({ children }: { children: ReactNode }) {
     return clientRef.current.requestDeviceInfo();
   }, []);
 
-  const sendInput = useCallback(async (payload: InputPayload): Promise<void> => {
-    if (!clientRef.current || !clientRef.current.isConnected()) {
-      throw new Error("BLE device is not connected.");
-    }
-    await clientRef.current.sendInput(payload);
+  // Legacy game screens still consume this context. P2 removed their commands.
+  const unsupported = useCallback(async (): Promise<never> => {
+    throw new Error("This action is unavailable on Free Ride firmware.");
   }, []);
-
-  const sendJoystickInput = useCallback(
-    async (direction: JoyStickDir, magnitude?: number): Promise<void> => {
-      if (!clientRef.current || !clientRef.current.isConnected()) {
-        throw new Error("BLE device is not connected.");
-      }
-      await clientRef.current.sendJoystickInput(direction, magnitude);
-    },
-    [],
-  );
-
-  const sendDirectionInput = useCallback(
-    async (
-      direction: JoyStickDir,
-    ): Promise<void> => {
-      if (!clientRef.current || !clientRef.current.isConnected()) {
-        throw new Error("BLE device is not connected.");
-      }
-      await clientRef.current.sendDirectionInput(direction);
-    },
-    [],
-  );
-
-  const sendButtonInput = useCallback(
-    async (
-      button: "up" | "down" | "left" | "right" | "select" | "back" | "start" | "stop",
-      pressed: boolean,
-    ): Promise<void> => {
-      if (!clientRef.current || !clientRef.current.isConnected()) {
-        throw new Error("BLE device is not connected.");
-      }
-      await clientRef.current.sendButtonInput(button, pressed);
-    },
-    [],
-  );
+  const sendJoystickInput = unsupported;
+  const changeControl = useCallback(async () => {
+    await clientRef.current?.ride.changeControl(text => window.confirm(text));
+  }, []);
+  const steer = useCallback((dx: number, dy: number) => clientRef.current?.ride.steer(dx, dy), []);
+  const leave = useCallback(() => clientRef.current?.ride.leave(), []);
+  const stop = useCallback(async () => { await clientRef.current?.ride.stop(); }, []);
 
   const setLedColor = useCallback(async (r: number, g: number, b: number): Promise<void> => {
     if (!clientRef.current || !clientRef.current.isConnected()) {
@@ -334,60 +305,12 @@ export function BleProvider({ children }: { children: ReactNode }) {
     await clientRef.current.setLedColor(r, g, b);
   }, []);
 
-  const honk = useCallback(async (frequency?: number, duration?: number): Promise<void> => {
+  const honk = useCallback(async (durationMs?: number): Promise<void> => {
     if (!clientRef.current || !clientRef.current.isConnected()) {
       throw new Error("BLE device is not connected.");
     }
-    await clientRef.current.honk(frequency, duration);
+    await clientRef.current.honk(durationMs);
   }, []);
-
-  const stop = useCallback(async (): Promise<void> => {
-    await sendDirectionInput("none");
-  }, [sendDirectionInput]);
-
-  const startGame = useCallback(
-    async (
-      game: CanonicalGameId,
-      level?: number,
-    ): Promise<GameStartedPayload | null> => {
-      if (!clientRef.current || !clientRef.current.isConnected()) return null;
-      return clientRef.current.startGame(game, level);
-    },
-    [],
-  );
-
-  const startTask = useCallback(
-    async (
-      game: CanonicalGameId,
-      level: number,
-      taskId: number,
-    ): Promise<TaskStartedPayload | null> => {
-      if (!clientRef.current || !clientRef.current.isConnected()) return null;
-      return clientRef.current.startTask(game, level, taskId);
-    },
-    [],
-  );
-
-  const runSeq = useCallback(
-    async (game: CanonicalGameId, level: number): Promise<void> => {
-      if (!clientRef.current || !clientRef.current.isConnected()) return;
-      await clientRef.current.runSeq(game, level);
-    },
-    [],
-  );
-
-  const abortGame = useCallback(async (): Promise<void> => {
-    if (!clientRef.current || !clientRef.current.isConnected()) return;
-    await clientRef.current.abortGame();
-  }, []);
-
-  const acknowledgeResultsSync = useCallback(
-    async (accepted: boolean): Promise<void> => {
-      if (!clientRef.current || !clientRef.current.isConnected()) return;
-      await clientRef.current.acknowledgeResultsSync(accepted);
-    },
-    [],
-  );
 
   // Preserve the complete legacy snapshot for game events and the standalone VM bridge.
   // Stable slices keep unrelated UI from subscribing to every incoming message.
@@ -395,10 +318,10 @@ export function BleProvider({ children }: { children: ReactNode }) {
     profileLink, status, connectionLost, isHandshakeComplete, deviceName, deviceInfo,
     isModalOpen, openModal, closeModal, connect, disconnect, setLedColor,
   }), [profileLink, status, connectionLost, isHandshakeComplete, deviceName, deviceInfo, isModalOpen, openModal, closeModal, connect, disconnect, setLedColor]);
-  const robotBattery = telemetry?.battery?.robot ?? null;
-  const remoteBattery = telemetry?.battery?.remote ?? null;
+  const robotBattery = rideState.robotBatteryPct;
+  const remoteBattery = rideState.remoteBatteryPct;
   const battery = useMemo<BatterySnapshot>(() => ({ robot: robotBattery, remote: remoteBattery }), [robotBattery, remoteBattery]);
-  const control = useMemo<ControlSnapshot>(() => ({ status, telemetry, robotState, sendJoystickInput, setLedColor, honk }), [status, telemetry, robotState, sendJoystickInput, setLedColor, honk]);
+  const control = useMemo<ControlSnapshot>(() => ({ status, telemetry, robotState, sendJoystickInput, setLedColor, honk, rideState, changeControl, steer, leave, stop }), [status, telemetry, robotState, sendJoystickInput, setLedColor, honk, rideState, changeControl, steer, leave, stop]);
   return (
     <BleContext.Provider
       value={{
@@ -415,7 +338,7 @@ export function BleProvider({ children }: { children: ReactNode }) {
         signalChangeEvent,
         protocolError,
         lastMessage,
-        controlOwner,
+        controlOwner: rideState.owner,
         robotState,
         vmChannel,
         isModalOpen,
@@ -424,17 +347,17 @@ export function BleProvider({ children }: { children: ReactNode }) {
         connect,
         disconnect,
         requestDeviceInfo,
-        sendInput,
+        sendInput: unsupported,
         sendJoystickInput,
-        sendDirectionInput,
-        sendButtonInput,
+        sendDirectionInput: unsupported,
+        sendButtonInput: unsupported,
         setLedColor,
         honk,
-        startGame,
-        startTask,
-        runSeq,
-        abortGame,
-        acknowledgeResultsSync,
+        startGame: unsupported,
+        startTask: unsupported,
+        runSeq: unsupported,
+        abortGame: unsupported,
+        acknowledgeResultsSync: unsupported,
         stop,
       }}
     >

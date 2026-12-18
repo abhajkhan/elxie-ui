@@ -47,7 +47,7 @@ import { RideStage, setRideMotion } from "@/components/ride/RideStage";
 import ride from "@/components/ride/RideControls.module.css";
 import { useMockRide } from "@/components/ride/useMockRide";
 import { useRidePreview } from "@/components/DeveloperSlots";
-import { Card, StatusPill } from "@/components/ui/primitives";
+import { Button, Card, StatusPill } from "@/components/ui/primitives";
 
 type ControlPanelMode = "free-ride" | "training" | "challenge";
 
@@ -147,7 +147,7 @@ export default function ControlPanel({
   compact = false,
   appearance = "legacy",
 }: ControlPanelProps) {
-  const { status, telemetry, robotState, sendJoystickInput, setLedColor: sendLedColor, honk } = useBleControls();
+  const { status, telemetry, robotState, sendJoystickInput, rideState, changeControl, steer, leave, stop, setLedColor: sendLedColor, honk } = useBleControls();
 
   const [colorWheelOpen, setColorWheelOpen] = useState(false);
   const [ledColor, setLedColor] = useState<{ r: number; g: number; b: number } | null>(null);
@@ -167,9 +167,20 @@ export default function ControlPanel({
   const ridePreview = useRidePreview();
   const companion = appearance === "companion";
   const previewControls = companion && !isConnected && ridePreview.unlocked;
-  const controlsLive = isConnected || previewControls;
+  const controlsLive = (isConnected && mode === "free-ride" && rideState.driving) || previewControls;
+  useEffect(() => {
+    if (mode !== "free-ride") return;
+    const hide = () => { if (document.hidden) leave(); };
+    window.addEventListener("pagehide", leave);
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      window.removeEventListener("pagehide", leave);
+      document.removeEventListener("visibilitychange", hide);
+      leave();
+    };
+  }, [leave, mode]);
   const steering = useRef(false);
-  const mock = useMockRide(companion && ridePreview.mock, (dx, dy) => {
+  const mock = useMockRide(companion && !isConnected && ridePreview.mock, (dx, dy) => {
     if (!steering.current) setRideMotion(rideStage.current, dx, dy);
   });
   const isRobotInGame = robotState === "GAME" || telemetry?.state === "GAME";
@@ -217,6 +228,11 @@ export default function ControlPanel({
     if (!isConnected) return;
 
     const magnitude = performanceMode ? 0.9 : 0.6;
+    if (mode === "free-ride") {
+      if (steering.current) steer(dx * magnitude, dy * magnitude);
+      else steer(0, 0);
+      return;
+    }
 
     if (Math.abs(dx) < 0.08 && Math.abs(dy) < 0.08) {
       if (activeMovementDirection.current !== null) {
@@ -267,6 +283,10 @@ export default function ControlPanel({
   const handleJoystickRelease = () => {
     steering.current = false;
     setRideMotion(rideStage.current);
+    if (mode === "free-ride") {
+      steer(0, 0);
+      return;
+    }
     if (activeMovementDirection.current === null) return;
     activeMovementDirection.current = null;
     if (!isConnected) return;
@@ -302,28 +322,32 @@ export default function ControlPanel({
 
   // Opt-in free-ride presentation. Existing training/challenge views keep their layout.
   if (appearance === "companion" && mode === "free-ride" && !compact && !customTelemetry && !customControls) {
-    const sensors = [
-      ["Front left", obstacle?.frontLeft], ["Front right", obstacle?.frontRight],
-      ["Rear left", obstacle?.rearLeft], ["Rear right", obstacle?.rearRight],
+    const sensors = rideState.sensors;
+    const readingsLive = !!sensors || !!mock;
+    const frontSensors = [
+      ["Front left", mock?.frontLeft ?? sensors?.obstacleFrontLeft],
+      ["Front right", mock?.frontRight ?? sensors?.obstacleFrontRight],
     ] as const;
-    // Mock readings (development only) stand in for the robot's while they play.
-    const readingsLive = isConnected || mock !== null;
-    const frontSensors = mock
-      ? [["Front left", mock.frontLeft], ["Front right", mock.frontRight]] as const
-      : sensors.slice(0, 2);
-    const hasObstacle = mock ? mock.frontLeft || mock.frontRight : isConnected && sensors.some(([, detected]) => detected === true);
-    const pit = mock ? mock.pit : isConnected && telemetry?.pit.detected;
-    const sudden = !mock && isConnected && telemetry?.motion.sudden;
-    const headingValue = mock ? mock.heading : isConnected ? heading : null;
-    const frontDistance = mock ? mock.distance : isConnected ? telemetry?.distance.front : null;
+    const hasObstacle = frontSensors.some(([, detected]) => detected);
+    const pit = mock?.pit;
+    const sudden = sensors?.motionValid && sensors.suddenMotion;
+    const headingValue = mock?.heading ?? (sensors?.headingValid ? sensors.headingDeg : null);
+    const frontDistance = mock?.distance ?? (sensors?.distanceValid && sensors.distanceMm != null ? sensors.distanceMm / 10 : null);
     const preview = !isConnected && (previewControls || mock !== null);
     const reading = (detected: boolean | undefined) => !readingsLive ? "—" : detected == null ? "Waiting" : detected ? "Obstacle" : "Clear";
     return <section className={ride.ride} aria-label="Free ride robot controls">
       <Card className={`elxie-stack ${ride.card}`}>
         <div className="elxie-modal-heading">
           <h2 className="elxie-section-title">Steering</h2>
-          <StatusPill tone={isConnected ? "success" : preview ? "info" : "neutral"}>{isConnected ? "Live" : preview ? "Preview" : "Offline"}</StatusPill>
+          <StatusPill tone={isConnected ? "success" : preview ? "info" : "neutral"}>{isConnected ? rideState.driving ? "App control" : rideState.owner === "remote" ? "Remote control" : "Connected" : preview ? "Preview" : "Offline"}</StatusPill>
         </div>
+        {isConnected && <div className="elxie-modal-heading">
+          {rideState.enabled
+            ? <Button disabled={rideState.busy} onClick={changeControl}>{rideState.driving ? "Release control" : "Take control"}</Button>
+            : <span className="elxie-caption">App driving unavailable</span>}
+          <Button variant="danger" onClick={stop}>Stop</Button>
+        </div>}
+        {rideState.error && <p role="alert">{rideState.error}</p>}
         <div className={ride.body}>
           <div className={`elxie-stack ${ride.view}`}>
             <div className={ride.screen}>
@@ -339,20 +363,23 @@ export default function ControlPanel({
                 <dt>{label}</dt><dd>{reading(detected)}</dd>
               </div>)}
             </dl>
-            <p className="elxie-caption">{isConnected ? "Drag to drive, let go to stop. Keep ELXIE in sight."
+            <p className="elxie-caption">{isConnected
+              ? rideState.stale ? "Sensor readings are stale."
+                : !rideState.driving ? "Sensors are available during app control."
+                : "Drag to drive, let go to stop. Keep ELXIE in sight."
               : preview ? "Preview: nothing is sent to a robot." : "Connect ELXIE before driving."}</p>
           </div>
           <div className={ride.drive}>
             {showQuickActions && <div className={ride.actions}>
-              <button type="button" className={`${ride.action} ${ride.lights}`} disabled={!controlsLive} onClick={() => setColorWheelOpen(true)}
+              <button type="button" className={`${ride.action} ${ride.lights}`} disabled={!controlsLive || (isConnected && !rideState.capabilities.includes("feedback.led"))} onClick={() => setColorWheelOpen(true)}
                 aria-label={ledHex ? `Lights, ${ledHex.toUpperCase()}` : undefined}>
                 <span className={ride.icon} style={ledHex ? { "--led": ledHex } as React.CSSProperties : undefined} data-led={ledHex ? true : undefined}><Palette aria-hidden="true" /></span>Lights
               </button>
-              <button type="button" className={`${ride.action} ${ride.honk}`} disabled={!controlsLive} onClick={sendHonk}>
+              <button type="button" className={`${ride.action} ${ride.honk}`} disabled={!controlsLive || (isConnected && !rideState.capabilities.includes("feedback.honk"))} onClick={sendHonk}>
                 <span className={ride.icon}><Volume2 aria-hidden="true" /></span>Honk
               </button>
             </div>}
-            {showJoystick && <JoystickController appearance="companion" disabled={!controlsLive} onDirectionChange={handleJoystickDirection} onRelease={handleJoystickRelease} />}
+            {showJoystick && <JoystickController key={rideState.reset} appearance="companion" disabled={!controlsLive} onDirectionChange={handleJoystickDirection} onRelease={handleJoystickRelease} />}
             {showQuickActions && <div className={ride.actions}>
               <button type="button" className={`${ride.action} ${ride.turbo}`} disabled={!controlsLive} aria-pressed={performanceMode} aria-label="Turbo, performance mode" onClick={togglePerfomanceMode}>
                 <span className={ride.icon}><PerformanceModeIcon size={22} /></span>Turbo
@@ -361,7 +388,7 @@ export default function ControlPanel({
           </div>
         </div>
       </Card>
-      {colorWheelOpen && <ColorWheelModal onClose={() => setColorWheelOpen(false)} sendRgb={sendRgb} />}
+      {controlsLive && colorWheelOpen && <ColorWheelModal onClose={() => setColorWheelOpen(false)} sendRgb={sendRgb} />}
     </section>;
   }
 
