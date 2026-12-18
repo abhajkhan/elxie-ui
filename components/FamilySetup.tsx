@@ -174,15 +174,15 @@ export default function FamilySetup({ parentId, home, children }: {
       </>;
       break;
     case "add":
-      content = <form className="elxie-stack" onSubmit={event => { event.preventDefault(); void save("POST"); }}>
-        <p>Up to two children can share ELXIE. Each child has their own profile card.</p>
+      content = <form className={`elxie-stack ${styles.profileForm}`} onSubmit={event => { event.preventDefault(); void save("POST"); }}>
+        <p>Two children can share ELXIE. Each needs their own profile card.</p>
         <label>Child’s name or nickname
-          <input required maxLength={14} autoComplete="off" value={name} onChange={event => setName(event.target.value)} />
+          <input required maxLength={14} autoComplete="off" placeholder="Enter a name" value={name} onChange={event => setName(event.target.value)} />
         </label>
         <CardChoice profiles={family.children} value={card} onChange={setCard} />
-        <p className="elxie-caption">{simulate ? "The simulator will register this card automatically." :
+        <p className={styles.registration}>{simulate ? "The simulator will register this card automatically." :
           "This card will register when a compatible ELXIE connects."}</p>
-        <Button type="submit" disabled={busy || !name.trim()}>{busy ? "Saving…" : "Save profile"}</Button>
+        <Button className={styles.saveProfile} type="submit" disabled={busy || !name.trim()}>{busy ? "Saving…" : "Save profile"}</Button>
       </form>;
       break;
     case "profiles":
@@ -199,7 +199,7 @@ export default function FamilySetup({ parentId, home, children }: {
       </>);
   }
 
-  return <main className={`elxie-theme elxie-screen ${styles.screen}`}>
+  return <main className={`elxie-theme elxie-screen ${styles.screen}`} data-step={step}>
     <div className={`elxie-stack ${styles.panel}`}>
       <header>
         {back ? <IconButton variant="ghost" disabled={busy || connecting} label="Back" icon={<ArrowLeft />} onClick={() => go(back)} /> : <span />}

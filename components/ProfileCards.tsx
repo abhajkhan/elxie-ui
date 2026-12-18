@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { ArrowLeft, Plus } from "lucide-react";
+import { ArrowLeft, Check, Plus } from "lucide-react";
 import { cards, type Card, type Child } from "@/lib/family";
 import { IconButton } from "./ui/primitives";
 import styles from "./FamilySetup.module.css";
@@ -10,20 +10,28 @@ export function Animal({ card }: { card: Card }) {
   </span>;
 }
 
+function Portrait({ card }: { card: Card }) {
+  return <span className={styles.portrait}>
+    <Image src={`/brand/profiles/${cards[card].toLowerCase()}.svg`}
+      width={160} height={160} alt="" unoptimized loading="eager" />
+  </span>;
+}
+
 export function CardChoice({ profiles, value, onChange }: {
   profiles: Child[];
   value: Card;
   onChange: (card: Card) => void;
 }) {
   return <fieldset>
-    <legend>Which profile card is theirs?</legend>
+    <legend>Choose a profile card</legend>
     <div className={styles.grid}>
       {(["A", "B"] as const).map(card => {
         const owner = profiles.find(profile => profile.card === card);
-        return <button type="button" key={card} className={styles.choice}
+        return <button type="button" key={card} className={`${styles.player} ${styles.choice}`}
           disabled={!!owner} aria-pressed={value === card} onClick={() => onChange(card)}>
-          <Animal card={card} />
-          <strong>{cards[card]} card</strong>
+          <Portrait card={card} />
+          {value === card && <span className={styles.selected} aria-hidden="true"><Check strokeWidth={4} /></span>}
+          <strong>{cards[card]}</strong>
           <small>{owner ? `Used by ${owner.name}` : `Card ${card}`}</small>
         </button>;
       })}
@@ -44,10 +52,7 @@ export function ProfilePicker({ profiles, onPick, onAdd, onBack }: {
       <div className={styles.grid}>
         {profiles.map(child => <button type="button" key={child.childId} className={styles.player}
           onClick={() => onPick(child.childId)}>
-          <span className={styles.portrait}>
-            <Image src={`/brand/profiles/${cards[child.card].toLowerCase()}.svg`}
-              width={160} height={160} alt="" unoptimized loading="eager" />
-          </span>
+          <Portrait card={child.card} />
           <strong>{child.name}</strong>
           <small>{cards[child.card]} · Card {child.card}</small>
         </button>)}
