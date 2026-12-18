@@ -520,3 +520,20 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 
 - Added three blue SVG arcs outside each ear. The matching sensor turns the arcs gold with the ear's bloom and an outward pulse. Reduced-motion mode keeps the gold highlight steady.
 - Checked the SVG artwork and simulated left, right, both, clear and stale readings. All 59 tests passed. Browser animation and physical sensors remain unverified.
+
+### Free Ride ear tip alignment · 19 December 2026
+
+- Moved each wave set to the ear tip and angled the arcs along the line from the lens to the tip. Increased clearance below the sensor labels and retained independent golden pulses.
+- Inspected a rendered SVG layout sample and checked simulated sensor states. All 59 tests, typecheck and lint passed. Browser layout and live robot behavior remain unverified.
+
+### Centred sensor readings and larger waves · 19 December 2026
+
+- Centred the Front left and Front right boxes side by side above the joystick and enlarged the ear-tip waves by 40%.
+- Checked spacing in SVG layout samples at 250px and 360px control widths. All 59 tests, typecheck and lint passed. Browser layout remains unverified.
+- Increased the spacing between arc centres from 10 to 12 SVG units and the outer radius from 37 to 42. Added clearance under the labels and rechecked both sample widths.
+- Lowered both sensor boxes between the waves by 55% of the ear width and made the boxes slightly narrower to clear the arcs. The joystick and ear positions are unchanged. Checked 250px and 360px SVG layout samples.
+
+### Taller Free Ride avatar scene · 19 December 2026
+
+- Removed the disconnected driving caption while keeping the Offline badge, preview message and connected instructions. Extended the avatar scene down into the caption space and the gap above the sensor boxes.
+- Verified the offline render, typecheck, lint and 59 automated tests. Browser layout remains unverified.

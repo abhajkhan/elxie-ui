@@ -24,10 +24,10 @@ export function BatEar({ detected }: { detected: boolean }) {
         </radialGradient>
       </defs>
       <g className={styles.waves} fill="none" stroke={detected ? "#ffac16" : "#5795df"}
-        strokeWidth="5" strokeLinecap="round">
-        <path d="M-3 31 Q-8 38 -2 45" />
-        <path d="M-12 24 Q-22 38 -10 52" />
-        <path d="M-21 17 Q-36 38 -18 59" />
+        strokeWidth="5" strokeLinecap="round" transform="translate(12 12) rotate(-37) scale(1.4)">
+        <path d="M-9 -15.6 A18 18 0 0 1 9 -15.6" />
+        <path d="M-16 -25.4 A30 30 0 0 1 16 -25.4" />
+        <path d="M-23 -35.1 A42 42 0 0 1 23 -35.1" />
       </g>
       <g strokeLinejoin="round" strokeLinecap="round">
         <path d="M24 87 8 64 4 13Q4 3 14 4L23 6 55 27 77 60Z"

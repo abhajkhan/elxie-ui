@@ -349,11 +349,11 @@ export default function ControlPanel({
                 <div><dt>Distance</dt><dd>{frontDistance == null ? "—" : frontDistance + " cm"}</dd></div>
               </dl>
             </div>
-            <p className="elxie-caption">{isConnected
+            {(isConnected || preview) && <p className="elxie-caption">{isConnected
               ? rideState.stale ? "Sensor readings are stale."
                 : !rideState.driving ? "Sensors are available during app control."
                 : "Drag to drive, let go to stop. Keep ELXIE in sight."
-              : preview ? "Preview: nothing is sent to a robot." : "Connect ELXIE before driving."}</p>
+              : "Preview: nothing is sent to a robot."}</p>}
           </div>
           <dl className={ride.sensors} aria-label="Front obstacle sensors" aria-live="polite" aria-atomic="true">
             {frontSensors.map(([label, detected]) => <div key={label} data-detected={(readingsLive && detected === true) || undefined}>

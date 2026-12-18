@@ -47,15 +47,14 @@
   --radius: min(50cqw - 3.5rem, var(--pad-size) / 2);
   --ear-size: min(20cqw, clamp(4rem, 10dvh, 6.4rem));
   display: grid;
-  grid-template-rows: auto 1fr;
-  column-gap: .25rem;
+  justify-items: end;
   text-align: center;
   color: var(--ink);
-  font-size: clamp(.7rem, 3.8cqw, .875rem);
+  font-size: clamp(.65rem, min(3.8cqw, .185 * var(--ear-size)), .875rem);
   line-height: 1.25;
 }
 .sensors dt, .sensors dd {
-  width: 6.2em;
+  width: 5.65em;
   background: #e5f7ff;
 }
 .sensors dt {
@@ -74,11 +73,12 @@
 .sensors [data-detected] :is(dt, dd) { background: #fff0ac; color: #813500; }
 .sensors [data-detected] dd { box-shadow: 0 2px 0 #ffb129; }
 .ear {
-  grid-area: 1 / 2 / 3 / 3;
+  grid-row: 3;
   width: var(--ear-size);
   overflow: visible;
   --overlap: calc(.45 * var(--ear-size));
-  margin-top: 2.125rem;
+  /* Nest the waves beside the readings so the stage can fill the space above. */
+  margin-top: calc(-.07 * var(--ear-size));
   margin-bottom: calc(-1 * var(--overlap) - .625rem);
   align-self: end;
   /* Pivot at the pad centre, half the sensor gap past the inner edge. */
