@@ -1,5 +1,13 @@
 /* Home scenery and Free ride blue behind the existing controller, without changing its layout. */
 .page { isolation: isolate; --ink: #073d9b; --pill: #bdeaff; }
+
+/* Fill the screen between the top and the bottom navigation; the Steering card stretches to fit. */
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(var(--elxie-content-height) - .75rem);
+}
+.page > :global(.elxie-ride-content) { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .page::before {
   content: "";
   position: fixed;
@@ -19,14 +27,14 @@
 }
 
 .page :global(.elxie-subtitle) { color: var(--ink); }
-.page :global(.elxie-ride .elxie-card) {
+.page :global(.elxie-card) {
   border: 2px solid #fff;
   border-radius: 1.5rem;
   background: rgb(255 255 255 / .9);
   box-shadow: 0 8px 18px #185e9124;
 }
-.page :global(.elxie-ride .elxie-section-title) { color: var(--ink); }
-.page :global(.elxie-ride .elxie-caption) { color: #3d5872; }
+.page :global(.elxie-section-title) { color: var(--ink); }
+.page :global(.elxie-caption) { color: #3d5872; }
 
 /* Joystick: a deep indigo game pad with a white rim and golden halo, so it stands out from the sky and the card. */
 .page :global(.elxie-joystick-pad) {
@@ -53,6 +61,3 @@
   color: #fff;
 }
 .page :global(.elxie-joystick-label) { color: var(--ink); }
-.page :global(.elxie-sensor-metrics > div) { background: #e5f7ff; }
-.page :global(.elxie-sensor-metrics strong) { color: var(--ink); }
-.page :global(.elxie-sensor-robot) { color: var(--ink); }
