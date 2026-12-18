@@ -477,3 +477,16 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 - The Adventure simulation in the [development panel](../../components/DeveloperControls.tsx) has an "Unlock all of Chapter N" button for each chapter, which opens every mission and the milestone through that chapter. The trail opens in order, so earlier chapters open too; newly opened missions have no stars and earlier test stars are kept. A chapter's button is disabled once it is fully open.
 - "Back one stop" undoes one step: it closes the most recently opened stop and forgets its test stars, and the panel stays open so it can be pressed repeatedly.
 - Both are covered by a unit test. Like the rest of the simulation they exist only in development builds, change only on-screen test progress and reset on refresh.
+- Typecheck, lint, all 47 tests and production build passed. Checked rendered controls across all 28 simulated trail states. Live robot interaction was not tested.
+
+### Gameplay decision D1 · 18 December 2026
+
+- Recorded Option B in the [decision register](../gameplay/GAME_DATA_AND_SYNC_DECISIONS.md) and [data plan](../gameplay/GAME_DATA_AND_SYNC.md). Individual objectives accumulate across attempts per child and mission. Added a replay example for the future shared fixture. No runtime or protocol changes.
+
+### Gameplay decision D2 · 18 December 2026
+
+- Recorded achievements-only retention for Milestone 1 in the decision register and game data plan. Deferred detailed practice history and usage statistics to future scope. No data collection or runtime changes.
+
+### Gameplay decision D3A · 18 December 2026
+
+- Updated the core, mission guide, decision register and sync plan for the four-card Dodge the Rock route and optional fifth physical celebration card. Clarified sequential insertion and Go on ELXIE. Kept the separate editor bonus under review in D3B.

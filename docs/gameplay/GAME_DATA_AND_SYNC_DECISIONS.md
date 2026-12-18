@@ -4,42 +4,58 @@
 
 Use this alongside the [robot data plan](GAME_DATA_AND_SYNC.md), [mission acceptance table](ADVENTURE_MISSIONS.md#milestone-1-acceptance) and [implementation gates](../core-docs/IMPLEMENTATION_PLAN.md). The IDs below are local review references. They do not define firmware fields or commands.
 
-## Decisions explicitly left open
+## Product decisions
 
-On 17 December the product owner asked to keep **D1, D2 and D3 open for review**. No option below has been selected. Agree the information the app needs before firmware freezes affected schemas. Record the decision, date, affected task and shared fixture here when confirmed.
+D1 and D2 were confirmed on 18 December 2026. D3A confirms the physical puzzle. D3B covers how to earn the bonus.
 
 ### D1 · Which star details should the child see?
 
-**Before P2.1 progress fixtures and P4.1–P4.2.** The approved minimum is the robot's best count for each mission, capped at three. One star completes the mission. A replay keeps the best.
+**Approved 18 December 2026 · Option B · P2.1, P4.1 and P4.2**
 
-- **Count only.** Adventure and Journal can show two stars but cannot say whether the second mark reflects another approach or a bonus.
-- **Individual goal marks as well.** ELXIE must track and synchronize the relevant goal evidence or outcomes. Decide whether marks accumulate across attempts, which combinations qualify and how a bonus earned first appears. Firmware still owns the total.
+ELXIE remembers each earned objective separately for each child and mission. Completion, another approach and the bonus each count once. A child can earn the bonus before trying another approach. Earned marks survive replays, profile switches and power cycles. ELXIE determines the total, capped at three. Adventure and Journal show the robot-confirmed marks and total. The app must never guess objective identities from a count or combine results independently.
 
-**Review case:** A child completes a mission with the bonus on Monday and tries another method on Tuesday. What do the three marks show after each run? Until resolved, never invent goal identities or OR-merge flags in the app.
+**Shared test case for P2.1** (firmware fixture pending)
+
+| Event | Completion | Another approach | Bonus | Total |
+| --- | --- | --- | --- | --- |
+| Monday, child A completes the mission with the bonus | Earned | Pending | Earned | 2/3 |
+| Tuesday, child A succeeds another way without repeating the bonus | Earned | Earned | Earned | 3/3 |
+| Replay or duplicate sync with no new objective | Earned | Earned | Earned | 3/3 |
+
+Child B's progress stays unchanged. The mission-specific criteria for another approach remain open in the second-star workshop. D2 covers retention of past attempts.
 
 ### D2 · Which learning history survives a full robot journal?
 
-**Before P3.2 and P3.5.** Durable current progress and recovery after missed changes are required. The bounded sync journal alone cannot guarantee a complete learning history.
+**Approved 18 December 2026 · Option A for Milestone 1 · P3.2 and P3.5**
 
-| Option | Parent and Journal experience | Firmware and sync impact |
-| --- | --- | --- |
-| Achievements only | Recent newly earned results. No reliable practice frequency. | Keep achievement facts and enough ordering information for the approved view. |
-| Recent results per child | Show a limited list including selected replays. | Define included outcomes, capacity, eviction and snapshot recovery separately from sync history. |
-| Every attempt | Potentially show retries and longer practice history. | Requires a storage and offline retention feasibility review, including overflow and deletion. |
+Retain achievements per child, including mission completion, individual objectives under D1, best stars, unlocks and rewards. Recent learning can show confirmed achievements in known order. Do not infer practice frequency or play dates from sync times. An absence of new achievements does not mean the child did not play.
 
-**Review case:** After many offline replays without new stars, what should a parent see? Decide whether dates, counts, discoveries or just ordering are required. A receipt time cannot establish when play occurred. Confirm how the Journal represents gaps.
+Milestone 1 does not collect a practice history or usage statistics. This does not remove operational records needed for reliable sync, duplicate protection or evaluating objectives.
 
-### D3 · What makes the optional 2.6 edit successful?
+**Shared test case for P3.2 and P3.5** (fixture pending)
 
-**Before P6.3–P6.4.** The physical checkride requires reaching the target without entering the rock square. The app bonus involves changing one block, sending it and explicitly running the edited program. The core does not specify a second target success for the bonus.
+A child earns all three marks, then replays offline without earning anything new until the robot’s change journal fills. After reconnecting, the app recovers all three marks from the robot’s snapshot, with no duplicate awards. Neither the parent dashboard nor the Journal reports a guessed attempt count.
 
-With the stated start heading and grid, a route needs at least three forward moves and two quarter turns. The rock rules out moving forward first. That leaves only **Right → Forward → Left → Forward → Forward** within five instructions. A different five-instruction route to the same target cannot be assumed.
+**Future scope · Gameplay usage data**
 
-- Should a changed program that finishes safely qualify even if it misses the target?
-- If the target must be reached again, which constraint should the team revisit? Changing the physical layout or five-card limit would require explicit approval.
-- Which edits count, and what should happen after a cancelled, blocked or rejected run? Define a separate achievable second-star criterion too.
+Plan for detailed attempt and replay history, retries, successes, practice frequency, cumulative statistics and learning trends. Before collection begins, review reliable timing, offline capacity, retention, deletion, privacy and how to show gaps. Decide which details should be available to parents and children. Earlier practice that was never recorded cannot be reconstructed later.
 
-The UI needs an accurate goal and outcome message. Firmware needs the source comparison and terminal evaluation rule. Keep the physical checkride, transfer acceptance, execution and award separate.
+### D3A · Dodge the Rock physical puzzle
+
+**Approved 18 December 2026 · Option A · P6.3**
+
+In Adventure 2 the child inserts real instruction cards into ELXIE one at a time, in order, then uses Go on ELXIE to execute the sequence. The phone never supplies the physical card choices.
+
+In 2.6 the rock is one square directly ahead. The target is one square ahead and one right of the start. Turns rotate in place.
+
+- Completion requires reaching the target without entering the rock square. The four cards are Right → Forward → Left → Forward.
+- The second objective requires a successful physical run with a fifth celebration card (Beep, Happy or Spin) executed after arrival. Insert all five before Go. The fifth card is optional for completion.
+
+**Example** A child inserts the four movement cards followed by Beep, then uses Go. ELXIE reaches the target safely and beeps. Both physical objectives are satisfied in that run without a phone.
+
+### D3B · Does the optional 2.6 bonus use the separate editor?
+
+Option A included adding or changing the final celebration in the limited editor, sending the program and explicitly running it successfully. Confirm whether that separate exercise remains or the third objective should also use only inserted cards. Keep physical results independent of this decision. If the editor remains, define interrupted, blocked and rejected outcomes before P6.4.
 
 ## Other questions for product review
 
@@ -70,7 +86,7 @@ The following are **ideas from the earlier review**, not acceptance criteria. Fo
 | 2.3 | Consider a turn. Verify feasibility within five cards and whether turning after arrival counts. |
 | 2.4 | Select a goal distinct from confirming two secret programs. |
 | 2.5 | Reserve the second route for the bonus. Choose another observable method without rewarding fewer cards. |
-| 2.6 | Choose an observable method that works within the grid constraints in D3. |
+
 
 ### Later curriculum backlog
 

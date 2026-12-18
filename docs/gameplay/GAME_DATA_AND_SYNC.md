@@ -44,8 +44,8 @@ Read each row as a consumer requirement. A single snapshot may supply several ro
 | Compatibility and access | Supported product protocol, firmware and Blocks compatibility, available features, authorization outcome and protected robot identity | Establish on each connection. Disable incompatible features. Hardware support alone never grants a child access. |
 | Profile association | Authorized profile and card identities, association outcome, active physical profile or explicit absence | Durable link and last active child. Refresh after linking, physical switch and reconnect. Names and account permissions come from the backend. |
 | Device state | Lifecycle, activity and phase, motion owner, link status, power and safety restrictions | Live snapshot and updates for Home, Free Ride and controls. Keep activity independent of BLE connectivity. |
-| Attempt | Immutable attempt, profile and mission identities, lifecycle phase, outcome when known | Live while playing. ELXIE commits results before completion. Reconcile after loss. Retention of individual past attempts is open. |
-| Mission progress | Stable profile and mission identity, best stars from 0 to 3, authoritative revision and generation context | Durable. One star completes a mission. Retain the best on replay. Individual goal marks remain open under D1. |
+| Attempt | Immutable attempt, profile and mission identities, lifecycle phase, outcome when known | Live while playing. ELXIE commits results before completion. Reconcile after loss. D2 defers practice history and usage analytics beyond Milestone 1. |
+| Mission progress | Stable profile and mission identity, best stars from 0 to 3, authoritative revision and generation context | Durable. One star completes a mission. Retain the best on replay. Under D1, ELXIE retains and synchronizes individual goal marks earned across attempts, including a bonus before another approach. |
 | Progression | Robot-confirmed adventure access, rewards and unlocked programming experiences for that child | Durable. Reflect the robot's grants within the shipped curriculum. Never award through a local calculation. |
 | Pet state | Profile identity, score from 0 to 100 percent and authoritative revision in the current generation | Durable per child. Apply a newer lower value too. Never use score as a gate. Persistence window remains open. |
 | Saved program | Profile and program identity, versioned metadata, compatibility, saved revision and availability of editable source | Durable on robot. Programs needs the authorized list and the relevant ordered source for 2.6. Exact retrieval and backup scope remain open. |
@@ -63,7 +63,7 @@ This is a proposed app-side organization for review. It illustrates how to join 
 | --- | --- | --- |
 | Robot and reset generation | Authorized device identity, sync boundary and current replica | Earlier generations and any previous owner |
 | Robot, generation and profile | Progression, pet record and saved program index | Selected screen, active robot profile and app drafts |
-| Profile and mission within that scope | One current best result per mission, joined to versioned local content | Individual attempts, if retained, identified by immutable attempt identity |
+| Profile and mission within that scope | One current best result per mission, joined to versioned local content | Use immutable attempt identities for reconciliation. No practice history in Milestone 1. |
 | Profile and program within that scope | Last confirmed saved revision, source reference and compatibility | Local edits, in-flight transfer and each explicit run |
 | Connection and subscription | Latest valid sample, sequence, uptime and observed freshness | Durable gameplay and cloud upload position |
 
@@ -77,8 +77,8 @@ This is a proposed app-side organization for review. It illustrates how to join 
 | Home | Selected child, physical child, both batteries, pet score, confirmed access and mission summaries | Offer Free Ride after setup. A suggested next mission is guidance only. Its selection rule is open. |
 | Adventure | Versioned local mission text, goals, setup and hints joined by stable mission ID to robot progress and grants | All missions in an unlocked adventure are available. A preview, hint or app visit cannot complete one. Show unknown results without reinterpreting their meaning. |
 | Programs | Profile access, saved metadata, available source, local drafts and transfer/run status | Keep full Blocks locked until Licence. Disable sending or running on mismatch, missing permission, incompatible version or unsafe state. |
-| Journal | Confirmed completion, best stars and robot rewards joined to local stamp artwork and learning text | Never infer which extra goal was earned from a count. History, discoveries and per-goal detail depend on D1–D2. |
-| Grown-ups | Server-owned family, connection and batteries, per-child summaries, recent learning, pending uploads and last confirmed sync | Manual sync uses the reconnect path. Distinguish missing history from no play. Require parent authorization for management. |
+| Journal | Confirmed completion, best stars and robot rewards joined to local stamp artwork and learning text | Never infer which extra goal was earned from a count. Show the robot-confirmed goal marks under D1. Show achievements only under D2. Discoveries remain open under D9. |
+| Grown-ups | Server-owned family, connection and batteries, per-child summaries, recent achievements, pending uploads and last confirmed sync | Manual sync uses the reconnect path. Distinguish missing history from no play. Require parent authorization for management. |
 | Home → Free Ride | Current authorized session, activity, owner, safety restrictions and valid subscribed samples | Show stale or unavailable readings explicitly. Connection or opening an editor cannot acquire control. |
 
 For a complete current Milestone 1 snapshot, count distinct completed missions and sum each mission's best stars once. Display progress against 10 missions and 30 stars. Count unlocked adventures from robot grants. Label a completed-adventure metric separately if its definition is approved. A partial page cannot establish missing mission values or a final total. Keep the last complete view while a replacement snapshot is arriving.
@@ -109,7 +109,7 @@ The robot keeps recoverable versioned state and a bounded persistent change jour
 | --- | --- |
 | Duplicate page, event or lost upload response | Reapplying the same durable result has no additional effect. Retry safe persistence operations only. |
 | Older record arrives after a newer one | Ignore stale revisions within the defined scope. Equal revision with conflicting content needs reconciliation. Never resolve by timestamp alone. |
-| Journal wraps while offline | Recover current authoritative state by snapshot. A snapshot cannot reconstruct discarded individual attempts. D2 determines what survives separately. |
+| Journal wraps while offline | Recover current authoritative state by snapshot. Under D2, preserve earned achievements. A snapshot cannot reconstruct discarded individual attempts. |
 | Profile changes during sync | Keep each record with its original profile. Refresh current selection context separately. Reject unauthorized or unresolved associations. |
 | Pet score changes from 72 to 68 at a later revision | Display 68. For a lower-scoring mission replay, display the robot's retained best. These records have different semantics. |
 | Deletion, reset generation change or ownership transfer | Stop applying old work to current records. Isolate incompatible pending items, verify authority and obtain a fresh baseline. Require explicit authorized reconciliation for removal, transfer or restore. |
@@ -121,13 +121,13 @@ The robot keeps recoverable versioned state and a bounded persistent change jour
 
 Use the [mission acceptance table](ADVENTURE_MISSIONS.md#milestone-1-acceptance) for all ten missions. Firmware owns raw observations, calibration, attempts and comparison evidence. The app needs outcomes and current progress. Optional live counters, hint timing, history and cross-attempt evidence must be reviewed before exposing extra data.
 
-For **2.6**, the physical mission works offline without the phone. The bonus needs a separate authorized sequence.
+For **2.6**, the physical mission works offline without the phone. The child inserts Right, Forward, Left, Forward and optionally a fifth celebration card into ELXIE before Go. ELXIE evaluates arrival and the physical celebration independently of the phone. The following flow applies only if D3B retains the separate editor bonus.
 
 1. Confirm the matching child, curriculum access, device capabilities and compatible program version. Retrieve the applicable ordered physical card source. D3 and D7 determine which source and what qualifies as a change.
 2. Show only constrained card instructions. Preserve source order, editable source, bytecode and versioned metadata. Keep unsent drafts separate from robot-saved programs.
 3. Begin a bounded binary transfer with identity, length, compatibility and integrity context. Validate chunks, code and limits, active child and permissions on ELXIE. Commit atomically. Preserve the prior program if interrupted or rejected.
 4. Require a separate explicit authorized run. Report execution and terminal outcome independently of transfer. After connection loss query state before another action. Saved programs must work offline within their permitted mode.
-5. Only robot-confirmed progress can update stars. Do not require a second successful route for the edited program without resolving D3. Never unlock the full editor through this flow.
+5. Only robot-confirmed progress can update stars. An editor run cannot substitute for the physical celebration card. Never unlock the full editor through this flow.
 
 ## 7. Delivery and verification
 

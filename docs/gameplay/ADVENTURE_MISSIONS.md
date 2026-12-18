@@ -19,11 +19,11 @@ The [product baseline](../core-docs/ELXIE_CORE.md) §5 and [architecture](../cor
 | 2.3 | End on the cake square three ahead | Happy at the end | Estimated endpoint and last action |
 | 2.4 | Run a secret program and receive the child's head-touch confirmation | Two secret programs | Secret program identity and confirmation. ELXIE cannot observe the child's prediction directly. |
 | 2.5 | End two squares ahead and one left using at least one turn | Second route | Estimated path, turn and route comparison |
-| 2.6 | Reach two ahead and one right without entering the rock square one ahead | Optional app edit of one block, send and explicit run | Estimated path, original source, changed program and run outcome. Exact bonus test remains open. |
+| 2.6 | Reach one ahead and one right without entering the rock square one ahead. Second star for a fifth physical celebration card executed after arrival | Separate bonus under review (D3B) | Estimated path, ordered physical cards and execution outcome. |
 
 The second star rewards another way. Exact checks and replay evidence are [open for review](GAME_DATA_AND_SYNC_DECISIONS.md). Never reward speed or fewer cards. Measurements stay on ELXIE unless an approved screen needs additional detail. Thresholds require physical calibration.
 
-**Adventure 1** is robot-led with physical confirmation and remote driving. No phone or challenge card is required. The exact replay controls are open. **Adventure 2** uses challenge cards and up to five physical instructions on a 4 × 4 mat where applicable. Forward advances one square. Left and Right turn in place by a quarter turn. Spin, Beep and Happy complete the vocabulary. Go runs, Oops removes the last instruction and Clear empties the sequence. Position is estimated. Test 20 cm and 25 cm squares on hardware before choosing a size.
+**Adventure 1** is robot-led with physical confirmation and remote driving. No phone or challenge card is required. The exact replay controls are open. **Adventure 2** uses challenge cards and up to five physical instructions on a 4 × 4 mat where applicable. The child inserts physical cards one by one into ELXIE, then uses Go on the robot to execute them. No phone selection is involved. Forward advances one square. Left and Right turn in place by a quarter turn. Spin, Beep and Happy complete the vocabulary. Go runs, Oops removes the last instruction and Clear empties the sequence. Position is estimated. Test 20 cm and 25 cm squares on hardware before choosing a size.
 
 ## 1 · Hello, ELXIE!
 
@@ -47,7 +47,7 @@ Instructions and order · **Milestone — Your cards become blocks**
 | 2.3 | Find the Cake | Cards + ELXIE | Count the crossings on the mat, then use cards to reach the cake. |
 | 2.4 | Guess Where! | Cards + ELXIE | Put your token where you think ELXIE will stop. Then press Go. Pat ELXIE's head if your guess was right. |
 | 2.5 | Catch the Star | Cards + ELXIE | Add a turn to reach the star. |
-| 2.6 | **Dodge the Rock** | Cards + ELXIE | Plan a route around the rock. Optionally edit one block in the app, send it and explicitly run the changed program. |
+| 2.6 | **Dodge the Rock** | Cards + ELXIE | Insert Right, Forward, Left, Forward. For a celebration, insert Beep, Happy or Spin as card five. Then use Go on ELXIE. |
 
 ## 3 · ELXIE Can See! (later, locked preview)
 

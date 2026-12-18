@@ -91,9 +91,9 @@ The Game Guide remains the detailed source for setup, examples, learning goals a
 | 2.3 Find the Cake | End on cake square, three ahead | Happy at end |
 | 2.4 Guess Where! | Run secret program; child confirms guess via head touch | Two secret programs |
 | 2.5 Catch the Star | End two squares ahead and one left, using at least one turn | Second route |
-| 2.6 Dodge the Rock (checkride) | Reach target two ahead and one right without entering rock square one ahead | Optional app: edit one block, send and run changed program |
+| 2.6 Dodge the Rock (checkride) | Reach target one ahead and one right without entering rock square one ahead. Second star for executing a fifth celebration card after arrival | Separate optional editor bonus under review in D3B |
 
-Adventure 1 requires no challenge cards or phone. Exact mission initiation is open. Adventure 2 uses challenge cards, a 4×4 grid mat, cutouts and an instruction strip of up to five cards. Instruction cards include Forward, Left, Right, Spin, Beep and Happy; Go executes, Oops removes the last instruction and Clear resets the sequence. Forward means one grid square; left/right mean a quarter turn in place. Final grid size (20 or 25 cm) and detection/calibration are pending hardware tests. Do not substitute simulated success for physical verification in real-device demonstrations.
+Adventure 1 requires no challenge cards or phone. Exact mission initiation is open. Adventure 2 uses challenge cards, a 4×4 grid mat, cutouts and an instruction strip of up to five cards. Instruction cards include Forward, Left, Right, Spin, Beep and Happy; Go executes, Oops removes the last instruction and Clear resets the sequence. The child inserts physical instruction cards into ELXIE in order, then uses Go on the robot. Forward means one grid square; left/right mean a quarter turn in place. Final grid size (20 or 25 cm) and detection/calibration are pending hardware tests. Do not substitute simulated success for physical verification in real-device demonstrations.
 
 ### Later curriculum
 
