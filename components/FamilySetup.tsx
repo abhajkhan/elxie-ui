@@ -170,7 +170,7 @@ export default function FamilySetup({ parentId, home, children }: {
           {connecting ? "Connecting…" : error ? "Try again" : "Find ELXIE"}
         </Button>
         {!existing && <Button disabled={connecting} variant="outline" onClick={() => changeMode(false)}>Connect later</Button>}
-        <Button disabled={connecting} variant="ghost" onClick={() => changeMode(true)}>Use robot simulator</Button>
+        {existing && <Button disabled={connecting} variant="ghost" onClick={() => changeMode(true)}>Use robot simulator</Button>}
       </>;
       break;
     case "add":
