@@ -403,3 +403,7 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 - Shifted the desktop robot panel right to leave a 3vw gap before the activity cards, keeping both panel widths and the activity positions unchanged.
 - Centered the desktop Home grid as a single group with equal outer margins. Removed the robot card offset and retained the same panel widths and 3vw gap.
 - After the final sizing and centering adjustments, typecheck, lint and all 47 tests passed using the Node test fallback. The final layout has not been rechecked visually or with a successful production build.
+
+### Home background · 18 December 2026
+
+- Added a Home-only sky gradient and [vector scenery](../../public/brand/play/home-sky.svg) with a soft rainbow, clouds, sparkles and pastel hills. Kept the background behind the dashboard and clear of navigation, with no changes to controls or sizing.

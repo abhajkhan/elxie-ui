@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 800" preserveAspectRatio="none">
+  <defs>
+    <path id="cloud" d="M0 0a28 28 0 0 1 2-56 47 47 0 0 1 89-12 34 34 0 0 1 49 23 23 23 0 0 1 0 45Z"/>
+    <path id="spark" d="M0-17Q2-2 14 0Q2 2 0 17Q-2 2-14 0Q-2-2 0-17Z"/>
+  </defs>
+  <g fill="none" stroke-width="19" opacity=".64">
+    <circle cx="-24" cy="217" r="220" stroke="#ffaac2"/>
+    <circle cx="-24" cy="217" r="202" stroke="#ffd373"/>
+    <circle cx="-24" cy="217" r="184" stroke="#90e7c8"/>
+    <circle cx="-24" cy="217" r="166" stroke="#ada7f7"/>
+  </g>
+  <g fill="#fff" opacity=".87">
+    <use href="#cloud" transform="translate(14 229) scale(1.32)"/>
+    <use href="#cloud" transform="translate(342 76) scale(.65)"/>
+    <use href="#cloud" transform="translate(1322 144) scale(1.12)"/>
+    <use href="#cloud" transform="translate(1260 444) scale(.75)"/>
+  </g>
+  <g fill="#fff">
+    <use href="#spark" x="78" y="334"/>
+    <use href="#spark" x="279" y="104"/>
+    <use href="#spark" x="1391" y="298"/>
+    <use href="#spark" x="1198" y="58"/>
+    <circle cx="104" cy="311" r="5"/>
+    <circle cx="1369" cy="317" r="4"/>
+  </g>
+  <g fill="#ffca54">
+    <use href="#spark" x="1290" y="215"/>
+    <use href="#spark" x="121" y="573"/>
+  </g>
+</svg>
