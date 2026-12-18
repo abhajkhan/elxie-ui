@@ -43,6 +43,7 @@ import ColorWheelModal from "@/components/ColorWheelModal";
 import { useBleControls } from "@/context/BleContext";
 import { JoyStickDir } from "@/types/protocol";
 import { ElxieRobot } from "@/components/ui/ElxieRobot";
+import { RideStage, setRideMotion } from "@/components/ride/RideStage";
 import { Button, Card, StatusPill } from "@/components/ui/primitives";
 
 type ControlPanelMode = "free-ride" | "training" | "challenge";
@@ -163,6 +164,7 @@ export default function ControlPanel({
   });
 
   const activeMovementDirection = useRef<JoyStickDir | null>(null);
+  const rideStage = useRef<HTMLDivElement>(null);
 
   const isConnected = status === "connected";
   const isRobotInGame = robotState === "GAME" || telemetry?.state === "GAME";
@@ -205,6 +207,7 @@ export default function ControlPanel({
 
   const handleJoystickDirection = ({ dx, dy }: JoystickDirection) => {
     if (!isConnected) return;
+    setRideMotion(rideStage.current, dx, dy);
 
     const magnitude = performanceMode ? 0.9 : 0.6;
 
@@ -255,6 +258,7 @@ export default function ControlPanel({
   };
 
   const handleJoystickRelease = () => {
+    setRideMotion(rideStage.current);
     if (activeMovementDirection.current === null) return;
     activeMovementDirection.current = null;
     if (!isConnected) return;
@@ -304,6 +308,7 @@ export default function ControlPanel({
             <StatusPill tone={isConnected ? "success" : "neutral"}>{isConnected ? "Live" : "Offline"}</StatusPill>
           </div>
           <p className="elxie-caption">{isConnected ? "Hold and drag to move. Release to stop." : "Connect ELXIE before driving."}</p>
+          <RideStage ref={rideStage} live={isConnected} />
           {(pit || hasObstacle || sudden || alertToast) && <div className="elxie-ride-alert" role="alert"><TriangleAlert size={20} aria-hidden="true" /><span>{pit ? "Pit detected ahead" : hasObstacle ? "Obstacle detected" : sudden ? "Sudden motion detected" : alertToast?.message}</span></div>}
           {showJoystick && <JoystickController appearance="companion" disabled={!isConnected} onDirectionChange={handleJoystickDirection} onRelease={handleJoystickRelease} />}
         </Card>

@@ -449,3 +449,10 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 - The Home Free ride card still opens the existing joystick controller at `/rc-mode` when a robot is connected.
 - The development panel now has a Free ride "Open without robot" toggle. When it is on, the card opens the controller page with no robot connected instead of the connection dialog.
 - The toggle exists only in development builds, resets on refresh, and does not enable any control: the joystick, lights, honk and performance buttons stay disabled until a robot connects.
+
+### Free ride theme and ELXIE ride stage · 18 December 2026
+
+- The [Free ride page](../../app/rc-mode/ride.module.css) now has the Home sky and hills behind it, white rounded cards and the Free ride blue from the Home play card. The joystick is a deep indigo-to-violet pad with a white rim, a golden halo and white arrows, with the Home card's golden button as its knob, so it stands apart from the sky. The controller's layout and behaviour are unchanged.
+- Added a [ride stage](../../components/ride/RideStage.tsx) at the top of the Steering card: the ELXIE avatar from Home on a little road in the Home card's golden glow. When idle ELXIE floats; while the joystick moves, ELXIE leans into turns, grows when driving forward and shrinks when reversing, with rumble, dust puffs, rushing speed lines, moving lane markings and a speech bubble beside ELXIE ("Zoom zoom!", "Beep beep, backing up!", "Wheee!"). Offline it says "Connect me to ride!".
+- The stage follows the joystick through CSS variables, so steering does not re-render the controller, and it sends nothing to the robot. It moves only while a robot is connected, as the joystick is disabled otherwise. Looping animations stop when reduced motion is requested.
+- Rendered the stage states in Chromium. The live page needs a login and a robot and was not checked.
