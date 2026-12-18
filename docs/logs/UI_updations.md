@@ -433,3 +433,9 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 - On desktop the picture and title stay on the left and the details fill two columns on the right.
 - The sky is a copy of the Home rule, as on the Adventure page. Chapter previews and the Journal's stamp styles are unchanged.
 - Rendered the real component to static HTML and checked it in Chromium at 537px and 1366px. The live route needs a login and was not checked.
+
+### Star cursor · 18 December 2026
+
+- Added a [star cursor](../../app/star-cursor.css) for mouse and trackpad users: a yellow star, and a pink star over links, buttons and other clickable controls. Text fields keep the text cursor, and disabled controls and existing special cursors (joystick, colour wheel) are unchanged. Touch screens are unaffected.
+- Added a [star trail](../../components/StarTrail.tsx) of small fading stars in the Home sky colours. CSS cannot follow the pointer, so a small client component places the stars and CSS animates them. It runs only for a mouse, is off when reduced motion is requested and keeps at most 24 stars on screen.
+- Rendered the cursor images and a frozen trail in Chromium. The live cursor and trail were not checked in a browser.

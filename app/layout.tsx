@@ -6,11 +6,13 @@ import "./elxie-design.css";
 import "./mobile-shell.css";
 import "./core-screens.css";
 import "./game-screens.css";
+import "./star-cursor.css";
 import { BleProvider } from "@/context/BleContext";
 import LoginSession from "@/components/LoginSession";
 import AppShell from "@/components/AppShell";
 import UserSync from "@/components/UserSync";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
+import StarTrail from "@/components/StarTrail";
 
 const display = Fredoka({ subsets: ["latin"], variable: "--font-elxie-display", display: "swap" });
 const bodyFont = Nunito({ subsets: ["latin"], variable: "--font-elxie-body", display: "swap" });
@@ -57,6 +59,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </LoginSession>
         </ClerkProvider>
         <ServiceWorkerRegister />
+        <StarTrail />
       </body>
     </html>
   );
