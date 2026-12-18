@@ -178,9 +178,13 @@ export default function ControlPanel({
   const heading = telemetry?.direction ?? null;
   const obstacle = telemetry?.obstacle;
 
+  const rideSensors = companion && isConnected && !rideState.stale ? rideState.sensors : null;
+  const sudden = rideSensors
+    ? rideSensors.motionValid && rideSensors.suddenMotion
+    : !!telemetry?.motion.sudden;
+
   useEffect(() => {
-    const sudden = telemetry?.motion.sudden ?? false;
-    const pit = telemetry?.pit.detected ?? false;
+    const pit = !companion && !!telemetry?.pit.detected;
 
     if (sudden && !previousAlerts.current.sudden) {
       setAlertToast({
@@ -197,7 +201,7 @@ export default function ControlPanel({
     }
 
     previousAlerts.current = { sudden, pit };
-  }, [telemetry?.motion.sudden, telemetry?.pit.detected]);
+  }, [companion, sudden, telemetry?.pit.detected]);
 
   useEffect(() => {
     if (!alertToast) return;
@@ -312,15 +316,15 @@ export default function ControlPanel({
 
   // Opt-in free-ride presentation. Existing training/challenge views keep their layout.
   if (appearance === "companion" && mode === "free-ride" && !compact && !customTelemetry && !customControls) {
-    const sensors = rideState.sensors;
+    const sensors = rideSensors;
     const readingsLive = !!sensors || !!mock;
     const frontSensors = [
       ["Front left", mock?.frontLeft ?? sensors?.obstacleFrontLeft],
       ["Front right", mock?.frontRight ?? sensors?.obstacleFrontRight],
     ] as const;
-    const hasObstacle = frontSensors.some(([, detected]) => detected);
-    const pit = mock?.pit;
-    const sudden = sensors?.motionValid && sensors.suddenMotion;
+    // Keep short sensor pulses visible for the existing three-second feedback window.
+    const showSudden = mock?.suddenMotion ?? (isConnected && !rideState.stale && (sensors?.motionValid ?? !!telemetry)
+      && (sudden || alertToast?.tone === "warning"));
     const headingValue = mock?.heading ?? (sensors?.headingValid ? sensors.headingDeg : null);
     const frontDistance = mock?.distance ?? (sensors?.distanceValid && sensors.distanceMm != null ? sensors.distanceMm / 10 : null);
     const preview = !isConnected && (previewControls || mock !== null);
@@ -339,13 +343,12 @@ export default function ControlPanel({
         <div className={ride.body}>
           <div className={`elxie-stack ${ride.view}`}>
             <div className={ride.screen}>
-              <RideStage ref={rideStage} live={controlsLive || mock !== null} />
+              <RideStage ref={rideStage} live={controlsLive || mock !== null} sudden={showSudden} />
               <dl className={ride.readings} aria-label="Robot readings">
                 <div><dt>Heading</dt><dd>{headingValue != null ? Math.round(headingValue) + "°" : "—"}</dd></div>
                 <div><dt>Distance</dt><dd>{frontDistance == null ? "—" : frontDistance + " cm"}</dd></div>
               </dl>
             </div>
-            {(pit || hasObstacle || sudden || alertToast) && <div className="elxie-ride-alert" role="alert"><TriangleAlert size={20} aria-hidden="true" /><span>{pit ? "Pit detected ahead" : hasObstacle ? "Obstacle detected" : sudden ? "Sudden motion detected" : alertToast?.message}</span></div>}
             <p className="elxie-caption">{isConnected
               ? rideState.stale ? "Sensor readings are stale."
                 : !rideState.driving ? "Sensors are available during app control."

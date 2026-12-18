@@ -19,8 +19,8 @@ export function setRideMotion(stage: HTMLElement | null, dx = 0, dy = 0) {
 }
 
 /** ELXIE on a little road, leaning, zooming and kicking up dust as the joystick moves. */
-export function RideStage({ ref, live }: { ref?: Ref<HTMLDivElement>; live: boolean }) {
-  return <div ref={ref} className={styles.stage} data-motion="idle" data-live={live || undefined} aria-hidden="true">
+export function RideStage({ ref, live, sudden }: { ref?: Ref<HTMLDivElement>; live: boolean; sudden: boolean }) {
+  return <div ref={ref} className={styles.stage} data-motion="idle" data-live={live || undefined} data-sudden={sudden || undefined}>
     <span className={styles.glow} />
     <span className={styles.ground}><span className={styles.road} /></span>
     <span className={styles.streaks}>{Array.from({ length: 6 }, (_, i) => <span key={i} />)}</span>
@@ -28,12 +28,15 @@ export function RideStage({ ref, live }: { ref?: Ref<HTMLDivElement>; live: bool
       <span className={styles.dust}><span /><span /><span /></span>
       <span className={styles.rumble}><ElxieRobot size={220} loading="eager" className={styles.robot} /></span>
     </span>
-    <span className={styles.bubble}>
+    <span role="status">
+      {sudden && <span className={styles.thought}>Sudden motion detected!</span>}
+    </span>
+    {!sudden && <span className={styles.bubble} aria-hidden="true">
       <span data-say="offline">Connect me to ride!</span>
       <span data-say="idle">Ready when you are!</span>
       <span data-say="forward">Zoom zoom!</span>
       <span data-say="reverse">Beep beep, backing up!</span>
       <span data-say="turn">Wheee!</span>
-    </span>
+    </span>}
   </div>;
 }

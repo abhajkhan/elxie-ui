@@ -83,7 +83,7 @@ function Panel({ trail, change, ride, setRide }: {
         onClick={() => toggle("mock")}>
         {ride.mock ? "Run mock readings: on" : "Run mock readings: off"}
       </Button>
-      <p className="elxie-caption">Without a robot, unlocked controls only move ELXIE on screen, and mock readings play pretend heading, distance, obstacles, a pit alert and steering. Nothing is sent to a robot.</p>
+      <p className="elxie-caption">Mock readings simulate steering, heading, distance and obstacles. Watch ELXIE wiggle and show a sudden-motion thought bubble three seconds into each loop. With no robot connected, unlocked controls only move ELXIE on screen.</p>
       <h3 className="elxie-section-title">Login greeting</h3>
       <Button icon={<Play />} onClick={() => setSpeed(1)}>Play greeting</Button>
       <Button variant="outline" icon={<Timer />} onClick={() => setSpeed(0.5)}>Play at ½ speed</Button>

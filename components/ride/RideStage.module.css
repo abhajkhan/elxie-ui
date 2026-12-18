@@ -129,7 +129,7 @@
 
 /* What ELXIE says; only the line for the current motion is shown. */
 /* Beside ELXIE on the horizon, leaving the sky for the readings. */
-.bubble {
+.bubble, .thought {
   position: absolute;
   bottom: 12%;
   left: .5rem;
@@ -140,6 +140,34 @@
   color: #6f260b;
   font: 600 clamp(.7rem, min(3.6cqw, 9cqh), 1rem)/1.15 var(--elxie-font-display);
   box-shadow: 0 3px 0 #f19218, 0 6px 10px #ab520033;
+}
+.thought {
+  border-radius: 1.25rem;
+  color: #073d9b;
+  text-align: center;
+  padding-inline: .35rem;
+  animation: pop .25s ease-out;
+}
+.thought::after {
+  content: "";
+  position: absolute;
+  left: 98%;
+  bottom: .4rem;
+  width: .55rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: white;
+  box-shadow: .65rem .3rem 0 -.1rem white;
+}
+/* Wiggle inside the rider so the joystick still controls its position. */
+.stage[data-sudden] .robot {
+  transform-origin: 50% 80%;
+  animation: wiggle .65s ease-in-out;
+}
+@keyframes wiggle {
+  15%, 55% { transform: rotate(-12deg); }
+  35%, 75% { transform: rotate(12deg); }
+  90% { transform: rotate(-4deg); }
 }
 .bubble span { display: none; }
 .stage:not([data-live]) [data-say="offline"],

@@ -503,3 +503,15 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 
 - Rotated both ears 8° outward around the joystick centre. Kept the sensor labels upright and added clearance above the ears on narrow screens.
 - Increased the outward rotation from 8° to 12° per ear, keeping the joystick pivot and labels in place.
+
+### Free Ride avatar feedback · 19 December 2026
+
+- Removed red obstacle and sudden-motion banners. The ears and their live labels identify obstacles. Pit warnings remain visible.
+- Added a brief avatar wiggle and a “Sudden motion detected!” thought bubble. Reduced-motion mode keeps the message without the wiggle.
+- All 58 tests passed using Node with tsx. Simulated renders covered simultaneous alerts, stale and invalid readings. Browser animation and hardware remain unverified. The production build is still stalled.
+
+### Free Ride mock sudden motion · 19 December 2026
+
+- Removed the pit notification from the Free Ride joystick page and its unused banner styles. Other gameplay views retain their existing pit alerts.
+- Replaced the mock pit event with sudden motion from seconds 3 to 6 of each 12-second steering loop. Updated the dev panel description and added a test for the start, end and repeat timing.
+- All 59 tests passed. Simulated joystick renders confirmed the thought bubble and wiggle trigger at the expected times and no pit banner. Browser and robot checks remain outstanding.
