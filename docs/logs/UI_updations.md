@@ -419,3 +419,4 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 - Kept Browse chapters at the top, the Journal below the map and the vertical artwork and path on mobile.
 - Previewed the horizontal map at 960px and 1366px in Chromium with simulated progress and compared the 390px portrait layout to the previous version. Gave right-side milestones their full label width and added clearance on smaller laptops after the preview.
 - Fixed the pinched road at the row turns. The desktop road no longer clips along its left and right edges, and the curves into and out of each turn are rounded. The mobile road is unchanged.
+- Reused the Home sky and pastel hills behind the whole Adventure page, in a fixed layer that does not affect layout.
