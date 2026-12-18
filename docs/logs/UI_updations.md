@@ -341,3 +341,9 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 - Adjusted the title and chapter banner spacing after spotting a wrapped Adventure heading at 320px.
 - Typecheck, lint, all 45 tests and the production build passed. Checked static Chromium renders at 320px, 390px and 768px. Signed-in interaction and physical robot behaviour were not tested.
 - Restored Browse chapters above the map, directly below the Adventure heading. My Explorer Journal stays below the trail.
+
+### Colourful Explorer Journal · 18 December 2026
+
+- Restyled the [Journal](../../app/journal/page.tsx) with a golden cover, the selected explorer’s mini avatar, a dotted background and bright chapter banners. Reused the Adventure landscape across the four seasons.
+- Added owl and turtle companions beside each stamp count and ELXIE illustrations in spare grid spaces. Kept existing mission previews and scoring behaviour.
+- Tightened the cover totals on narrow screens. Verified static Chromium layouts at 320, 390, 430 and 768px and all 26 preview link destinations. Typecheck, lint, tests and production build passed. Signed-in and hardware behaviour were not tested.
