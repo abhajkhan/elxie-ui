@@ -439,3 +439,7 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 - Added a [star cursor](../../app/star-cursor.css) for mouse and trackpad users: a yellow star, and a pink star over links, buttons and other clickable controls. Text fields keep the text cursor, and disabled controls and existing special cursors (joystick, colour wheel) are unchanged. Touch screens are unaffected.
 - Added a [star trail](../../components/StarTrail.tsx) of small fading stars in the Home sky colours. CSS cannot follow the pointer, so a small client component places the stars and CSS animates them. It runs only for a mouse, is off when reduced motion is requested and keeps at most 24 stars on screen.
 - Rendered the cursor images and a frozen trail in Chromium. The live cursor and trail were not checked in a browser.
+
+### Development account data reset · 18 December 2026
+
+- Removed one development account's parent record and family record (two child profiles) in a transaction, as requested. Verified after commit that no parent, family or game progress records remain for the account. The login account, browser storage and the physical robot were untouched.
