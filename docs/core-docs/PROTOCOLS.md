@@ -65,6 +65,7 @@ Names are provisional. Each operation requires explicit payload schema, permissi
 |---|---|---|
 | device | hello, getState, getCapabilities | Minimal preauth handshake; protected full state |
 | control | acquire, drive, stop, release | Eligible authorized owner; stop may be requested by authorized non-owner |
+| activity | startFreeRide | Explicit mode selection. Grants no motion lease |
 | profile | list, link, unlink, getActive | Parent-authorized association; physical card selects active child |
 | mission | start, cancel, getState | Activity and unlock restrictions, fixed attempt profile |
 | progress | getSummary, getDetails | Robot read-only authority; no award command |
@@ -81,7 +82,19 @@ Candidate error codes: INVALID_MESSAGE, UNKNOWN_COMMAND, VERSION_MISMATCH, UNAUT
 
 ## 7. Manual motion and ESP-NOW
 
-App explicitly acquires exclusive control session; first intentional eligible input owns motion, remote may explicitly take over in Free Ride after stop and revocation. A session is bound to authorized connection, current activity and profile; new session after cancellation, takeover, disconnect, expiry or reboot. Robot rejects old session, duplicate/out-of-order sequence, invalid axes, unauthorized source or unsafe state. Only fresh eligible input renews the local lease. Neutral input stops; release revokes ownership. Require fresh intentional input after stop/recovery, not queued input. App sends stop on release, touch cancellation, screen exit and backgrounding where possible; robot does not rely on these events.
+While the app is connected, disable the robot's local menu. The app navigates and sends the parent's explicit Free Ride, game or mission selection. The remote supplies manual movement to the active activity where permitted. Remote input cannot navigate or select another activity while the app is connected. App drive input is eligible only while the remote is disconnected. When the robot detects the remote connecting during app drive, it stops app motion, revokes the app lease and waits for a fresh centered remote stick followed by fresh movement input. After remote disconnect or manual input expiry, the robot stops dependent motion. The next fresh eligible input may drive even if the control is still held. Discard pending drive input received before a handoff. A locally authorized Blocks program can continue through either link changing while safe.
+
+In the versioned product protocol, the app explicitly acquires a control session and the first eligible movement input acquires the motion lease. Bind the session to the authorized connection, current activity and profile. Require a new session after cancellation, takeover, disconnect, expiry or reboot. Reject old sessions, duplicate or out-of-order sequences, invalid axes, unauthorized sources and unsafe states. Only fresh eligible input renews the local lease. Neutral input stops and release revokes ownership. The app sends stop on release, touch cancellation, screen exit and backgrounding where possible. Local expiry also protects against a lost stop.
+
+The legacy app can start supported games over BLE. Opening the control panel alone does not select a robot activity.
+
+**Free Ride entry.** An explicit Start Free Ride action uses the product command envelope. On the legacy BLE link this operation requires a completed handshake. The robot accepts it in idle or Free Ride and acknowledges the actual mode. Entry from idle leaves the motors stopped. Requests during an active game, program or pairing return `BUSY`. Repeating the request while already in Free Ride acknowledges the current mode. This operation does not create a motion session. The app refreshes held joystick input while eligible and stops refreshing on release, loss of eligibility or screen exit.
+
+```json
+{"v":1,"type":"cmd","id":"fr-1","name":"activity.startFreeRide","data":{}}
+{"v":1,"type":"res","id":"fr-1","ok":true,"data":{"state":"RC"}}
+{"v":1,"type":"res","id":"fr-2","ok":false,"error":{"code":"BUSY","retryable":false}}
+```
 
 ```json
 {"v":1,"type":"stream","name":"control.drive","data":{"sessionId":"s17","seq":105,"x":350,"y":800}}
