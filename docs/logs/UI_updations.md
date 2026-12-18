@@ -420,3 +420,9 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 - Previewed the horizontal map at 960px and 1366px in Chromium with simulated progress and compared the 390px portrait layout to the previous version. Gave right-side milestones their full label width and added clearance on smaller laptops after the preview.
 - Fixed the pinched road at the row turns. The desktop road no longer clips along its left and right edges, and the curves into and out of each turn are rounded. The mobile road is unchanged.
 - Reused the Home sky and pastel hills behind the whole Adventure page, in a fixed layer that does not affect layout.
+
+### Desktop Journal · 18 December 2026
+
+- Added a [desktop layout](../../app/journal/Journal.module.css) to the Journal at the shared landscape breakpoint (60rem). The cover is a full-width banner with the tallies on the right. The four chapter pages sit in two rows, five and seven columns wide, and each page's stamp grid always fills exactly two rows (2×2, 3×2, 3×2 with art, 4×2 with art), so the pages in a row match in height.
+- All rules are inside the desktop media query. Mobile markup and styles are unchanged.
+- Previewed a static copy of the page markup with the real stylesheets in Chromium at 1366px and 960px. The live page needs a login and was not checked.

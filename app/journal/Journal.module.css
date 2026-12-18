@@ -198,3 +198,45 @@
 }
 .stamps > a[data-locked] { background: #f5f8fc; border-color: #8b99aa; }
 .stamps > a[data-locked] > span:first-child { background: #526580; }
+
+/* Desktop: a wide cover banner, then the chapter pages in two rows.
+   Each page gets the columns that fill exactly two rows of stamps, so the pages in
+   a row share a height: 4 → 2×2, 6 → 3×2, 5 + art → 3×2, 7 + art → 4×2. */
+@media (min-width: 60rem) and (orientation: landscape) {
+  .journal {
+    max-width: 84rem;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 1.75rem 1.5rem;
+  }
+  .journal > h1, .cover, .hint { grid-column: 1 / -1; }
+  .cover {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1rem 1.5rem;
+  }
+  .owner { gap: 1.25rem; }
+  .owner h2 { font-size: 1.75rem; }
+  .owner p { font-size: 1rem; }
+  .sticker { width: 5.5rem; }
+  .mascot { width: 7rem; }
+  .tallies { flex-direction: column; align-items: stretch; }
+  .tallies span { font-size: 1.0625rem; padding: .5rem 1.125rem; }
+  .hint { margin-block: -.5rem 0; }
+
+  .page {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+  }
+  .page[data-page="1"], .page[data-page="3"] { grid-column: span 5; }
+  .page[data-page="2"], .page[data-page="4"] { grid-column: span 7; }
+  .page .stamps {
+    align-content: center;
+    gap: 1.125rem 1rem;
+    padding: 1.5rem 5% .75rem;
+  }
+  .page[data-page="1"] .stamps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .page[data-page="2"] .stamps, .page[data-page="3"] .stamps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .page[data-page="4"] .stamps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .page[data-page="4"] .bonusArt { grid-column: auto; }
+}
