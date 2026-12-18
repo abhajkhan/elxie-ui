@@ -28,14 +28,14 @@
 .elxie-connection-dialog::backdrop { background:rgb(23 43 64 / .55); }
 .elxie-rc-content { height:max(36rem,calc(var(--elxie-content-height) - 1.5rem)); }
 
-/* Desktop Home keeps the four destinations in their familiar order. */
+/* Keep the desktop navigation layout consistent across all tabs. */
 @media (min-width: 60rem) and (orientation: landscape) {
-  .elxie-nav-inner:has(> [href="/"][aria-current="page"]) {
+  .elxie-nav-inner {
     max-width: 60rem;
     gap: 1rem;
     padding-block: .5rem;
   }
-  .elxie-nav-inner:has(> [href="/"][aria-current="page"]) .elxie-nav-link {
+  .elxie-nav-inner .elxie-nav-link {
     flex-direction: row;
     gap: .625rem;
     font-size: 1rem;

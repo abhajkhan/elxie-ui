@@ -407,3 +407,8 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 ### Home background · 18 December 2026
 
 - Added a Home-only sky gradient and [vector scenery](../../public/brand/play/home-sky.svg) with a soft rainbow, clouds, sparkles and pastel hills. Kept the background behind the dashboard and clear of navigation, with no changes to controls or sizing.
+
+### Shared desktop navigation · 18 December 2026
+
+- Removed the Home-only condition from the [desktop navigation styles](../../app/mobile-shell.css). All routes with the shared bottom bar now use the same width, spacing and horizontal icon labels on landscape screens at least 60rem wide. Mobile styles, active tab logic and standalone routes are unchanged.
+- Verified navigation markup on eight routes and compared the mobile rules with the previous version. Typecheck, lint, all 47 tests and the production build passed. No live browser or hardware checks.
