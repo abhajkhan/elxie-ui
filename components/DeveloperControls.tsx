@@ -2,9 +2,9 @@
 
 import { useCallback, useReducer, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { Activity, FlaskConical, Gamepad2, LockOpen, Play, RotateCcw, Timer } from "lucide-react";
-import { trailStops } from "@/data/adventures";
-import { simulateTrail, supportsDeveloperControls } from "@/lib/ui/developerControls";
+import { Activity, FlaskConical, Gamepad2, LockOpen, Play, RotateCcw, Timer, Undo2 } from "lucide-react";
+import { chapters, trailStops } from "@/data/adventures";
+import { chapterTrailEnd, simulateTrail, supportsDeveloperControls, type TrailAction } from "@/lib/ui/developerControls";
 import { Controls } from "./DeveloperSlots";
 import LoginGreeting from "./LoginGreeting";
 import { Button } from "./ui/primitives";
@@ -27,7 +27,7 @@ type RideFlags = { withoutRobot: boolean; unlocked: boolean; mock: boolean };
 
 function Panel({ trail, change, ride, setRide }: {
   trail: readonly number[];
-  change: (action: "next" | "reset" | number) => void;
+  change: (action: TrailAction) => void;
   ride: RideFlags;
   setRide: (update: (flags: RideFlags) => RideFlags) => void;
 }) {
@@ -54,10 +54,22 @@ function Panel({ trail, change, ride, setRide }: {
       <Button icon={<LockOpen />} disabled={!next} onClick={() => { change("next"); setOpen(false); }}>
         {next ? `Unlock next · ${next.id ?? next.name}` : "All stops unlocked"}
       </Button>
+      <Button variant="outline" icon={<Undo2 />} disabled={!trail.length} onClick={() => change("back")}>
+        {current ? `Back one stop · close ${current.id ?? current.name}` : "Nothing to undo"}
+      </Button>
+      <div role="group" aria-label="Unlock every mission in a chapter" className="elxie-stack">
+        {chapters.map(chapter => {
+          const done = trail.length >= chapterTrailEnd(chapter.number);
+          return <Button key={chapter.number} variant="outline" icon={<LockOpen />} disabled={done}
+            onClick={() => { change({ chapter: chapter.number }); setOpen(false); }}>
+            {done ? `Chapter ${chapter.number} unlocked` : `Unlock all of Chapter ${chapter.number} · ${chapter.title}`}
+          </Button>;
+        })}
+      </div>
       <Button variant="outline" icon={<RotateCcw />} onClick={() => { change("reset"); setOpen(false); }}>
         Lock all stops
       </Button>
-      <p className="elxie-caption">Test progress appears on Home, Adventure and Journal. Refresh to clear it.</p>
+      <p className="elxie-caption">Test progress appears on Home, Adventure and Journal. The trail opens in order, so unlocking a chapter also opens the chapters before it, without stars. Refresh to clear it.</p>
       <h3 className="elxie-section-title">Free ride</h3>
       <Button variant={ride.withoutRobot ? "primary" : "outline"} icon={<Gamepad2 />} aria-pressed={ride.withoutRobot}
         onClick={() => toggle("withoutRobot")}>

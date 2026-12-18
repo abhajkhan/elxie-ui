@@ -471,3 +471,9 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
   - **Unlock controls**: without a robot, the joystick, Lights, Honk and Turbo work on screen and move ELXIE, and the card shows "Preview". Nothing is sent: joystick, light and honk commands still require a connected robot.
   - **Run mock readings**: plays a repeating pretend ride: heading turning, front distance rising and falling, the front left and right obstacle sensors and alert, a short pit alert, and ELXIE driving forward, turning, reversing and resting. Steering by hand takes over from the mock while dragging.
 - The mock timeline is a pure function with a unit test. Both toggles exist only in development builds, reset on refresh and never store or send data.
+
+### Developer panel: chapter unlocks and undo · 18 December 2026
+
+- The Adventure simulation in the [development panel](../../components/DeveloperControls.tsx) has an "Unlock all of Chapter N" button for each chapter, which opens every mission and the milestone through that chapter. The trail opens in order, so earlier chapters open too; newly opened missions have no stars and earlier test stars are kept. A chapter's button is disabled once it is fully open.
+- "Back one stop" undoes one step: it closes the most recently opened stop and forgets its test stars, and the panel stays open so it can be pressed repeatedly.
+- Both are covered by a unit test. Like the rest of the simulation they exist only in development builds, change only on-screen test progress and reset on refresh.

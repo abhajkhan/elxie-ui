@@ -5,10 +5,24 @@ export function supportsDeveloperControls(path: string) {
     || /^\/playground\/[1-4](?:\.\d+)?$/.test(path);
 }
 
+export type TrailAction = "next" | "back" | "reset" | number | { chapter: number };
+
+/** Number of trail stops open once every mission of `chapter` and its milestone are open; 0 if unknown. */
+export function chapterTrailEnd(chapter: number) {
+  return trailStops.findIndex(stop => !stop.id && stop.chapter.number === chapter && stop.name === stop.chapter.milestone) + 1;
+}
+
 // One entry per open stop in catalogue order. Opening a stop never awards stars.
-export function simulateTrail(stars: readonly number[], action: "next" | "reset" | number) {
+export function simulateTrail(stars: readonly number[], action: TrailAction) {
   if (action === "reset") return [];
   if (action === "next") return stars.length < trailStops.length ? [...stars, 0] : stars;
+  // Undo: close the most recently opened stop, forgetting its test stars.
+  if (action === "back") return stars.length ? stars.slice(0, -1) : stars;
+  // Open every stop up to the end of a chapter; earlier stops keep their stars.
+  if (typeof action === "object") {
+    const end = chapterTrailEnd(action.chapter);
+    return end > stars.length ? [...stars, ...Array<number>(end - stars.length).fill(0)] : stars;
+  }
   if (!trailStops[stars.length - 1]?.id) return stars;
   if (!Number.isInteger(action) || action < 0 || action > 3) return stars;
   return [...stars.slice(0, -1), action];

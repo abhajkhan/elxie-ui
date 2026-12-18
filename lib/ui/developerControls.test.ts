@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { chapters, missionCount, trailStops } from "../../data/adventures";
-import { mockRideAt, simulateTrail, supportsDeveloperControls } from "./developerControls";
+import { chapterTrailEnd, mockRideAt, simulateTrail, supportsDeveloperControls } from "./developerControls";
 
 test("developer controls cover companion pages and Free ride, and exclude gameplay and standalone routes", () => {
   for (const path of ["/", "/adventure", "/journal", "/programs", "/settings", "/playground", "/playground/1", "/playground/2.6", "/rc-mode"])
@@ -53,4 +53,27 @@ test("mock Free ride readings stay in range and cover every state", () => {
   }
   assert.deepEqual(Object.values(seen), Object.values(seen).map(() => true), JSON.stringify(seen));
   assert.deepEqual(mockRideAt(-5), mockRideAt(0));
+});
+
+test("a chapter unlock opens every stop through its milestone without stars, and back undoes one stop", () => {
+  assert.equal(chapterTrailEnd(99), 0);
+  assert.deepEqual(simulateTrail([], "back"), []);
+  let stars: readonly number[] = simulateTrail(simulateTrail([], "next"), "next");
+  stars = simulateTrail(stars, 2);
+  for (const chapter of chapters) {
+    const end = chapterTrailEnd(chapter.number);
+    assert.equal(trailStops[end - 1].name, chapter.milestone);
+    assert.equal(trailStops[end - 1].chapter.number, chapter.number);
+    const opened = simulateTrail(stars, { chapter: chapter.number });
+    assert.equal(opened.length, end);
+    assert.deepEqual(opened.slice(0, stars.length), stars);
+    assert.ok(opened.slice(stars.length).every(score => score === 0));
+    assert.equal(simulateTrail(opened, { chapter: chapter.number }), opened);
+    stars = opened;
+  }
+  assert.equal(stars.length, trailStops.length);
+  assert.equal(simulateTrail(stars, { chapter: 1 }), stars);
+  const undone = simulateTrail(stars, "back");
+  assert.deepEqual(undone, stars.slice(0, -1));
+  assert.deepEqual(simulateTrail(undone, "next"), stars);
 });
