@@ -16,8 +16,11 @@ main.programs, main.journal {
   --title: #164674;
 }
 .journal {
-  --sky: linear-gradient(#68d9ff, #dcfaff 22rem, #fff0c1 48%, #ffe1ad 68%, #a7e4ff);
-  --pattern: radial-gradient(circle, #ffffffa6 1.5px, transparent 2px) center / 1.125rem 1.125rem;
+  --sky: linear-gradient(#71d5ff, #c7f4ff 25rem, #acf1d9 32%, #ffedab 53%, #ffcfdd 73%, #cbbaff 90%, #94dcff);
+  --pattern:
+    url("/brand/play/home-sky.svg") center top / 100% 32rem no-repeat,
+    url("/brand/journal/stamp-sky.svg") center top / 26rem 22rem repeat,
+    radial-gradient(circle, #ffffff96 1.5px, transparent 2px) center / 1.5rem 1.5rem;
   --sticker: url("/brand/play/journal.svg");
   --ground: url("/brand/journal/meadow-ground.svg");
   --title: #234574;

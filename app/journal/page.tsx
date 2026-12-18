@@ -28,6 +28,7 @@ export default function JournalPage() {
         {child && <span className={styles.sticker}><MiniAvatar name={cards[child.card]} /></span>}
         <div className="min-w-0">
           <h2 id="journal-owner">{child ? `${child.name}’s journal` : "Mission collection"}</h2>
+          {progress && <small>Simulated progress</small>}
           <p>Earn a stamp with your first star in each mission.</p>
         </div>
         <ElxieRobot className={styles.mascot} floating />
@@ -37,10 +38,6 @@ export default function JournalPage() {
         <span><Star aria-hidden="true" /> {progress ? `${progress.stars} ${progress.stars === 1 ? "star" : "stars"}` : "Stars unavailable"}</span>
       </div>
     </section>
-    <p className={styles.hint}>
-      <strong>{progress ? "Simulation · Test progress clears on refresh." : "Adventure progress unavailable."}</strong>
-      <br />Tap a stamp to preview its challenges.
-    </p>
 
     {chapters.map(chapter => <section key={chapter.number} className={styles.page} data-page={chapter.number}
       aria-labelledby={`journal-chapter-${chapter.number}`}>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 416 352">
+  <defs>
+    <path id="star" d="M0-17 5-6 17-5 8 4 11 16 0 10-11 16-8 4-17-5-5-6Z" fill="#ffce39" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+    <g id="stamp">
+      <rect width="54" height="62" rx="5" fill="white" stroke="white" stroke-width="6" stroke-dasharray="3 5"/>
+      <rect x="4" y="4" width="46" height="54" rx="3"/>
+      <path d="M11 49h32" stroke="white" stroke-width="3" stroke-linecap="round"/>
+      <use href="#star" x="27" y="25"/>
+    </g>
+  </defs>
+  <g opacity=".56">
+    <path d="M0 138Q129 142 124 214C118 270 66 232 120 203S264 98 303 156 235 211 283 165Q337 111 416 138"
+      fill="none" stroke="white" stroke-width="3" stroke-dasharray="5 9" stroke-linecap="round"/>
+    <use href="#stamp" fill="#ef729d" transform="translate(29 106) rotate(-15)"/>
+    <use href="#stamp" fill="#8371eb" transform="translate(329 239) rotate(16)"/>
+    <use href="#star" transform="translate(142 307) rotate(15)"/>
+    <use href="#star" transform="translate(363 91) rotate(-12) scale(.8)"/>
+    <g transform="translate(173 132) rotate(-12)" stroke="white" stroke-width="3" stroke-linejoin="round">
+      <path fill="#38bdaa" d="M0 0Q20-6 38 2 56-6 76 0V48Q56 42 38 50 20 42 0 48Z"/>
+      <path d="M38 2V50M9 13H28M9 23H28M9 33H23"/>
+      <use href="#star" transform="translate(57 22) scale(.7)"/>
+    </g>
+  </g>
+</svg>

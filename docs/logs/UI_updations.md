@@ -490,3 +490,20 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 ### Gameplay decision D3A · 18 December 2026
 
 - Updated the core, mission guide, decision register and sync plan for the four-card Dodge the Rock route and optional fifth physical celebration card. Clarified sequential insertion and Go on ELXIE. Kept the separate editor bonus under review in D3B.
+
+### Programs-inspired Explorer Journal · 19 December 2026
+
+- Matched the Programs cover with floating ELXIE, gold lighting, a cream inset panel and a shared glossy View stamps link. Kept the child profile, mission and star totals, and progress availability message.
+- Added a lined sky background and seasonal Journal landscapes to the chapter cards. Preserved the chapter colours, mission stamps and desktop chapter grid.
+- Typecheck, lint and all 49 tests on ui-redesign passed. Server-rendered checks covered the stamp shortcut, all four chapters and 22 missions, and unavailable, locked and earned states. Browser screenshots were unavailable. An existing Next.js build held the production build lock.
+
+### Colourful Journal background revision · 19 December 2026
+
+- Restored the original orange cover, painted landscapes, bright chapter headers and stamp layout. Removed the interim cream panels and View stamps shortcut.
+- Added a multicolour sky with rainbow artwork and a repeating illustrated trail of postage stamps, stars and open books. Enlarged the title and styled the progress hint as a paper note with striped tape.
+- Inspected the rendered SVG pattern. All 49 tests, typecheck, lint and server-rendered Journal checks passed. Full browser layout and production build remain unverified.
+
+### Journal notice removal · 19 December 2026
+
+- Removed the taped notice card, refresh message and stamp hint. A small inline label on the cover identifies simulated data only when the developer trail is active.
+- Verified the notice is absent in all three rendered progress states. All 49 tests, typecheck and lint passed.
