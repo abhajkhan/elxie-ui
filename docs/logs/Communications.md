@@ -22,3 +22,19 @@
 ### Local Git history
 
 Created `feature/free-ride-ble-contract` from `ui-redesign` at `8304f9e`. The branch contains the BLE contract and session implementation (`400f2df`), UI integration (`aa92496`) and regression tests (`bc667a4`). Local environment settings remain ignored. No push was performed.
+
+### Joystick ownership prompts
+
+- Changed control confirmation to name the intended owner explicitly. A stale confirmation cannot accidentally acquire control after a handoff or release a newer grant when the user intended to acquire. Updated the session tests for both directions.
+- Replaced the panel ownership buttons with a Free Ride entry dialog and a Back confirmation. Stop remains available. Back stops motion before the decision. Staying preserves app ownership and requires fresh joystick input. The shared shell handles in-app browser Back and tab exits. Hiding the page still ends refresh and lets the firmware expire the session.
+- Added tests for stopping held input on Back, neutral refresh while deciding, resuming only on a new gesture, confirmed release and navigation during a pending grant.
+- Verification passed for typecheck, lint, 58 tests and production build. An isolated headless Chromium check exercised entry dismissal, acquisition, Back, staying, a simulated route change, returning and confirmed release with firmware fixture replies. Real device behaviour and native Android Back remain untested.
+
+### New parent registration
+
+- Removed “Use robot simulator” from the first robot connection step for parents without child profiles. Kept “Find ELXIE” and “Connect later” and preserved the existing-family flow.
+- Typecheck, lint, all 58 tests and the production build passed after the registration change.
+
+### Follow-up commits
+
+Recorded the joystick prompts and session tests in `dd0bc2d` and the registration change in `c8a267a` on `feature/free-ride-ble-contract`.
