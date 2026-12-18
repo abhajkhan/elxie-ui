@@ -95,8 +95,9 @@ type ConnectionSnapshot = Pick<BleContextValue, "profileLink" | "status" | "conn
 type BatterySnapshot = { robot: number | null; remote: number | null };
 type ControlSnapshot = Pick<BleContextValue, "status" | "telemetry" | "robotState" | "sendJoystickInput" | "setLedColor" | "honk" | "stop"> & {
   rideState: RideState;
-  changeControl: () => Promise<void>;
+  confirmControl: (target: "app" | "remote") => Promise<boolean>;
   steer: (dx: number, dy: number) => void;
+  pauseForExit: () => void;
   leave: () => void;
 };
 const ConnectionContext = createContext<ConnectionSnapshot | null>(null);
@@ -291,10 +292,11 @@ export function BleProvider({ children }: { children: ReactNode }) {
     throw new Error("This action is unavailable on Free Ride firmware.");
   }, []);
   const sendJoystickInput = unsupported;
-  const changeControl = useCallback(async () => {
-    await clientRef.current?.ride.changeControl(text => window.confirm(text));
+  const confirmControl = useCallback(async (target: "app" | "remote") => {
+    return clientRef.current?.ride.confirmControl(target) ?? false;
   }, []);
   const steer = useCallback((dx: number, dy: number) => clientRef.current?.ride.steer(dx, dy), []);
+  const pauseForExit = useCallback(() => { void clientRef.current?.ride.pauseForExit(); }, []);
   const leave = useCallback(() => clientRef.current?.ride.leave(), []);
   const stop = useCallback(async () => { await clientRef.current?.ride.stop(); }, []);
 
@@ -321,7 +323,7 @@ export function BleProvider({ children }: { children: ReactNode }) {
   const robotBattery = rideState.robotBatteryPct;
   const remoteBattery = rideState.remoteBatteryPct;
   const battery = useMemo<BatterySnapshot>(() => ({ robot: robotBattery, remote: remoteBattery }), [robotBattery, remoteBattery]);
-  const control = useMemo<ControlSnapshot>(() => ({ status, telemetry, robotState, sendJoystickInput, setLedColor, honk, rideState, changeControl, steer, leave, stop }), [status, telemetry, robotState, sendJoystickInput, setLedColor, honk, rideState, changeControl, steer, leave, stop]);
+  const control = useMemo<ControlSnapshot>(() => ({ status, telemetry, robotState, sendJoystickInput, setLedColor, honk, rideState, confirmControl, steer, pauseForExit, leave, stop }), [status, telemetry, robotState, sendJoystickInput, setLedColor, honk, rideState, confirmControl, steer, pauseForExit, leave, stop]);
   return (
     <BleContext.Provider
       value={{

@@ -192,12 +192,11 @@ export class FreeRide {
     catch { this.update({ error: "Robot state unavailable. Reconnect ELXIE.", enabled: false }); }
   }
 
-  async changeControl(confirm: (text: string) => boolean) {
-    if (!this.connected || !this.state.enabled || this.state.busy) return;
+  // A delayed dialog action must never toggle ownership in the opposite direction.
+  async confirmControl(target: "app" | "remote") {
+    if (!this.connected || !this.state.enabled || this.state.busy) return false;
     const session = this.session;
-    if (!confirm(session
-      ? "The app is leaving the robot's control and the remote will now take the ownership."
-      : "The control of the robot will now be owned by the app and the remote will become inactive.")) return;
+    if ((target === "remote") !== Boolean(session)) return false;
     this.update({ busy: true, error: null });
     try {
       if (session) {
@@ -211,7 +210,7 @@ export class FreeRide {
           if (result.activity !== "freeRide") throw new Error("Free Ride unavailable");
           this.update({ activity: result.activity });
         }
-        if (epoch !== this.generation) return;
+        if (epoch !== this.generation) return false;
         const grant = await this.request<Session>("control.acquire");
         if (epoch !== this.generation) throw new Error("Control request interrupted");
         if (grant.leaseMs <= 50) throw new Error("Motion lease too short for this client");
@@ -220,8 +219,11 @@ export class FreeRide {
         this.lastSent = performance.now();
         this.schedule();
       }
-    } catch (error) { await this.recover(error); }
-    finally { this.update({ busy: false }); }
+      return true;
+    } catch (error) {
+      await this.recover(error);
+      return false;
+    } finally { this.update({ busy: false }); }
   }
 
   private schedule() {
@@ -272,6 +274,12 @@ export class FreeRide {
     this.schedule();
     try { await this.request("control.stop"); }
     catch (error) { await this.recover(error); }
+  }
+
+  pauseForExit() {
+    if (this.session) return this.stop();
+    // A pending acquisition must never start a session on another screen.
+    if (this.state.busy) this.invalidate();
   }
 
   leave() {

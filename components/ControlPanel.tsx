@@ -147,7 +147,7 @@ export default function ControlPanel({
   compact = false,
   appearance = "legacy",
 }: ControlPanelProps) {
-  const { status, telemetry, robotState, sendJoystickInput, rideState, changeControl, steer, leave, stop, setLedColor: sendLedColor, honk } = useBleControls();
+  const { status, telemetry, robotState, sendJoystickInput, rideState, steer, stop, setLedColor: sendLedColor, honk } = useBleControls();
 
   const [colorWheelOpen, setColorWheelOpen] = useState(false);
   const [ledColor, setLedColor] = useState<{ r: number; g: number; b: number } | null>(null);
@@ -168,17 +168,6 @@ export default function ControlPanel({
   const companion = appearance === "companion";
   const previewControls = companion && !isConnected && ridePreview.unlocked;
   const controlsLive = (isConnected && mode === "free-ride" && rideState.driving) || previewControls;
-  useEffect(() => {
-    if (mode !== "free-ride") return;
-    const hide = () => { if (document.hidden) leave(); };
-    window.addEventListener("pagehide", leave);
-    document.addEventListener("visibilitychange", hide);
-    return () => {
-      window.removeEventListener("pagehide", leave);
-      document.removeEventListener("visibilitychange", hide);
-      leave();
-    };
-  }, [leave, mode]);
   const steering = useRef(false);
   const mock = useMockRide(companion && !isConnected && ridePreview.mock, (dx, dy) => {
     if (!steering.current) setRideMotion(rideStage.current, dx, dy);
@@ -342,9 +331,7 @@ export default function ControlPanel({
           <StatusPill tone={isConnected ? "success" : preview ? "info" : "neutral"}>{isConnected ? rideState.driving ? "App control" : rideState.owner === "remote" ? "Remote control" : "Connected" : preview ? "Preview" : "Offline"}</StatusPill>
         </div>
         {isConnected && <div className="elxie-modal-heading">
-          {rideState.enabled
-            ? <Button disabled={rideState.busy} onClick={changeControl}>{rideState.driving ? "Release control" : "Take control"}</Button>
-            : <span className="elxie-caption">App driving unavailable</span>}
+          <span className="elxie-caption">{rideState.driving ? "Let go to stop" : rideState.enabled ? "Joystick inactive" : "App driving unavailable"}</span>
           <Button variant="danger" onClick={stop}>Stop</Button>
         </div>}
         {rideState.error && <p role="alert">{rideState.error}</p>}

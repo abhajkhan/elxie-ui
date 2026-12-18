@@ -63,12 +63,12 @@ function simulation(enabled = true) {
   return { ride, replies, sent, get state() { return state; }, names: () => sent.map(s => s.name) };
 }
 
-test("monitor-only connection, denied confirmation, universal stop and incompatible firmware", async t => {
+test("monitor-only connection, stale confirmation, universal stop and incompatible firmware", async t => {
   for (const enabled of [false, true]) {
     const sim = simulation(enabled);
     t.after(() => sim.ride.disconnect());
     await sim.ride.connect();
-    await sim.ride.changeControl(() => !enabled);
+    assert.equal(await sim.ride.confirmControl(enabled ? "remote" : "app"), false);
     sim.ride.steer(1, 1);
     await sim.ride.stop();
     assert.deepEqual(sim.names(), ["device.hello", "device.getState", "telemetry.subscribe", "control.stop"]);
@@ -87,7 +87,7 @@ test("confirmed grant, held input, idle keepalive, feedback and confirmed releas
   t.after(() => sim.ride.disconnect());
   sim.replies.set("control.acquire", { sessionId: "s", previousOwner: "remote", leaseMs: 300, sessionIdleMs: 1200 });
   await sim.ride.connect();
-  await sim.ride.changeControl(() => true);
+  await sim.ride.confirmControl("app");
   assert.deepEqual(sim.names().slice(-2), ["activity.startFreeRide", "control.acquire"]);
   t.mock.timers.tick(600);
   assert.deepEqual(sim.sent.at(-1)?.data, { sessionId: "s", seq: 0, x: 0, y: 0 });
@@ -103,9 +103,9 @@ test("confirmed grant, held input, idle keepalive, feedback and confirmed releas
   assert.equal(sim.names().at(-1), "control.stop");
   await sim.ride.feedback("feedback.honk", {});
   await sim.ride.feedback("feedback.setLedColor", { r: 0, g: 255, b: 1 });
-  await sim.ride.changeControl(() => false);
+  assert.equal(await sim.ride.confirmControl("app"), false);
   assert.equal(sim.state.driving, true);
-  await sim.ride.changeControl(() => true);
+  assert.equal(await sim.ride.confirmControl("remote"), true);
   assert.equal(sim.state.driving, false);
   assert.equal(sim.state.owner, "remote");
   t.mock.timers.tick(1500);
@@ -123,7 +123,7 @@ test("old samples, invalid readings, stop, owner loss and disconnect", async t =
   assert.equal(sim.state.remoteBatteryPct, 55);
   emit("sensor telemetry");
   assert.equal(Boolean(sim.state.sensors), false);
-  await ride.changeControl(() => true);
+  await ride.confirmControl("app");
   emit("sensor telemetry, no echo and no magnetometer");
   assert.equal(sim.state.sensors?.distanceMm, null);
   emit("sensor telemetry");
@@ -150,7 +150,7 @@ test("timed-out acquire queries state and ignores a late grant", async t => {
   t.after(() => sim.ride.disconnect());
   sim.replies.delete("control.acquire");
   await sim.ride.connect();
-  const grant = sim.ride.changeControl(() => true);
+  const grant = sim.ride.confirmControl("app");
   await new Promise(resolve => setImmediate(resolve));
   t.mock.timers.tick(4000);
   await grant;
@@ -225,4 +225,45 @@ test("Web Bluetooth handshake and split notifications share a link with legacy i
   device.dispatchEvent(new Event("gattserverdisconnected"));
   assert.equal(client.isHandshakeComplete(), false);
   assert.deepEqual(state, initialRide);
+});
+
+test("Back stops held input and keeps only neutral refresh until a new gesture or confirmed release", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const sim = simulation();
+  const { ride } = sim;
+  t.after(() => ride.disconnect());
+  await ride.connect();
+  await ride.confirmControl("app");
+  ride.steer(0.5, 1);
+  const moving = sim.sent.at(-1)!;
+  await ride.pauseForExit();
+  assert.equal(moving.current(), false);
+  assert.equal(sim.names().at(-1), "control.stop");
+  assert.equal(sim.state.driving, true);
+  t.mock.timers.tick(5000);
+  assert.deepEqual(sim.sent.at(-1)?.data, { sessionId: "s17", seq: 1, x: 0, y: 0 });
+  assert.ok(!sim.names().includes("control.release"));
+  await new Promise(resolve => setImmediate(resolve));
+  ride.steer(-1, 0);
+  assert.equal(sim.sent.at(-1)?.data.x, -1000);
+  await ride.pauseForExit();
+  assert.equal(await ride.confirmControl("remote"), true);
+  assert.deepEqual(sim.names().slice(-2), ["control.stop", "control.release"]);
+  assert.equal(sim.state.driving, false);
+});
+
+test("leaving while an acquire is pending cannot activate the joystick", async t => {
+  const sim = simulation();
+  t.after(() => sim.ride.disconnect());
+  sim.replies.delete("control.acquire");
+  await sim.ride.connect();
+  const request = sim.ride.confirmControl("app");
+  await new Promise(resolve => setImmediate(resolve));
+  const acquire = sim.sent.at(-1)!;
+  sim.ride.pauseForExit();
+  assert.equal(acquire.current(), false);
+  sim.ride.receive({ ...valid.find(f => f.note === "acquire ack")!.frame, id: "p5" });
+  assert.equal(await request, false);
+  assert.equal(sim.state.driving, false);
+  assert.equal(sim.names().at(-1), "device.getState");
 });
