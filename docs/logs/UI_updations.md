@@ -340,3 +340,4 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 - Reworked the [map](../../app/adventure/page.tsx) and [trail styles](../../app/adventure/trail.module.css) into one scrolling landscape. Shared curve coordinates align the stops with the road. Owl and turtle appear at bends, ELXIE marks the current stop, and chapter browsing and the Journal remain available below the trail.
 - Adjusted the title and chapter banner spacing after spotting a wrapped Adventure heading at 320px.
 - Typecheck, lint, all 45 tests and the production build passed. Checked static Chromium renders at 320px, 390px and 768px. Signed-in interaction and physical robot behaviour were not tested.
+- Restored Browse chapters above the map, directly below the Adventure heading. My Explorer Journal stays below the trail.

@@ -79,6 +79,7 @@ export default function AdventurePage() {
       <StatusPill tone="warning" icon={<Star />}>{total === undefined ? "Stars unavailable" : `${total} test stars`}</StatusPill>
     </div>
     <p className="sr-only">{trail ? "Simulation · " : ""}{latestStop ? `Follow ELXIE to ${latestStop.id ? "mission " + latestStop.id : latestStop.name}.` : "Unlock Wake up to begin."} Browse chapters to preview all {missionCount} missions.</p>
+    <GlossyButton href="/playground" icon="map">Browse chapters</GlossyButton>
     <div className={styles.map}>
       <Gate position={0} open={open} />
       {chapters.map(chapter => {
@@ -137,7 +138,6 @@ export default function AdventurePage() {
         </section>;
       })}
     </div>
-    <GlossyButton href="/playground" icon="map">Browse chapters</GlossyButton>
     <GlossyButton href="/journal" icon="journal">My Explorer Journal</GlossyButton>
   </div></main>;
 }
