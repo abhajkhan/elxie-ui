@@ -537,3 +537,18 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 
 - Removed the disconnected driving caption while keeping the Offline badge, preview message and connected instructions. Extended the avatar scene down into the caption space and the gap above the sensor boxes.
 - Verified the offline render, typecheck, lint and 59 automated tests. Browser layout remains unverified.
+
+### Wide robot ear design · 19 December 2026
+
+- Widened the SVG housings by 60% while retaining their height and pivot. Added flared orange panels, larger round lenses and vents, and turned the wave arcs upward for edge clearance.
+- Compared the original and wide SVGs and inspected 250px and 360px layout samples. Simulated readings, all 59 tests, typecheck and lint passed. Full browser layout and physical sensors remain unverified.
+
+### Avatar card corner waves · 19 December 2026
+
+- Moved the three sound-wave arcs from each wide ear to the corresponding upper corner of the avatar scene, leaving the central readings clear. Each corner pulses gold with its sensor and stays steady under reduced motion.
+- Verified both wave indicators against simulated left, right, both, clear and stale readings. All 59 tests, typecheck and lint passed. Browser animation and hardware remain unverified.
+
+### Free Ride sensor boxes under waves · 19 December 2026
+
+- Removed the robot ear component and its styles. Placed each front sensor box directly below its matching wave inside the avatar card. Both share one detection state.
+- Raised the minimum avatar scene height to 10rem to leave room for the thought bubble. Simulated renders verified wave and label pairing for left, right, both, clear and stale readings. Typecheck, lint and all 59 tests passed. Browser layout and hardware remain unverified.
