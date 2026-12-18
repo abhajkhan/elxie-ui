@@ -76,6 +76,7 @@
 .ear {
   grid-area: 1 / 2 / 3 / 3;
   width: var(--ear-size);
+  overflow: visible;
   --overlap: calc(.45 * var(--ear-size));
   margin-top: 2.125rem;
   margin-bottom: calc(-1 * var(--overlap) - .625rem);
@@ -91,6 +92,20 @@
 .sensors > div:last-child :is(dt, dd) { transform: scaleX(-1); }
 .sensors [data-detected] .ear {
   filter: drop-shadow(0 0 4px #ffef67) drop-shadow(0 0 10px #ffae00) drop-shadow(0 0 16px #ffbf39ad);
+}
+
+.waves { opacity: .7; }
+.sensors [data-detected] .waves { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .sensors [data-detected] .waves path {
+    animation: sonar 1.5s ease-in-out var(--delay, 0s) infinite;
+  }
+  .waves path:nth-child(2) { --delay: .16s; }
+  .waves path:nth-child(3) { --delay: .32s; }
+  @keyframes sonar {
+    25% { stroke: #fffde0; stroke-width: 6; }
+    55% { stroke: #ffac16; stroke-width: 5; }
+  }
 }
 
 /* Joystick with small golden action buttons on each side. */

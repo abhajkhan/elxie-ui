@@ -23,6 +23,12 @@ export function BatEar({ detected }: { detected: boolean }) {
           <stop offset="1" stopColor={detected ? "#ff9900" : "#2460cc"} />
         </radialGradient>
       </defs>
+      <g className={styles.waves} fill="none" stroke={detected ? "#ffac16" : "#5795df"}
+        strokeWidth="5" strokeLinecap="round">
+        <path d="M-3 31 Q-8 38 -2 45" />
+        <path d="M-12 24 Q-22 38 -10 52" />
+        <path d="M-21 17 Q-36 38 -18 59" />
+      </g>
       <g strokeLinejoin="round" strokeLinecap="round">
         <path d="M24 87 8 64 4 13Q4 3 14 4L23 6 55 27 77 60Z"
           fill={`url(#${id}-shell)`} stroke={detected ? "#ff9e12" : "#273566"} strokeWidth="4" />

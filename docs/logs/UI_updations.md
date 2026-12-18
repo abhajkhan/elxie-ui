@@ -515,3 +515,8 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 - Removed the pit notification from the Free Ride joystick page and its unused banner styles. Other gameplay views retain their existing pit alerts.
 - Replaced the mock pit event with sudden motion from seconds 3 to 6 of each 12-second steering loop. Updated the dev panel description and added a test for the start, end and repeat timing.
 - All 59 tests passed. Simulated joystick renders confirmed the thought bubble and wiggle trigger at the expected times and no pit banner. Browser and robot checks remain outstanding.
+
+### Free Ride ear sound waves · 19 December 2026
+
+- Added three blue SVG arcs outside each ear. The matching sensor turns the arcs gold with the ear's bloom and an outward pulse. Reduced-motion mode keeps the gold highlight steady.
+- Checked the SVG artwork and simulated left, right, both, clear and stale readings. All 59 tests passed. Browser animation and physical sensors remain unverified.
