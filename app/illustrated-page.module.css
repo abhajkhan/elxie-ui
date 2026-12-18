@@ -16,8 +16,8 @@ main.programs, main.journal {
   --title: #164674;
 }
 .journal {
-  --sky: linear-gradient(#b5e6ff, #e1f5ff 22rem, #f2eaff 48%, #dbf8e9);
-  --pattern: repeating-linear-gradient(transparent 0 1.875rem, #6497c016 1.875rem 2rem);
+  --sky: linear-gradient(#68d9ff, #dcfaff 22rem, #fff0c1 48%, #ffe1ad 68%, #a7e4ff);
+  --pattern: radial-gradient(circle, #ffffffa6 1.5px, transparent 2px) center / 1.125rem 1.125rem;
   --sticker: url("/brand/play/journal.svg");
   --ground: url("/brand/journal/meadow-ground.svg");
   --title: #234574;

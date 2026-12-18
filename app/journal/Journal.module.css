@@ -1,128 +1,187 @@
-/* Sticker-book Journal in the flat candy style used on Home. */
-.journal { display: grid; gap: 1rem; min-width: 0; }
-
-.cover, .page {
-  position: relative;
-  min-width: 0;
-  border-radius: 1.5rem;
-  background: var(--fill);
-  box-shadow: 0 5px 0 var(--ledge);
-  color: var(--elxie-ink);
-}
-
-.cover {
-  --fill: #E6DBFF;
-  --ledge: #B79CF2;
+.journal {
   display: grid;
-  gap: .875rem;
-  padding: 1rem;
-  overflow: hidden;
+  gap: 1.375rem;
+  grid-template-columns: minmax(0, 1fr);
+  container-type: inline-size;
 }
-.owner { display: flex; align-items: center; gap: .875rem; padding-right: 22%; }
-.owner h2 { font-size: 1.25rem; }
-.owner p { margin: .125rem 0 0; font-size: .875rem; font-weight: 700; color: var(--elxie-muted); }
+.journal h1 { font-size: clamp(1.375rem, 6.7cqw, 2rem); }
+.cover, .page {
+  border: 3px solid white;
+  border-radius: 1.625rem;
+  box-shadow: 0 5px var(--edge), 0 10px 16px #1d47762b;
+}
+.cover {
+  --edge: #d96008;
+  display: grid;
+  gap: 1rem;
+  padding: 1rem .75rem;
+  color: #542707;
+  background:
+    repeating-conic-gradient(from 12deg at 87% 35%, #ffffff21 0deg 10deg, transparent 10deg 22deg),
+    linear-gradient(#ffdf48, #ffb11a 65%, #ff8126);
+}
+.owner {
+  display: flex;
+  gap: .5rem;
+  align-items: center;
+}
+.owner h2 { font-size: clamp(1.125rem, 5.2cqw, 1.5rem); }
+.owner p { font-size: .9rem; font-weight: 800; line-height: 1.3; margin-top: .25rem; }
 .sticker {
   flex: none;
-  width: 4.5rem;
-  padding: .3rem;
-  border-radius: 1.125rem;
+  width: 18%;
+  padding: .2rem;
+  rotate: -8deg;
+  border-radius: 50%;
   background: white;
-  box-shadow: 0 3px 0 var(--ledge);
-  rotate: -4deg;
+  box-shadow: 0 3px #bf530955;
 }
-.tallies { display: flex; flex-wrap: wrap; gap: .5rem; }
-.tallies span {
+.sticker img { width: 100%; height: auto; }
+.mascot { margin-left: auto; width: 25%; height: auto; rotate: 8deg; }
+.tallies {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.tallies span, .count {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: .375rem;
-  padding: .3rem .75rem;
   border-radius: 999px;
+  padding: .375rem .75rem;
   background: white;
-  font-size: .875rem;
+  color: var(--elxie-ink);
+  box-shadow: 0 3px #54270730;
+  font-size: clamp(.8125rem, 3.8cqw, 1rem);
   font-weight: 800;
 }
-.tallies svg { width: 1.05rem; height: auto; color: #E8590C; }
-.tallies span:last-child svg { color: #E8B65E; fill: #FFD45C; }
-.mascot {
-  position: absolute;
-  right: -.75rem;
-  top: .5rem;
-  width: 30%;
-  max-width: 8rem;
-  height: auto;
-  rotate: 8deg;
-  pointer-events: none;
+.tallies svg { width: 1.125rem; height: auto; color: #b95000; fill: #ffd338; }
+.hint {
+  font-size: .875rem;
+  font-weight: 700;
+  text-align: center;
+  text-wrap: balance;
+  margin-block: .125rem -.25rem;
 }
 
-/* Each chapter page is a nature scene: details along the top, a ground strip where ELXIE sits. */
+/* Each side of the Adventure painting contains two seasons. */
 .page {
-  display: grid;
-  gap: .75rem;
-  padding: .875rem .875rem 4.25rem;
-  overflow: hidden;
-  background:
-    url("/brand/elxie-happy.svg") no-repeat right .375rem bottom .25rem / 6.25rem auto,
-    var(--ground) no-repeat center bottom / 100% auto,
-    var(--top) no-repeat right top / 100% auto,
-    linear-gradient(var(--sky), var(--fill) 55%);
-  /* Defined edge like the Home avatar square: a coloured inner glow, a crisp rim and a soft drop shadow. */
-  box-shadow:
-    inset 0 0 0 2px var(--edge),
-    inset 0 0 14px 3px color-mix(in srgb, var(--edge) 70%, transparent),
-    0 5px 0 var(--ledge),
-    0 10px 18px color-mix(in srgb, var(--dash) 22%, transparent);
+  --ink: #064eb9;
+  --bright: #108cff;
+  --edge: #0957bf;
+  --position: left top;
+  background: #cff59c url("/brand/adventure-seasons.webp") var(--position) / 201% auto no-repeat;
 }
-.page[data-page="1"] { --sky: #F2FBF3; --fill: #E1F7E4; --ledge: #A3DDB0; --edge: #7FD495; --dash: #3E9B57;
-  --top: url("/brand/journal/meadow-top.svg"); --ground: url("/brand/journal/meadow-ground.svg"); }
-.page[data-page="2"] { --sky: #FFF3F6; --fill: #FFE3EB; --ledge: #F5B3C6; --edge: #F59AB4; --dash: #C9577A;
-  --top: url("/brand/journal/blossom-top.svg"); --ground: url("/brand/journal/blossom-ground.svg"); }
-.page[data-page="3"] { --sky: #FFF9E6; --fill: #FFF1C9; --ledge: #F2CF7A; --edge: #F2C14E; --dash: #B7861A;
-  --top: url("/brand/journal/sunflower-top.svg"); --ground: url("/brand/journal/sunflower-ground.svg"); }
-.page[data-page="4"] { --sky: #F0F9FF; --fill: #DFF2FF; --ledge: #A9D6F2; --edge: #7CC4F2; --dash: #3A86C0;
-  --top: url("/brand/journal/river-top.svg"); --ground: url("/brand/journal/river-ground.svg"); }
-
+.page[data-page="2"] {
+  --ink: #b41546;
+  --bright: #ff4163;
+  --edge: #ca164a;
+  --position: left 74%;
+}
+.page[data-page="3"] {
+  --ink: #a33903;
+  --bright: #ff7512;
+  --edge: #c84b04;
+  --position: right 13%;
+  background-color: #ffdf91;
+}
+.page[data-page="4"] {
+  --ink: #5921ae;
+  --bright: #9956ff;
+  --edge: #642acc;
+  --position: right 82%;
+  background-color: #d9f4ff;
+}
 .heading {
   display: flex;
   align-items: center;
-  gap: .625rem;
-  min-height: var(--elxie-touch);
-  color: inherit;
-  text-decoration: none;
+  gap: .75rem;
+  padding: .75rem;
+  border-radius: 1.375rem 1.375rem 0 0;
+  background: linear-gradient(var(--bright) -45%, var(--ink));
+  border-bottom: 3px solid white;
+  color: white;
+  text-shadow: 0 2px #14204e40;
 }
-.heading h2 { flex: 1; min-width: 0; font-size: 1.2rem; }
+.heading h2 { font-size: clamp(1.125rem, 5.2cqw, 1.5rem); }
+.heading p { font-size: .8125rem; font-weight: 800; }
 .number, .go {
   flex: none;
   display: grid;
   place-items: center;
-  width: 2.25rem;
+  width: 2.375rem;
   aspect-ratio: 1;
   border-radius: 50%;
   background: white;
-  box-shadow: 0 3px 0 var(--ledge);
+  color: var(--ink);
+  box-shadow: 0 3px #13244840;
 }
-.number { font: 600 1.125rem/1 var(--elxie-font-display); }
-.go { color: #E8590C; }
-.go svg { width: 60%; height: auto; }
+.number {
+  background: #ffdf4a;
+  border: 2px solid white;
+  color: #663305;
+  text-shadow: none;
+  rotate: -8deg;
+  font: 600 1.25rem/1 var(--elxie-font-display);
+}
+.go { margin-left: auto; width: 2rem; }
+.go svg { width: 65%; height: auto; }
 
-/* Restyles the shared Stamp only inside the Journal: white sticker slots, gently tilted. */
-.stamps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.25rem), 1fr)); gap: .625rem; }
+.stamps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .875rem .75rem;
+  padding: 1.25rem 6% .5rem;
+}
 .stamps > a {
-  border: 2px dashed var(--dash);
-  background: white;
-  transition: transform 120ms ease;
+  border: 2px dashed var(--ink);
+  background: #fffef8;
+  box-shadow: 0 0 0 3px white, 0 6px var(--edge), 0 9px 10px #172b4030;
+  overflow-wrap: anywhere;
 }
 .stamps > a:nth-child(odd) { rotate: -1.5deg; }
 .stamps > a:nth-child(even) { rotate: 1.5deg; }
-.stamps > a:active { transform: scale(.96); }
-.stamps > a > span:first-child svg { color: var(--dash); }
-
-.count {
-  justify-self: start;
-  padding: .2rem .7rem;
-  border-radius: 999px;
-  background: #ffffffa6;
-  font-size: .8125rem;
-  font-weight: 800;
+.stamps > a > span:first-child {
+  padding: .15rem .625rem;
+  background: var(--ink);
+  border-radius: 1rem;
+  color: white;
 }
-
-@media (prefers-reduced-motion: reduce) { .stamps > a { transition: none; } }
+.stamps > a:is(:hover, :focus-visible) { background: #fff4c5; rotate: 0deg; }
+.stamps > a:active { transform: scale(.96); }
+.bonusArt, .friends {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+}
+.bonusArt { position: relative; }
+.bonusArt img { width: min(82%, 6rem); height: auto; }
+.bonusArt svg { position: absolute; top: 5%; right: 4%; fill: #ffda26; color: white; }
+.friends { gap: 3%; padding: .75rem 0 .625rem; }
+.friends img {
+  width: min(18%, 4.25rem);
+  height: auto;
+  rotate: -10deg;
+  filter: drop-shadow(0 3px 1px #22355952);
+}
+.friends img:last-child { rotate: 10deg; }
+.count { border: 2px solid var(--ink); color: var(--ink); }
+@container (max-width: 19rem) {
+  .tallies span { padding-inline: .5rem; gap: .25rem; }
+  .tallies { gap: .375rem; }
+}
+@container (min-width: 22rem) {
+  .page:not([data-page="1"]) .stamps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding-inline: 4%;
+  }
+  .page[data-page="4"] .bonusArt { grid-column: span 2; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .friends img { animation: peek 3s ease-in-out infinite; }
+  .friends img:last-child { animation-delay: -1.5s; }
+  @keyframes peek { 50% { transform: translateY(-4px) rotate(6deg); } }
+}
