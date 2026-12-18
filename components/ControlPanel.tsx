@@ -44,7 +44,6 @@ import { useBleControls } from "@/context/BleContext";
 import { JoyStickDir } from "@/types/protocol";
 import { ElxieRobot } from "@/components/ui/ElxieRobot";
 import { RideStage, setRideMotion } from "@/components/ride/RideStage";
-import { BatEar } from "@/components/ride/BatEar";
 import ride from "@/components/ride/RideControls.module.css";
 import { useMockRide } from "@/components/ride/useMockRide";
 import { useRidePreview } from "@/components/DeveloperSlots";
@@ -344,6 +343,24 @@ export default function ControlPanel({
           <div className={`elxie-stack ${ride.view}`}>
             <div className={ride.screen}>
               <RideStage ref={rideStage} live={controlsLive || mock !== null} sudden={showSudden} />
+              <dl className={ride.sensors} aria-label="Front obstacle sensors" aria-live="polite" aria-atomic="true">
+                {frontSensors.map(([label, detected]) => (
+                  <div key={label} data-detected={detected || undefined}>
+                    <dt>
+                      <svg className={ride.waves} viewBox="0 0 44 44" aria-hidden="true"
+                        fill="none" strokeWidth="5" strokeLinecap="round">
+                        <g transform="translate(46 46) rotate(-45)">
+                          <path d="M-9 -15.6 A18 18 0 0 1 9 -15.6" />
+                          <path d="M-16 -25.4 A30 30 0 0 1 16 -25.4" />
+                          <path d="M-23 -35.1 A42 42 0 0 1 23 -35.1" />
+                        </g>
+                      </svg>
+                      <span>{label}</span>
+                    </dt>
+                    <dd>{reading(detected)}</dd>
+                  </div>
+                ))}
+              </dl>
               <dl className={ride.readings} aria-label="Robot readings">
                 <div><dt>Heading</dt><dd>{headingValue != null ? Math.round(headingValue) + "°" : "—"}</dd></div>
                 <div><dt>Distance</dt><dd>{frontDistance == null ? "—" : frontDistance + " cm"}</dd></div>
@@ -355,12 +372,6 @@ export default function ControlPanel({
                 : "Drag to drive, let go to stop. Keep ELXIE in sight."
               : "Preview: nothing is sent to a robot."}</p>}
           </div>
-          <dl className={ride.sensors} aria-label="Front obstacle sensors" aria-live="polite" aria-atomic="true">
-            {frontSensors.map(([label, detected]) => <div key={label} data-detected={(readingsLive && detected === true) || undefined}>
-              {showJoystick && <BatEar detected={detected === true} />}
-              <dt>{label}</dt><dd>{reading(detected)}</dd>
-            </div>)}
-          </dl>
           <div className={ride.drive}>
             {showQuickActions && <div className={ride.actions}>
               <button type="button" className={`${ride.action} ${ride.lights}`} disabled={!controlsLive || (isConnected && !rideState.capabilities.includes("feedback.led"))} onClick={() => setColorWheelOpen(true)}

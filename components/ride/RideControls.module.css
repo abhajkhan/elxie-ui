@@ -1,5 +1,5 @@
 /* Free ride: one vertical Steering card with ELXIE, front sensors and the joystick flanked by quick actions. */
-.ride { --pad-size: clamp(9.5rem, 25dvh, 16rem); --ink: #073d9b; min-width: 0; }
+.ride { --ink: #073d9b; min-width: 0; }
 .card :global(.elxie-section-title) { font-size: 1.25rem; }
 
 /* Fill the page height: ELXIE's stage takes whatever height the controls leave. */
@@ -8,9 +8,9 @@
 .ride .card { gap: .625rem; }
 .ride .body { gap: .625rem; min-width: 0; }
 .ride .view { gap: .625rem; min-width: 0; }
-.screen { position: relative; container-type: size; display: flex; flex-direction: column; flex: 1 1 0; min-height: 6.5rem; }
+.screen { position: relative; container-type: size; display: flex; flex-direction: column; flex: 1 1 0; min-height: 10rem; }
 .screen > :first-child { flex: 1; height: auto; }
-.ride :global(.elxie-joystick-pad) { width: min(100%, var(--pad-size)); }
+.ride :global(.elxie-joystick-pad) { width: min(100%, clamp(9.5rem, 25dvh, 16rem)); }
 
 
 /* Heading and distance as large plain text, stacked in the centre of the sky above ELXIE. */
@@ -33,69 +33,45 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The ears tuck behind the pad. Keep the labels outside its touch area. */
+/* Pair each wave with its reading, leaving the centre clear for telemetry. */
 .sensors {
-  container-type: inline-size;
+  position: absolute;
+  inset: clamp(.5rem, 4cqh, 1rem) 3% auto;
   display: flex;
-  justify-content: center;
-  gap: .5rem;
+  justify-content: space-between;
   margin: 0;
   pointer-events: none;
-}
-.sensors > div {
-  /* Each side action occupies 3rem plus a .5rem grid gap. */
-  --radius: min(50cqw - 3.5rem, var(--pad-size) / 2);
-  --ear-size: min(20cqw, clamp(4rem, 10dvh, 6.4rem));
-  display: grid;
-  justify-items: end;
   text-align: center;
   color: var(--ink);
-  font-size: clamp(.65rem, min(3.8cqw, .185 * var(--ear-size)), .875rem);
+  font-size: clamp(.65rem, min(3.8cqw, 7cqh), .875rem);
   line-height: 1.25;
 }
-.sensors dt, .sensors dd {
-  width: 5.65em;
+.sensors > div { width: 5.9em; }
+.sensors dt { display: grid; justify-items: center; gap: .25rem; font-weight: 700; }
+.sensors dt span, .sensors dd {
+  width: 100%;
   background: #e5f7ff;
 }
-.sensors dt {
-  padding-top: .35em;
-  border-radius: 1em 1em 0 0;
-  font-weight: 700;
-}
+.sensors dt span { padding-top: .35em; border-radius: 1em 1em 0 0; }
 .sensors dd {
   margin: 0;
   padding-bottom: .35em;
   border-radius: 0 0 1em 1em;
-  align-self: start;
   font-weight: 900;
   box-shadow: 0 2px 0 #9fdcff;
 }
-.sensors [data-detected] :is(dt, dd) { background: #fff0ac; color: #813500; }
+.sensors [data-detected] :is(dt span, dd) { background: #fff0ac; color: #813500; }
 .sensors [data-detected] dd { box-shadow: 0 2px 0 #ffb129; }
-.ear {
-  grid-row: 3;
-  width: var(--ear-size);
-  overflow: visible;
-  --overlap: calc(.45 * var(--ear-size));
-  /* Nest the waves beside the readings so the stage can fill the space above. */
-  margin-top: calc(-.07 * var(--ear-size));
-  margin-bottom: calc(-1 * var(--overlap) - .625rem);
-  align-self: end;
-  /* Pivot at the pad centre, half the sensor gap past the inner edge. */
-  transform-origin: calc(100% + .25rem) calc(100% - var(--overlap) + var(--radius));
-  transform: rotate(-12deg);
-  filter: drop-shadow(0 2px 2px #4537b43d);
-  transition: filter .2s ease-out;
+.waves {
+  width: min(18cqw, 22cqh, 4.5rem);
+  stroke: #457fd0;
+  filter: drop-shadow(0 1px 1px #fff);
 }
-/* Mirror the orbit and restore the reading direction. */
-.sensors > div:last-child,
-.sensors > div:last-child :is(dt, dd) { transform: scaleX(-1); }
-.sensors [data-detected] .ear {
-  filter: drop-shadow(0 0 4px #ffef67) drop-shadow(0 0 10px #ffae00) drop-shadow(0 0 16px #ffbf39ad);
+.sensors > div:last-child .waves { transform: scaleX(-1); }
+.sensors [data-detected] .waves {
+  stroke: #ffac16;
+  filter: drop-shadow(0 0 2px #fffce0) drop-shadow(0 0 6px #ff9700);
 }
-
-.waves { opacity: .7; }
-.sensors [data-detected] .waves { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
   .sensors [data-detected] .waves path {
     animation: sonar 1.5s ease-in-out var(--delay, 0s) infinite;
