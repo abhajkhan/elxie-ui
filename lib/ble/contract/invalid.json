@@ -1,0 +1,421 @@
+[
+  {
+    "note": "malformed JSON",
+    "raw": "{\"v\":1,\"type\":\"cmd\","
+  },
+  {
+    "note": "not an object",
+    "raw": "[1,2,3]"
+  },
+  {
+    "note": "wrong major version",
+    "frame": {
+      "v": 2,
+      "type": "cmd",
+      "id": "x1",
+      "name": "control.stop",
+      "data": {}
+    }
+  },
+  {
+    "note": "missing version",
+    "frame": {
+      "type": "cmd",
+      "id": "x1",
+      "name": "control.stop",
+      "data": {}
+    }
+  },
+  {
+    "note": "unknown type",
+    "frame": {
+      "v": 1,
+      "type": "input",
+      "name": "control.stop",
+      "data": {}
+    }
+  },
+  {
+    "note": "unknown name (legacy command)",
+    "frame": {
+      "v": 1,
+      "type": "cmd",
+      "id": "x2",
+      "name": "game_start",
+      "data": {}
+    }
+  },
+  {
+    "note": "type does not match name (drive as cmd)",
+    "frame": {
+      "v": 1,
+      "type": "cmd",
+      "id": "x3",
+      "name": "control.drive",
+      "data": {
+        "sessionId": "s17",
+        "seq": 1,
+        "x": 0,
+        "y": 0
+      }
+    }
+  },
+  {
+    "note": "cmd without id",
+    "frame": {
+      "v": 1,
+      "type": "cmd",
+      "name": "control.stop",
+      "data": {}
+    }
+  },
+  {
+    "note": "drive x out of range",
+    "frame": {
+      "v": 1,
+      "type": "stream",
+      "name": "control.drive",
+      "data": {
+        "sessionId": "s17",
+        "seq": 1,
+        "x": 1001,
+        "y": 0
+      }
+    }
+  },
+  {
+    "note": "drive y not an integer",
+    "frame": {
+      "v": 1,
+      "type": "stream",
+      "name": "control.drive",
+      "data": {
+        "sessionId": "s17",
+        "seq": 1,
+        "x": 0,
+        "y": 0.5
+      }
+    }
+  },
+  {
+    "note": "drive without session",
+    "frame": {
+      "v": 1,
+      "type": "stream",
+      "name": "control.drive",
+      "data": {
+        "seq": 1,
+        "x": 0,
+        "y": 0
+      }
+    }
+  },
+  {
+    "note": "drive seq out of range",
+    "frame": {
+      "v": 1,
+      "type": "stream",
+      "name": "control.drive",
+      "data": {
+        "sessionId": "s17",
+        "seq": 65536,
+        "x": 0,
+        "y": 0
+      }
+    }
+  },
+  {
+    "note": "drive raw PWM style field only",
+    "frame": {
+      "v": 1,
+      "type": "stream",
+      "name": "control.drive",
+      "data": {
+        "sessionId": "s17",
+        "seq": 1,
+        "left": 255,
+        "right": 255
+      }
+    }
+  },
+  {
+    "note": "honk duration too long",
+    "frame": {
+      "v": 1,
+      "type": "cmd",
+      "id": "x4",
+      "name": "feedback.honk",
+      "data": {
+        "durationMs": 5000
+      }
+    }
+  },
+  {
+    "note": "led channel out of range",
+    "frame": {
+      "v": 1,
+      "type": "cmd",
+      "id": "x5",
+      "name": "feedback.setLedColor",
+      "data": {
+        "r": 256,
+        "g": 0,
+        "b": 0
+      }
+    }
+  },
+  {
+    "note": "subscribe unknown group",
+    "frame": {
+      "v": 1,
+      "type": "cmd",
+      "id": "x6",
+      "name": "telemetry.subscribe",
+      "data": {
+        "groups": [
+          "pet"
+        ]
+      }
+    }
+  },
+  {
+    "note": "subscribe empty groups",
+    "frame": {
+      "v": 1,
+      "type": "cmd",
+      "id": "x7",
+      "name": "telemetry.subscribe",
+      "data": {
+        "groups": []
+      }
+    }
+  },
+  {
+    "note": "release without session",
+    "frame": {
+      "v": 1,
+      "type": "cmd",
+      "id": "x8",
+      "name": "control.release",
+      "data": {}
+    }
+  },
+  {
+    "note": "hello without protocol",
+    "frame": {
+      "v": 1,
+      "type": "cmd",
+      "id": "x9",
+      "name": "device.hello",
+      "data": {
+        "client": {
+          "name": "app",
+          "version": "1"
+        }
+      }
+    }
+  },
+  {
+    "note": "response with unknown error code",
+    "to": "control.acquire",
+    "frame": {
+      "v": 1,
+      "type": "res",
+      "id": "y1",
+      "ok": false,
+      "error": {
+        "code": "NOPE",
+        "retryable": false
+      }
+    }
+  },
+  {
+    "note": "response with error not allowed for operation",
+    "to": "control.stop",
+    "frame": {
+      "v": 1,
+      "type": "res",
+      "id": "y2",
+      "ok": false,
+      "error": {
+        "code": "BUSY",
+        "retryable": false
+      }
+    }
+  },
+  {
+    "note": "response ok without data",
+    "to": "control.acquire",
+    "frame": {
+      "v": 1,
+      "type": "res",
+      "id": "y3",
+      "ok": true
+    }
+  },
+  {
+    "note": "acquire response with unknown owner",
+    "to": "control.acquire",
+    "frame": {
+      "v": 1,
+      "type": "res",
+      "id": "y4",
+      "ok": true,
+      "data": {
+        "sessionId": "s1",
+        "leaseMs": 300,
+        "previousOwner": "parent",
+        "sessionIdleMs": 10000
+      }
+    }
+  },
+  {
+    "note": "telemetry distance out of range",
+    "frame": {
+      "v": 1,
+      "type": "stream",
+      "name": "telemetry.sensors",
+      "data": {
+        "seq": 1,
+        "uptimeMs": 1,
+        "distanceMm": 99999,
+        "distanceValid": true,
+        "obstacleFrontLeft": false,
+        "obstacleFrontRight": false,
+        "headingDeg": 0,
+        "headingValid": true,
+        "suddenMotion": false,
+        "touchActive": false
+      }
+    }
+  },
+  {
+    "note": "telemetry missing validity flag",
+    "frame": {
+      "v": 1,
+      "type": "stream",
+      "name": "telemetry.sensors",
+      "data": {
+        "seq": 1,
+        "uptimeMs": 1,
+        "distanceMm": 10,
+        "obstacleFrontLeft": false,
+        "obstacleFrontRight": false,
+        "headingDeg": 0,
+        "headingValid": true,
+        "suddenMotion": false,
+        "touchActive": false
+      }
+    }
+  },
+  {
+    "note": "acquire response without idle timeout",
+    "to": "control.acquire",
+    "frame": {
+      "v": 1,
+      "type": "res",
+      "id": "y5",
+      "ok": true,
+      "data": {
+        "sessionId": "s1",
+        "leaseMs": 300,
+        "previousOwner": "remote"
+      }
+    }
+  },
+  {
+    "note": "release response without activity",
+    "to": "control.release",
+    "frame": {
+      "v": 1,
+      "type": "res",
+      "id": "y6",
+      "ok": true,
+      "data": {
+        "owner": "remote"
+      }
+    }
+  },
+  {
+    "note": "stopFreeRide with unexpected error",
+    "to": "activity.stopFreeRide",
+    "frame": {
+      "v": 1,
+      "type": "res",
+      "id": "y7",
+      "ok": false,
+      "error": {
+        "code": "BUSY",
+        "retryable": false
+      }
+    }
+  },
+  {
+    "note": "oversized frame",
+    "raw": "@OVERSIZE"
+  },
+  {
+    "note": "sensor telemetry without freshness",
+    "frame": {
+      "v": 1,
+      "type": "stream",
+      "name": "telemetry.sensors",
+      "data": {
+        "seq": 806,
+        "uptimeMs": 152700,
+        "distanceMm": 300,
+        "distanceValid": true,
+        "obstacleFrontLeft": false,
+        "obstacleFrontRight": false,
+        "headingDeg": 10,
+        "headingValid": true,
+        "suddenMotion": false,
+        "motionValid": false,
+        "touchActive": false
+      }
+    }
+  },
+  {
+    "note": "sensor telemetry negative age",
+    "frame": {
+      "v": 1,
+      "type": "stream",
+      "name": "telemetry.sensors",
+      "data": {
+        "seq": 806,
+        "uptimeMs": 152700,
+        "distanceMm": 300,
+        "distanceValid": true,
+        "obstacleFrontLeft": false,
+        "obstacleFrontRight": false,
+        "headingDeg": 10,
+        "headingValid": true,
+        "suddenMotion": false,
+        "motionValid": false,
+        "touchActive": false,
+        "sampleAgeMs": -5
+      }
+    }
+  },
+  {
+    "note": "sensor telemetry without motion validity",
+    "frame": {
+      "v": 1,
+      "type": "stream",
+      "name": "telemetry.sensors",
+      "data": {
+        "seq": 806,
+        "uptimeMs": 152700,
+        "distanceMm": 300,
+        "distanceValid": true,
+        "obstacleFrontLeft": false,
+        "obstacleFrontRight": false,
+        "headingDeg": 10,
+        "headingValid": true,
+        "suddenMotion": false,
+        "touchActive": false,
+        "sampleAgeMs": 950
+      }
+    }
+  }
+]

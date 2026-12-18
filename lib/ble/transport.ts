@@ -56,6 +56,7 @@ declare global {
   }
 }
 
+import { LineReader, maxFrameBytes } from "./product";
 import {
   BLE_DEVICE_NAME,
   BLE_RX_CHARACTERISTIC_UUID,
@@ -81,6 +82,8 @@ export type VmChannel = {
 
 type QueuedWrite = {
   channel: "app" | "vm";
+  current?: () => boolean;
+  urgent?: boolean;
   data: Uint8Array;
   resolve: () => void;
   reject: (error: Error) => void;
@@ -105,7 +108,7 @@ export class BleTransport {
   private vmRxCharacteristic: BluetoothRemoteGATTCharacteristic | null = null;
   private vmTxCharacteristic: BluetoothRemoteGATTCharacteristic | null = null;
 
-  private rxBuffer: string = "";
+  private reader = new LineReader();
   private isWriting: boolean = false;
   private lastWriteAt: number = 0;
   private writeQueue: QueuedWrite[] = [];
@@ -162,7 +165,7 @@ export class BleTransport {
       return;
     }
 
-    this.rxBuffer = "";
+    this.reader = new LineReader();
 
     const targetName = deviceName ?? BLE_DEVICE_NAME;
 
@@ -230,7 +233,7 @@ export class BleTransport {
    * Write UTF-8 string or Uint8Array payload to the RX characteristic.
    * Appends newline delimiter if required for line framing when string is passed.
    */
-  async write(data: string | Uint8Array): Promise<void> {
+  async write(data: string | Uint8Array, current?: () => boolean, urgent = false): Promise<void> {
     if (!this.rxCharacteristic || !this.isConnected()) {
       throw new Error("BLE transport is not connected.");
     }
@@ -243,14 +246,15 @@ export class BleTransport {
       bytes = data;
     }
 
-    return this.enqueueWrite("app", bytes);
+    if (bytes.length > maxFrameBytes) throw new Error("ELXIE frame too large");
+    return this.enqueueWrite("app", bytes, current, urgent);
   }
 
   /**
    * Both services share one queue: Web Bluetooth rejects overlapping GATT
    * operations on the same connection.
    */
-  private enqueueWrite(channel: QueuedWrite["channel"], bytes: Uint8Array): Promise<void> {
+  private enqueueWrite(channel: QueuedWrite["channel"], bytes: Uint8Array, current?: () => boolean, urgent = false): Promise<void> {
     if (channel === "vm" && !this.hasVmChannel()) {
       return Promise.reject(new Error("BLE transport is not connected."));
     }
@@ -261,12 +265,14 @@ export class BleTransport {
         bytes: bytes.byteLength,
         queueLength: this.writeQueue.length + 1,
       });
-      this.writeQueue.push({ channel, data: bytes, resolve, reject });
+      const item = { channel, data: bytes, resolve, reject, current, urgent };
+      if (urgent) this.writeQueue.unshift(item);
+      else this.writeQueue.push(item);
 
       // Drop stale app writes (joystick spam) first; VM frames are part of an
       // acknowledged upload and must not be dropped.
       while (this.writeQueue.length > MAX_QUEUE_SIZE) {
-        const index = this.writeQueue.findIndex((item) => item.channel === "app");
+        const index = this.writeQueue.findIndex((item) => item.channel === "app" && !item.urgent);
         if (index < 0) break;
         const [dropped] = this.writeQueue.splice(index, 1);
         dropped.reject(new Error("BLE transport write queue overflow."));
@@ -362,6 +368,10 @@ export class BleTransport {
               await characteristic.writeValue(item.data.slice(offset, offset + BLE_VM_CHUNK_SIZE));
             }
           } else {
+            if (characteristic !== this.rxCharacteristic || (item.current && !item.current())) {
+              item.reject(new Error("Cancelled obsolete BLE write."));
+              continue;
+            }
             await characteristic.writeValue(item.data.buffer as ArrayBuffer);
           }
           this.lastWriteAt = performance.now();
@@ -385,31 +395,13 @@ export class BleTransport {
 
     if (!characteristic?.value) return;
 
-    const chunk = new TextDecoder().decode(characteristic.value);
-    this.rxBuffer += chunk;
-
-    if (this.rxBuffer.includes("\n") || this.rxBuffer.includes("\r")) {
-      const lines = this.rxBuffer.split(/[\r\n]+/);
-      // Keep trailing incomplete fragment in rxBuffer
-      this.rxBuffer = lines.pop() ?? "";
-
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (!trimmed) continue;
-        if (!trimmed.includes('"telemetry"')) {
-          console.info("[BLE Transport] Complete line received", trimmed);
-        }
-
-        // Emit raw string to subscribers (no JSON parsing in transport)
-        for (const subscriber of this.messageSubscribers) {
-          try {
-            subscriber(trimmed);
-          } catch (err) {
-            console.error("[BLE Transport] Error in message subscriber:", err);
-          }
-        }
+    if (characteristic !== this.txCharacteristic) return;
+    this.reader.push(characteristic.value, line => {
+      for (const subscriber of this.messageSubscribers) {
+        try { subscriber(line); }
+        catch (err) { console.error("[BLE Transport] Message subscriber failed", err); }
       }
-    }
+    });
   };
 
   private handleVmNotification = (event: Event): void => {
@@ -483,7 +475,7 @@ export class BleTransport {
     this.vmRxCharacteristic = null;
     this.vmTxCharacteristic = null;
     this.device = null;
-    this.rxBuffer = "";
+    this.reader = new LineReader();
 
     const disconnectError = new Error("BLE transport disconnected.");
     for (const write of this.writeQueue) {
