@@ -412,3 +412,10 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 
 - Removed the Home-only condition from the [desktop navigation styles](../../app/mobile-shell.css). All routes with the shared bottom bar now use the same width, spacing and horizontal icon labels on landscape screens at least 60rem wide. Mobile styles, active tab logic and standalone routes are unchanged.
 - Verified navigation markup on eight routes and compared the mobile rules with the previous version. Typecheck, lint, all 47 tests and the production build passed. No live browser or hardware checks.
+
+### Desktop Adventure map · 18 December 2026
+
+- Added a [landscape trail](../../app/adventure/page.tsx) at the desktop Home breakpoint. Mission rows alternate direction across a [wide seasonal painting](../../public/brand/adventure-landscape.webp). The turns connect through the existing milestones, with one set of links, scores and lock states for both layouts.
+- Kept Browse chapters at the top, the Journal below the map and the vertical artwork and path on mobile.
+- Previewed the horizontal map at 960px and 1366px in Chromium with simulated progress and compared the 390px portrait layout to the previous version. Gave right-side milestones their full label width and added clearance on smaller laptops after the preview.
+- Fixed the pinched road at the row turns. The desktop road no longer clips along its left and right edges, and the curves into and out of each turn are rounded. The mobile road is unchanged.

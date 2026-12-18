@@ -49,6 +49,23 @@ function Road({ points, open }: { points: number[]; open: number }) {
   </svg>;
 }
 
+// Desktop chapters form one continuous trail. Each column is 100 SVG units
+// wide, and its stop uses the same height percentage as the curve endpoint.
+function LandscapeRoad({ heights, open }: { heights: number[]; open: number }) {
+  const width = heights.length * 100;
+  const segments = heights.map((y, i) => {
+    const x = i * 100;
+    // Ease out of the turn on the left edge instead of bending at a sharp corner.
+    if (i === 0) return `M0 0 C0 ${y * .6} 18 ${y} 50 ${y}`;
+    return `C${x} ${heights[i - 1]} ${x} ${y} ${x + 50} ${y}`;
+  });
+  const last = heights.at(-1) ?? 50;
+  segments.push(`C${width - 18} ${last} ${width} ${last + (100 - last) * .4} ${width} 100`);
+  return <svg className={styles.landscapeRoad} viewBox={`0 0 ${width} 100`} preserveAspectRatio="none" aria-hidden="true">
+    <RoadPaint d={segments.join(" ")} progress={segments.slice(0, Math.max(0, open)).join(" ")} />
+  </svg>;
+}
+
 function Gate({ position, open }: { position: number; open: number }) {
   const locked = position >= open;
   const latest = position === open - 1;
@@ -73,7 +90,7 @@ export default function AdventurePage() {
   }, [open]);
   const latestStop = trailStops[open - 1];
   const total = trail?.reduce((sum, value) => sum + value, 0);
-  return <main ref={map} className="elxie-page"><div className="elxie-content elxie-stack">
+  return <main ref={map} className="elxie-page"><div className={`elxie-content elxie-stack ${styles.content}`}>
     <div className="elxie-modal-heading">
       <h1 className={`elxie-title ${styles.title}`}>Adventure</h1>
       <StatusPill tone="warning" icon={<Star />}>{total === undefined ? "Stars unavailable" : `${total} test stars`}</StatusPill>
@@ -86,6 +103,7 @@ export default function AdventurePage() {
         const offset = trailStops.findIndex(stop => stop.id === chapter.missions[0].id);
         const points = chapter.missions.map((_, i) =>
           Math.round(50 + 21 * Math.sin((i + 1) * 2 * Math.PI / (chapter.missions.length + 1))));
+        const heights = chapter.missions.map((_, i) => i % 2 ? 53 : 32);
         return <section key={chapter.number} className={styles.chapter} data-chapter={chapter.number} data-locked={open <= offset || undefined}>
           <div className={styles.region}>
             <Connector className={styles.entry} active={open > offset} />
@@ -97,6 +115,7 @@ export default function AdventurePage() {
             </Link>
             <div className={styles.trail}>
               <Road points={points} open={open - offset} />
+              <LandscapeRoad heights={heights} open={open - offset} />
               <ol>
                 {chapter.missions.map((mission, index) => {
                   const position = offset + index;
@@ -119,7 +138,7 @@ export default function AdventurePage() {
                       <small>{locked ? "Locked" : latest ? "You’re here" : mission.challenge ? "Big challenge" : locationLabel[mission.where]}</small>
                     </div>
                   </>;
-                  return <li key={mission.id} data-right={x >= 50 || undefined} style={{ "--x": `${x}%` } as CSSProperties}>
+                  return <li key={mission.id} data-right={x >= 50 || undefined} style={{ "--x": `${x}%`, "--y": `${heights[index]}%` } as CSSProperties}>
                     {locked ? <div className={styles.stop} data-locked>{contents}</div> :
                       <Link href={`/playground/${mission.id}`} className={styles.stop}
                         aria-current={latest ? "step" : undefined}
