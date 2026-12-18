@@ -357,3 +357,9 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 ### Pastel Journal stamps · 18 December 2026
 
 - Tried six pastel SVG illustrations, then reverted them at the user's request. Restored the compact game mode icons and previous stamp layout while retaining Adventure progress tracking.
+
+### Candy play cards · 18 December 2026
+
+- Switched [Home](../../components/HomeDashboard.tsx) to the existing glossy ELXIE play illustrations in blue, mango, pink and grape. Styled the [titles and captions](../../components/home/PlayCards.module.css) with tilted bubble lettering, coloured outlines and bright labels along the lower edge.
+- Preserved all four destinations and the Free ride connection check.
+- Typecheck, lint and all 47 tests passed using the Node test fallback. Checked static Chromium previews at 320, 390 and 540px and verified navigation with mocked connection states. The sandboxed production build timed out. No live hardware test.
