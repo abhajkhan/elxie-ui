@@ -44,6 +44,7 @@ import { useBleControls } from "@/context/BleContext";
 import { JoyStickDir } from "@/types/protocol";
 import { ElxieRobot } from "@/components/ui/ElxieRobot";
 import { RideStage, setRideMotion } from "@/components/ride/RideStage";
+import { BatEar } from "@/components/ride/BatEar";
 import ride from "@/components/ride/RideControls.module.css";
 import { useMockRide } from "@/components/ride/useMockRide";
 import { useRidePreview } from "@/components/DeveloperSlots";
@@ -345,17 +346,18 @@ export default function ControlPanel({
               </dl>
             </div>
             {(pit || hasObstacle || sudden || alertToast) && <div className="elxie-ride-alert" role="alert"><TriangleAlert size={20} aria-hidden="true" /><span>{pit ? "Pit detected ahead" : hasObstacle ? "Obstacle detected" : sudden ? "Sudden motion detected" : alertToast?.message}</span></div>}
-            <dl className={ride.sensors} aria-label="Front obstacle sensors">
-              {frontSensors.map(([label, detected]) => <div key={label} data-detected={(readingsLive && detected === true) || undefined}>
-                <dt>{label}</dt><dd>{reading(detected)}</dd>
-              </div>)}
-            </dl>
             <p className="elxie-caption">{isConnected
               ? rideState.stale ? "Sensor readings are stale."
                 : !rideState.driving ? "Sensors are available during app control."
                 : "Drag to drive, let go to stop. Keep ELXIE in sight."
               : preview ? "Preview: nothing is sent to a robot." : "Connect ELXIE before driving."}</p>
           </div>
+          <dl className={ride.sensors} aria-label="Front obstacle sensors" aria-live="polite" aria-atomic="true">
+            {frontSensors.map(([label, detected]) => <div key={label} data-detected={(readingsLive && detected === true) || undefined}>
+              {showJoystick && <BatEar detected={detected === true} />}
+              <dt>{label}</dt><dd>{reading(detected)}</dd>
+            </div>)}
+          </dl>
           <div className={ride.drive}>
             {showQuickActions && <div className={ride.actions}>
               <button type="button" className={`${ride.action} ${ride.lights}`} disabled={!controlsLive || (isConnected && !rideState.capabilities.includes("feedback.led"))} onClick={() => setColorWheelOpen(true)}

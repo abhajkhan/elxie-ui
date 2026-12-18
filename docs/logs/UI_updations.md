@@ -490,3 +490,16 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 ### Gameplay decision D3A · 18 December 2026
 
 - Updated the core, mission guide, decision register and sync plan for the four-card Dodge the Rock route and optional fifth physical celebration card. Clarified sequential insertion and Go on ELXIE. Kept the separate editor bonus under review in D3B.
+
+### Free Ride Bat Ears · 18 December 2026
+
+- Added mirrored SVG ears above the joystick with sky-blue, violet and pink gradients. Each front obstacle sensor independently lights its ear with a golden bloom.
+- Moved the Front left and Front right readings beside the ears. Kept the existing alert, unavailable states and steering behavior.
+- Verified left, right, both, clear and stale readings in a simulated React render. All 58 automated tests passed. Browser layout and physical robot behavior remain unverified.
+- Typecheck and lint passed. The default build stalled during compilation, and a temporary Webpack build also failed.
+- Restyled the ears as angular robot sensor housings with white shells, orange side panels, vents and illuminated blue lenses. Obstacle detection turns the matching lens and shell gold.
+
+### Free Ride ear placement · 19 December 2026
+
+- Rotated both ears 8° outward around the joystick centre. Kept the sensor labels upright and added clearance above the ears on narrow screens.
+- Increased the outward rotation from 8° to 12° per ear, keeping the joystick pivot and labels in place.
