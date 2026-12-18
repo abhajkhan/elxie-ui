@@ -277,3 +277,24 @@ export function findPreview(id: string) {
   const mission = chapter.missions.find(item => item.id === id);
   return mission ? { chapter, mission } : null;
 }
+
+// Trail positions include Wake up and milestones. Only scored missions earn stamps.
+export function journalProgress(trail: readonly number[] | undefined) {
+  if (!trail) return undefined;
+  const scores = new Map<string, number>();
+  const stampsByChapter = new Map<number, number>();
+  let stamps = 0;
+  let stars = 0;
+  trail.forEach((score, index) => {
+    const stop = trailStops[index];
+    if (!stop?.id) return;
+    scores.set(stop.id, score);
+    stars += score;
+    if (score > 0) {
+      stamps++;
+      const chapter = stop.chapter.number;
+      stampsByChapter.set(chapter, (stampsByChapter.get(chapter) ?? 0) + 1);
+    }
+  });
+  return { scores, stampsByChapter, stamps, stars };
+}

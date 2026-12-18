@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Blocks, Gamepad2, Gauge, Layers, Route, Star, Waves } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Blocks, LockKeyhole, Gamepad2, Gauge, Layers, Route, Star, Waves } from "lucide-react";
 import { locationLabel, type Chapter, type Mission } from "@/data/adventures";
 import { Card, StatusPill } from "../ui/primitives";
 import { ElxieRobot } from "../ui/ElxieRobot";
@@ -8,13 +8,21 @@ import styles from "./Preview.module.css";
 
 const symbols = { drive: Gamepad2, cards: Layers, sense: Waves, rule: Blocks, track: Route, speed: Gauge };
 
-export function Stamp({ mission }: { mission: Mission }) {
+export function Stamp({ mission, score }: { mission: Mission; score: number | "locked" | undefined }) {
   const Icon = symbols[mission.type];
-  return <Link className={styles.stamp} href={`/playground/${mission.id}`} aria-label={`Preview ${mission.id} ${mission.name}, 0 of 3 stars`}>
+  const earned = typeof score === "number" && score > 0;
+  const status = score === undefined ? "progress unavailable" : score === "locked" ? "locked"
+    : `${earned ? "stamp earned" : "unlocked"}, ${score} of 3 stars`;
+  return <Link className={styles.stamp} href={`/playground/${mission.id}`}
+    data-earned={earned || undefined} data-locked={score === "locked" || undefined}
+    aria-label={`Preview ${mission.id} ${mission.name}, ${status}`}>
     <span><Icon size={18} aria-hidden="true" />{mission.id}</span>
+    {earned && <BadgeCheck className={styles.seal} size={32} aria-hidden="true" />}
     <strong>{mission.name}</strong>
     <span className={styles.stars} aria-hidden="true">
-      {[1, 2, 3].map(level => <Star key={level} size={18} fill="#fffaf0" />)}
+      {score === "locked" ? <LockKeyhole size={18} /> :
+        [1, 2, 3].map(level => <Star key={level} size={18}
+          fill={score !== undefined && level <= score ? "#ffda37" : "#fffaf0"} />)}
     </span>
   </Link>;
 }

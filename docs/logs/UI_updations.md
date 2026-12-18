@@ -347,3 +347,13 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 - Restyled the [Journal](../../app/journal/page.tsx) with a golden cover, the selected explorer’s mini avatar, a dotted background and bright chapter banners. Reused the Adventure landscape across the four seasons.
 - Added owl and turtle companions beside each stamp count and ELXIE illustrations in spare grid spaces. Kept existing mission previews and scoring behaviour.
 - Tightened the cover totals on narrow screens. Verified static Chromium layouts at 320, 390, 430 and 768px and all 26 preview link destinations. Typecheck, lint, tests and production build passed. Signed-in and hardware behaviour were not tested.
+
+### Adventure stamps in the Journal · 18 December 2026
+
+- Connected the Journal to the same in-memory trail as Adventure. A first star earns one gold stamp, with up to three filled stars. Locked previews remain accessible. Wake up and milestones do not count.
+- Replaced fixed totals with chapter and overall counts. Labelled simulated and unavailable progress, clarified the developer panel description and added progress tests. No simulated results are saved to child profiles.
+- Verified typecheck, lint, all 47 tests and production build. Static Chromium previews showed earned, unlocked and locked cards with six stamps and 12 test stars across two chapters. Live hardware and signed-in navigation were not tested.
+
+### Pastel Journal stamps · 18 December 2026
+
+- Tried six pastel SVG illustrations, then reverted them at the user's request. Restored the compact game mode icons and previous stamp layout while retaining Adventure progress tracking.

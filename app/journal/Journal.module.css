@@ -185,3 +185,16 @@
   .friends img:last-child { animation-delay: -1.5s; }
   @keyframes peek { 50% { transform: translateY(-4px) rotate(6deg); } }
 }
+
+.stamps > a[data-earned] {
+  background: linear-gradient(#fffbe2, #ffe48a);
+  border-style: solid;
+  outline: 2px dashed #c97913;
+  outline-offset: -6px;
+}
+.stamps > a[data-earned]:focus-visible {
+  outline: 3px solid var(--elxie-ink);
+  outline-offset: 3px;
+}
+.stamps > a[data-locked] { background: #f5f8fc; border-color: #8b99aa; }
+.stamps > a[data-locked] > span:first-child { background: #526580; }

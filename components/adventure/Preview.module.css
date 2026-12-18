@@ -16,6 +16,7 @@
 .goal { display: grid; grid-template-columns: 3.5rem 1fr; align-items: center; margin-top: .5rem; }
 .goal span { display: flex; color: var(--elxie-warning); }
 .stamp {
+  position: relative;
   display: grid;
   justify-items: center;
   grid-template-rows: auto 1fr auto;
@@ -33,3 +34,14 @@
 .stamp span { display: flex; align-items: center; gap: .25rem; }
 .stamp strong { font: 600 .95rem/1.15 var(--elxie-font-display); }
 .stamp .stars { color: #a96410; gap: .1rem; }
+
+.seal {
+  position: absolute;
+  top: -.65rem;
+  right: -.55rem;
+  rotate: 12deg;
+  fill: #068359;
+  color: white;
+  filter: drop-shadow(0 2px 1px #163d3655);
+}
+.stamp[data-locked] .stars { color: var(--elxie-muted); }

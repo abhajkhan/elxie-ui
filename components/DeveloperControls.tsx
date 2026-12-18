@@ -49,7 +49,7 @@ function Panel({ trail, change }: {
       <Button variant="outline" icon={<RotateCcw />} onClick={() => { change("reset"); setOpen(false); }}>
         Lock all stops
       </Button>
-      <p className="elxie-caption">Map only. Refresh to clear test stars and unlocks.</p>
+      <p className="elxie-caption">Test progress appears on Home, Adventure and Journal. Refresh to clear it.</p>
       <h3 className="elxie-section-title">Login greeting</h3>
       <Button icon={<Play />} onClick={() => setSpeed(1)}>Play greeting</Button>
       <Button variant="outline" icon={<Timer />} onClick={() => setSpeed(0.5)}>Play at ½ speed</Button>
