@@ -369,3 +369,14 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 - Enlarged [Programs](../../app/programs/page.tsx) headings, instructions, editor action and saved workspace name. Placed text on light surfaces clear of the illustrations, paired the folder with the section heading and highlighted Save and Open in the file tip. Kept the editor links and device storage logic unchanged.
 - Checked the empty and saved workspace layouts in static Chromium previews at 320px (including a long name), plus the empty layout at 390px and 540px. Verified editor link destinations. Typecheck, lint and all 47 tests passed with the Node test fallback. The sandboxed production build timed out. Live editor and hardware interaction were not tested.
 - Reused Home’s [glossy orange button](../../components/ui/GlossyButton.tsx) for Open editor and Start a program, with a Blocks icon, sparkles and peeking ELXIE. The saved workspace link is unchanged.
+
+### Raised Home Adventure cards · 18 December 2026
+
+- Added a Home-only style to [ChapterCard](../../components/adventure/ChapterCard.tsx) with blue, pink, mango and violet finishes, bold outlined titles, raised edges and a tilted ELXIE scene. Home still follows the active chapter and Browse chapters keeps its original layout.
+- Checked initial Chromium previews at 320, 390 and 540px. Separated mission counts from themes and replaced the clipped sparkle. Verified the final rendered labels and four links in HTML. A second browser check was declined. Typecheck, lint and all 47 tests passed using the Node test fallback. The sandboxed production build timed out.
+
+### Illustrated Home banners · 18 December 2026
+
+- Replaced the tilted Home chapter card with the supplied reference’s wide gold frame, raised cream panel, three decorative stars and orange arrow. Kept the chapter selection and links intact. Restored the shared Browse card to its original implementation.
+- Reused the original archway and created matching illustrations for Card Magic, ELXIE Can See! and Road Builders. All four banners use live chapter text.
+- Verified all four rendered chapter titles, mission counts, links and artwork references. Typecheck, lint and all 47 tests passed using the Node test fallback. The sandboxed production build timed out. The new banners have not been checked visually in a browser.
