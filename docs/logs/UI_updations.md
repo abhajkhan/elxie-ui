@@ -464,3 +464,10 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 - Lights and Honk sit left of the joystick and Turbo (performance mode) right, as small gradient discs matching the pad: pink-violet, teal and orange-red, with a white rim, golden halo and white icons. Turbo glows when on, and a chosen light colour replaces the halo around Lights. They send the same commands as before and stay disabled until a robot connects.
 - The page fills the screen height between the top and the bottom navigation, and ELXIE's stage takes whatever height the controls leave; the joystick sizes with the screen height (9.5–16rem). Removed the global Free ride and sensor styles this replaced.
 - Rendered the page with a simulated connection in Chromium with no scrolling at 390 × 844, 1366 × 768 and 1920 × 1080. Phones shorter than about 700px still scroll slightly.
+
+### Free ride developer preview · 18 December 2026
+
+- The development panel is now available on the Free ride page, with two more toggles beside "Open without robot":
+  - **Unlock controls**: without a robot, the joystick, Lights, Honk and Turbo work on screen and move ELXIE, and the card shows "Preview". Nothing is sent: joystick, light and honk commands still require a connected robot.
+  - **Run mock readings**: plays a repeating pretend ride: heading turning, front distance rising and falling, the front left and right obstacle sensors and alert, a short pit alert, and ELXIE driving forward, turning, reversing and resting. Steering by hand takes over from the mock while dragging.
+- The mock timeline is a pure function with a unit test. Both toggles exist only in development builds, reset on refresh and never store or send data.

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { chapters, missionCount, trailStops } from "../../data/adventures";
-import { simulateTrail, supportsDeveloperControls } from "./developerControls";
+import { mockRideAt, simulateTrail, supportsDeveloperControls } from "./developerControls";
 
-test("developer controls cover companion pages and exclude driving, gameplay and standalone routes", () => {
-  for (const path of ["/", "/adventure", "/journal", "/programs", "/settings", "/playground", "/playground/1", "/playground/2.6"])
+test("developer controls cover companion pages and Free ride, and exclude gameplay and standalone routes", () => {
+  for (const path of ["/", "/adventure", "/journal", "/programs", "/settings", "/playground", "/playground/1", "/playground/2.6", "/rc-mode"])
     assert.equal(supportsDeveloperControls(path), true, path);
-  for (const path of ["/sign-in", "/welcome", "/settings/firmware", "/playground/blocks", "/rc-mode", "/playground/echo-memory/challenges/1"])
+  for (const path of ["/sign-in", "/welcome", "/settings/firmware", "/playground/blocks", "/playground/echo-memory/challenges/1"])
     assert.equal(supportsDeveloperControls(path), false, path);
 });
 
@@ -33,4 +33,24 @@ test("Wake up and each milestone unlock separately without earning stars", () =>
   assert.equal(stars.reduce((sum, n) => sum + n, 0), missionCount * 3);
   assert.equal(simulateTrail(stars, "next"), stars);
   assert.deepEqual(simulateTrail(stars, "reset"), []);
+});
+
+test("mock Free ride readings stay in range and cover every state", () => {
+  const seen = { forward: false, reverse: false, turn: false, idle: false, left: false, right: false, pit: false };
+  for (let ms = 0; ms < 60000; ms += 50) {
+    const r = mockRideAt(ms);
+    assert.ok(r.heading >= 0 && r.heading < 360 && Number.isInteger(r.heading));
+    assert.ok(r.distance >= 10 && r.distance <= 80);
+    assert.ok(!(r.frontLeft && r.frontRight));
+    assert.ok(Math.abs(r.dx) <= 1 && Math.abs(r.dy) <= 1);
+    if (r.dy > .5) seen.forward = true;
+    if (r.dy < -.5) seen.reverse = true;
+    if (Math.abs(r.dx) > .5) seen.turn = true;
+    if (r.dx === 0 && r.dy === 0) seen.idle = true;
+    if (r.frontLeft) seen.left = true;
+    if (r.frontRight) seen.right = true;
+    if (r.pit) seen.pit = true;
+  }
+  assert.deepEqual(Object.values(seen), Object.values(seen).map(() => true), JSON.stringify(seen));
+  assert.deepEqual(mockRideAt(-5), mockRideAt(0));
 });

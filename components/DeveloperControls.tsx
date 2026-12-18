@@ -2,7 +2,7 @@
 
 import { useCallback, useReducer, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { FlaskConical, Gamepad2, LockOpen, Play, RotateCcw, Timer } from "lucide-react";
+import { Activity, FlaskConical, Gamepad2, LockOpen, Play, RotateCcw, Timer } from "lucide-react";
 import { trailStops } from "@/data/adventures";
 import { simulateTrail, supportsDeveloperControls } from "@/lib/ui/developerControls";
 import { Controls } from "./DeveloperSlots";
@@ -14,19 +14,24 @@ import styles from "./DeveloperControls.module.css";
 export function DeveloperTools({ children }: { children: ReactNode }) {
   const [visited, setVisited] = useState(false);
   const [trail, change] = useReducer(simulateTrail, []);
-  const [rideWithoutRobot, setRideWithoutRobot] = useState(false);
+  const [ride, setRide] = useState<RideFlags>({ withoutRobot: false, unlocked: false, mock: false });
   const path = usePathname();
   const launcher = (visited || path === "/adventure") && supportsDeveloperControls(path)
-    ? <Panel key={path} trail={trail} change={change} rideWithoutRobot={rideWithoutRobot} setRideWithoutRobot={setRideWithoutRobot} /> : null;
-  return <Controls.Provider value={{ launcher, setVisited, trail, rideWithoutRobot }}>{children}</Controls.Provider>;
+    ? <Panel key={path} trail={trail} change={change} ride={ride} setRide={setRide} /> : null;
+  return <Controls.Provider value={{ launcher, setVisited, trail, rideWithoutRobot: ride.withoutRobot, rideUnlocked: ride.unlocked, rideMock: ride.mock }}>
+    {children}
+  </Controls.Provider>;
 }
 
-function Panel({ trail, change, rideWithoutRobot, setRideWithoutRobot }: {
+type RideFlags = { withoutRobot: boolean; unlocked: boolean; mock: boolean };
+
+function Panel({ trail, change, ride, setRide }: {
   trail: readonly number[];
   change: (action: "next" | "reset" | number) => void;
-  rideWithoutRobot: boolean;
-  setRideWithoutRobot: (value: boolean) => void;
+  ride: RideFlags;
+  setRide: (update: (flags: RideFlags) => RideFlags) => void;
 }) {
+  const toggle = (flag: keyof RideFlags) => setRide(flags => ({ ...flags, [flag]: !flags[flag] }));
   const current = trailStops[trail.length - 1];
   const next = trailStops[trail.length];
   const [open, setOpen] = useState(false);
@@ -54,11 +59,19 @@ function Panel({ trail, change, rideWithoutRobot, setRideWithoutRobot }: {
       </Button>
       <p className="elxie-caption">Test progress appears on Home, Adventure and Journal. Refresh to clear it.</p>
       <h3 className="elxie-section-title">Free ride</h3>
-      <Button variant={rideWithoutRobot ? "primary" : "outline"} icon={<Gamepad2 />} aria-pressed={rideWithoutRobot}
-        onClick={() => setRideWithoutRobot(!rideWithoutRobot)}>
-        {rideWithoutRobot ? "Open without robot: on" : "Open without robot: off"}
+      <Button variant={ride.withoutRobot ? "primary" : "outline"} icon={<Gamepad2 />} aria-pressed={ride.withoutRobot}
+        onClick={() => toggle("withoutRobot")}>
+        {ride.withoutRobot ? "Open without robot: on" : "Open without robot: off"}
       </Button>
-      <p className="elxie-caption">Opens the controller page with no robot connected. Its controls stay disabled until a robot connects.</p>
+      <Button variant={ride.unlocked ? "primary" : "outline"} icon={<LockOpen />} aria-pressed={ride.unlocked}
+        onClick={() => toggle("unlocked")}>
+        {ride.unlocked ? "Unlock controls: on" : "Unlock controls: off"}
+      </Button>
+      <Button variant={ride.mock ? "primary" : "outline"} icon={<Activity />} aria-pressed={ride.mock}
+        onClick={() => toggle("mock")}>
+        {ride.mock ? "Run mock readings: on" : "Run mock readings: off"}
+      </Button>
+      <p className="elxie-caption">Without a robot, unlocked controls only move ELXIE on screen, and mock readings play pretend heading, distance, obstacles, a pit alert and steering. Nothing is sent to a robot.</p>
       <h3 className="elxie-section-title">Login greeting</h3>
       <Button icon={<Play />} onClick={() => setSpeed(1)}>Play greeting</Button>
       <Button variant="outline" icon={<Timer />} onClick={() => setSpeed(0.5)}>Play at ½ speed</Button>

@@ -7,6 +7,8 @@ export const Controls = createContext<{
   trail: readonly number[];
   setVisited: Dispatch<boolean>;
   rideWithoutRobot: boolean;
+  rideUnlocked: boolean;
+  rideMock: boolean;
 } | null>(null);
 
 export function DeveloperLauncher() {
@@ -31,4 +33,10 @@ export function useSimulatedTrail() {
 // Development only: lets Free ride open its controller with no robot connected.
 export function useRideWithoutRobot() {
   return useContext(Controls)?.rideWithoutRobot ?? false;
+}
+
+/** Development only: Free ride controls work on screen without a robot, and pretend readings play. */
+export function useRidePreview() {
+  const controls = useContext(Controls);
+  return { unlocked: controls?.rideUnlocked ?? false, mock: controls?.rideMock ?? false };
 }
