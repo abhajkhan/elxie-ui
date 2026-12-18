@@ -38,6 +38,7 @@ type RequestResolver = {
   resolve: (response: unknown) => void;
   reject: (error: Error) => void;
   timeoutId: ReturnType<typeof setTimeout>;
+  productResponse: boolean;
 };
 
 export class ProtocolClient {
@@ -169,6 +170,16 @@ export class ProtocolClient {
    */
   async sendInput(payload: InputPayload): Promise<void> {
     await this.sendUncorrelatedMessage("input", payload, true);
+  }
+
+  async startFreeRide(): Promise<void> {
+    const id = this.generateMessageId();
+    const name = "activity.startFreeRide";
+    const envelope = { v: PROTOCOL_VERSION, type: "cmd", id, name, data: {} };
+    const data = await this.sendCorrelatedRequest<{ state?: string }>(
+      JSON.stringify(envelope), id, name, 8000, true,
+    );
+    if (data?.state !== "RC") throw new Error("The robot did not confirm Free Ride.");
   }
 
   /**
@@ -439,6 +450,7 @@ export class ProtocolClient {
     id: string,
     operation: string,
     timeoutMs: number,
+    productResponse = false,
   ): Promise<TResponsePayload> {
     console.info("[ProtocolClient] Sending correlated request", { operation, id, timeoutMs, json });
     return new Promise<TResponsePayload>((resolve, reject) => {
@@ -451,6 +463,7 @@ export class ProtocolClient {
         resolve: resolve as (res: unknown) => void,
         reject,
         timeoutId,
+        productResponse,
       });
 
       this.transport.write(json).catch((err) => {
@@ -504,6 +517,25 @@ export class ProtocolClient {
       return;
     }
 
+    if (typeof parsed === "object" && parsed !== null) {
+      const response = parsed as Record<string, unknown>;
+      if (response.v === PROTOCOL_VERSION && response.type === "res" &&
+          typeof response.id === "string" && typeof response.ok === "boolean") {
+        const pending = this.pendingRequests.get(response.id);
+        if (pending?.productResponse) {
+          clearTimeout(pending.timeoutId);
+          this.pendingRequests.delete(response.id);
+          if (response.ok) {
+            pending.resolve(response.data);
+          } else {
+            const error = response.error as { code?: string } | undefined;
+            pending.reject(new Error(error?.code ?? "Robot rejected the command."));
+          }
+        }
+        return;
+      }
+    }
+
     if (!this.isValidEnvelope(parsed)) {
       console.warn("[ProtocolClient] Invalid message envelope:", parsed);
       this.emitError(
@@ -531,7 +563,7 @@ export class ProtocolClient {
     if (message.id && this.pendingRequests.has(message.id)) {
       console.info("[ProtocolClient] Matched response to pending request", { type: message.type, id: message.id });
       const pending = this.pendingRequests.get(message.id);
-      if (pending) {
+      if (pending && !pending.productResponse) {
         clearTimeout(pending.timeoutId);
         this.pendingRequests.delete(message.id);
 

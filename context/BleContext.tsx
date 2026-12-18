@@ -71,6 +71,7 @@ export type BleContextValue = {
   ) => Promise<void>;
   setLedColor: (r: number, g: number, b: number) => Promise<void>;
   honk: (frequency?: number, duration?: number) => Promise<void>;
+  startFreeRide: () => Promise<void>;
   startGame: (
     game: CanonicalGameId,
     level?: number,
@@ -92,7 +93,7 @@ const TRUST_DECAY_AMOUNT = -3;
 const BleContext = createContext<BleContextValue | null>(null);
 type ConnectionSnapshot = Pick<BleContextValue, "profileLink" | "status" | "connectionLost" | "isHandshakeComplete" | "deviceName" | "deviceInfo" | "isModalOpen" | "openModal" | "closeModal" | "connect" | "disconnect" | "setLedColor">;
 type BatterySnapshot = { robot: number | null; remote: number | null };
-type ControlSnapshot = Pick<BleContextValue, "status" | "telemetry" | "robotState" | "sendJoystickInput" | "setLedColor" | "honk">;
+type ControlSnapshot = Pick<BleContextValue, "status" | "telemetry" | "robotState" | "sendJoystickInput" | "setLedColor" | "honk" | "startFreeRide">;
 const ConnectionContext = createContext<ConnectionSnapshot | null>(null);
 const BatteryContext = createContext<BatterySnapshot | null>(null);
 const ControlContext = createContext<ControlSnapshot | null>(null);
@@ -302,6 +303,13 @@ export function BleProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const startFreeRide = useCallback(async () => {
+    const client = clientRef.current;
+    if (!client?.isConnected()) throw new Error("BLE device is not connected.");
+    await client.startFreeRide();
+    if (clientRef.current === client) setRobotState("RC");
+  }, []);
+
   const sendDirectionInput = useCallback(
     async (
       direction: JoyStickDir,
@@ -398,7 +406,7 @@ export function BleProvider({ children }: { children: ReactNode }) {
   const robotBattery = telemetry?.battery?.robot ?? null;
   const remoteBattery = telemetry?.battery?.remote ?? null;
   const battery = useMemo<BatterySnapshot>(() => ({ robot: robotBattery, remote: remoteBattery }), [robotBattery, remoteBattery]);
-  const control = useMemo<ControlSnapshot>(() => ({ status, telemetry, robotState, sendJoystickInput, setLedColor, honk }), [status, telemetry, robotState, sendJoystickInput, setLedColor, honk]);
+  const control = useMemo<ControlSnapshot>(() => ({ status, telemetry, robotState, sendJoystickInput, setLedColor, honk, startFreeRide }), [status, telemetry, robotState, sendJoystickInput, setLedColor, honk, startFreeRide]);
   return (
     <BleContext.Provider
       value={{
@@ -430,6 +438,7 @@ export function BleProvider({ children }: { children: ReactNode }) {
         sendButtonInput,
         setLedColor,
         honk,
+        startFreeRide,
         startGame,
         startTask,
         runSeq,

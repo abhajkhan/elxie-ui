@@ -150,12 +150,14 @@ export default function ControlPanel({
   compact = false,
   appearance = "legacy",
 }: ControlPanelProps) {
-  const { status, telemetry, robotState, sendJoystickInput, setLedColor: sendLedColor, honk } = useBleControls();
+  const { status, telemetry, robotState, sendJoystickInput, setLedColor: sendLedColor, honk, startFreeRide } = useBleControls();
 
   const [colorWheelOpen, setColorWheelOpen] = useState(false);
   const [ledColor, setLedColor] = useState<{ r: number; g: number; b: number } | null>(null);
   const [alertToast, setAlertToast] = useState<AlertToast | null>(null);
   const [performanceMode, setPerformanceMode] = useState(false);
+  const [startingRide, setStartingRide] = useState(false);
+  const [rideStartError, setRideStartError] = useState<string | null>(null);
 
   const previousAlerts = useRef({
     sudden: false,
@@ -163,9 +165,65 @@ export default function ControlPanel({
   });
 
   const activeMovementDirection = useRef<JoyStickDir | null>(null);
+  const rideMagnitude = useRef(0);
+  const rideWritePending = useRef(false);
 
   const isConnected = status === "connected";
   const isRobotInGame = robotState === "GAME" || telemetry?.state === "GAME";
+  const companionRide = mode === "free-ride" && appearance === "companion";
+  const remoteConnected = telemetry?.controller.remoteConnected === true;
+  const canDriveFromApp = isConnected && robotState === "RC" && !remoteConnected;
+
+  const sendRideDirection = (direction: JoyStickDir, magnitude: number) => {
+    rideWritePending.current = true;
+    void sendJoystickInput(direction, magnitude).catch((error: unknown) => {
+      console.error("[CONTROL PANEL] Joystick input failed", error);
+    }).finally(() => {
+      rideWritePending.current = false;
+    });
+  };
+
+  useEffect(() => {
+    if (!companionRide || !canDriveFromApp) return;
+    const release = () => {
+      if (!activeMovementDirection.current) return;
+      activeMovementDirection.current = null;
+      void sendJoystickInput("none", 0).catch(() => {});
+    };
+    const onVisibilityChange = () => {
+      if (document.hidden) release();
+    };
+    const refresh = window.setInterval(() => {
+      const direction = activeMovementDirection.current;
+      if (!direction || rideWritePending.current || document.hidden) return;
+      rideWritePending.current = true;
+      void sendJoystickInput(direction, rideMagnitude.current).catch(() => {
+        activeMovementDirection.current = null;
+      }).finally(() => {
+        rideWritePending.current = false;
+      });
+    }, 100);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("blur", release);
+    return () => {
+      window.clearInterval(refresh);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("blur", release);
+      release();
+    };
+  }, [companionRide, canDriveFromApp, sendJoystickInput]);
+
+  const handleStartFreeRide = async () => {
+    setStartingRide(true);
+    setRideStartError(null);
+    try {
+      await startFreeRide();
+    } catch {
+      setRideStartError("Could not start Free Ride. Check that ELXIE is connected and another activity has ended.");
+    } finally {
+      setStartingRide(false);
+    }
+  };
 
   const heading = telemetry?.direction ?? null;
   const obstacle = telemetry?.obstacle;
@@ -204,7 +262,7 @@ export default function ControlPanel({
   }, [alertToast]);
 
   const handleJoystickDirection = ({ dx, dy }: JoystickDirection) => {
-    if (!isConnected) return;
+    if (!isConnected || (companionRide && !canDriveFromApp)) return;
 
     const magnitude = performanceMode ? 0.9 : 0.6;
 
@@ -248,9 +306,14 @@ export default function ControlPanel({
     activeMovementDirection.current = nextDirection;
     const inputDirection = nextDirection;
 
-    void sendJoystickInput(nextDirection, isRobotInGame ? undefined : magnitude).catch((error: unknown) => {
-      console.error("[CONTROL PANEL] Joystick input command failed", error);
-    });
+    if (companionRide) {
+      rideMagnitude.current = magnitude;
+      if (!rideWritePending.current) sendRideDirection(nextDirection, magnitude);
+    } else {
+      void sendJoystickInput(nextDirection, isRobotInGame ? undefined : magnitude).catch((error: unknown) => {
+        console.error("[CONTROL PANEL] Joystick input command failed", error);
+      });
+    }
     onInputDirection?.(inputDirection);
   };
 
@@ -303,9 +366,11 @@ export default function ControlPanel({
             <h2 className="elxie-section-title">Steering</h2>
             <StatusPill tone={isConnected ? "success" : "neutral"}>{isConnected ? "Live" : "Offline"}</StatusPill>
           </div>
-          <p className="elxie-caption">{isConnected ? "Hold and drag to move. Release to stop." : "Connect ELXIE before driving."}</p>
+          <p className="elxie-caption">{!isConnected ? "Connect ELXIE before driving." : robotState !== "RC" ? "Start Free Ride to drive ELXIE." : remoteConnected ? "Use the remote to drive ELXIE." : "Hold and drag to move. Release to stop."}</p>
+          {isConnected && robotState !== "RC" && <Button disabled={startingRide} onClick={() => void handleStartFreeRide()}>{startingRide ? "Starting…" : "Start Free Ride"}</Button>}
+          {rideStartError && <p className="elxie-caption" role="alert">{rideStartError}</p>}
           {(pit || hasObstacle || sudden || alertToast) && <div className="elxie-ride-alert" role="alert"><TriangleAlert size={20} aria-hidden="true" /><span>{pit ? "Pit detected ahead" : hasObstacle ? "Obstacle detected" : sudden ? "Sudden motion detected" : alertToast?.message}</span></div>}
-          {showJoystick && <JoystickController appearance="companion" disabled={!isConnected} onDirectionChange={handleJoystickDirection} onRelease={handleJoystickRelease} />}
+          {showJoystick && <JoystickController appearance="companion" disabled={!canDriveFromApp} onDirectionChange={handleJoystickDirection} onRelease={handleJoystickRelease} />}
         </Card>
         {showQuickActions && <Card className="elxie-stack">
           <h2 className="elxie-section-title">Quick actions</h2>
