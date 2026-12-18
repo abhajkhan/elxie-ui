@@ -47,7 +47,7 @@ import { RideStage, setRideMotion } from "@/components/ride/RideStage";
 import ride from "@/components/ride/RideControls.module.css";
 import { useMockRide } from "@/components/ride/useMockRide";
 import { useRidePreview } from "@/components/DeveloperSlots";
-import { Button, Card, StatusPill } from "@/components/ui/primitives";
+import { Card, StatusPill } from "@/components/ui/primitives";
 
 type ControlPanelMode = "free-ride" | "training" | "challenge";
 
@@ -147,7 +147,7 @@ export default function ControlPanel({
   compact = false,
   appearance = "legacy",
 }: ControlPanelProps) {
-  const { status, telemetry, robotState, sendJoystickInput, rideState, steer, stop, setLedColor: sendLedColor, honk } = useBleControls();
+  const { status, telemetry, robotState, sendJoystickInput, rideState, steer, setLedColor: sendLedColor, honk } = useBleControls();
 
   const [colorWheelOpen, setColorWheelOpen] = useState(false);
   const [ledColor, setLedColor] = useState<{ r: number; g: number; b: number } | null>(null);
@@ -334,10 +334,9 @@ export default function ControlPanel({
           <h2 className="elxie-section-title">Steering</h2>
           <StatusPill tone={isConnected ? "success" : preview ? "info" : "neutral"}>{isConnected ? rideState.driving ? "App control" : rideState.owner === "remote" ? "Remote control" : "Connected" : preview ? "Preview" : "Offline"}</StatusPill>
         </div>
-        {isConnected && <div className="elxie-modal-heading">
-          <span className="elxie-caption">{rideState.driving ? "Let go to stop" : rideState.enabled ? "Joystick inactive" : "App driving unavailable"}</span>
-          <Button variant="danger" onClick={stop}>Stop</Button>
-        </div>}
+        {isConnected && !rideState.driving && (
+          <span className="elxie-caption">{rideState.enabled ? "Joystick inactive" : "App driving unavailable"}</span>
+        )}
         {rideState.error && <p role="alert">{rideState.error}</p>}
         <div className={ride.body}>
           <div className={`elxie-stack ${ride.view}`}>
@@ -369,7 +368,7 @@ export default function ControlPanel({
             {(isConnected || preview) && <p className="elxie-caption">{isConnected
               ? rideState.stale ? "Sensor readings are stale."
                 : !rideState.driving ? "Sensors are available during app control."
-                : "Drag to drive, let go to stop. Keep ELXIE in sight."
+                : "Drag to drive. Keep ELXIE in sight."
               : "Preview: nothing is sent to a robot."}</p>}
           </div>
           <div className={ride.drive}>

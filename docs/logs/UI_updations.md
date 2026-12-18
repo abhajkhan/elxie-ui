@@ -552,3 +552,36 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 
 - Removed the robot ear component and its styles. Placed each front sensor box directly below its matching wave inside the avatar card. Both share one detection state.
 - Raised the minimum avatar scene height to 10rem to leave room for the thought bubble. Simulated renders verified wave and label pairing for left, right, both, clear and stale readings. Typecheck, lint and all 59 tests passed. Browser layout and hardware remain unverified.
+
+### Red obstacle indicators · 19 December 2026
+
+- Changed detected obstacle boxes, wave pulses and glow from gold to red. Idle indicators remain blue.
+- Simulated sensor states, all 59 tests, typecheck and lint passed. Browser appearance and physical sensors remain unverified.
+
+### Sudden-motion avatar emphasis · 19 December 2026
+
+- Enlarged ELXIE by 25% for the whole sudden-motion indication, including after the wiggle ends. The avatar returns to its usual size when the bubble clears. Reduced-motion mode skips the transition.
+- Live-style and mock sensor renders, all 59 tests, typecheck and lint passed. Browser animation and hardware remain unverified.
+- Made the previous 125% size the default and applied the sudden-motion increase relative to it (156.25% of the original size). Kept steering travel and the wiggle independent of the artwork size. Rechecked simulated states, all 59 tests, typecheck and lint. Browser fit remains unverified.
+
+### Wider Free Ride road · 19 December 2026
+
+- Widened the road from 56% to 88% of the scene at the bottom and from about 13% to 30% at the horizon. Raised ELXIE by 3% of the scene height.
+- All 59 tests, typecheck and lint passed. Browser layout remains unverified.
+
+### Free Ride wind direction · 19 December 2026
+
+- Mirrored the wind streak layer horizontally to reverse its lateral motion during turns. Avatar motion, steering, road and animation timing remain unchanged.
+- All 59 tests, typecheck and lint passed. Browser animation remains unverified.
+
+### Following thought cloud · 19 December 2026
+
+- Moved all avatar messages into a white scalloped cloud with trailing dots above ELXIE. The cloud follows the rider, stays upright during turns and wiggles, and rises when ELXIE grows.
+- Reserved more vertical room for the cloud by raising the minimum scene height to 14rem, compacting the top readings and limiting avatar width on short screens.
+- Simulated motion and status renders, all 59 tests, typecheck and lint passed. Browser layout, animation and hardware remain unverified.
+- Enlarged the cloud, increased its text size and raised it above ELXIE with a responsive height limit to protect the readings. Rechecked simulated renders, 59 tests, typecheck and lint. Browser appearance remains unverified.
+
+### Free Ride steering header · 19 December 2026
+
+- Removed the red Stop button and both instances of the release instruction on the joystick page. Preserved inactive status messages, joystick release handling and the stop on exit.
+- Verified the rendered controls and ran all 59 tests, including simulated stop and release checks. Typecheck and lint passed. Physical robot behavior remains unverified.

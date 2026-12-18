@@ -25,18 +25,25 @@ export function RideStage({ ref, live, sudden }: { ref?: Ref<HTMLDivElement>; li
     <span className={styles.ground}><span className={styles.road} /></span>
     <span className={styles.streaks}>{Array.from({ length: 6 }, (_, i) => <span key={i} />)}</span>
     <span className={styles.rider}>
-      <span className={styles.dust}><span /><span /><span /></span>
-      <span className={styles.rumble}><ElxieRobot size={220} loading="eager" className={styles.robot} /></span>
+      <span className={styles.vehicle}>
+        <span className={styles.dust}><span /><span /><span /></span>
+        <span className={styles.rumble}><ElxieRobot size={220} loading="eager" className={styles.robot} /></span>
+      </span>
+      <span className={styles.cloud}>
+        <svg viewBox="0 0 160 58" preserveAspectRatio="none" aria-hidden="true">
+          <path fill="white" d="M26 51C-3 53-7 19 16 16Q21 2 43 9C53-2 76-1 86 6Q107-2 121 10Q141 5 145 18C166 22 163 51 139 50Q126 60 108 53Q88 62 72 54Q53 61 42 53Q32 56 26 51Z" />
+        </svg>
+        <span role="status">
+          {sudden && "Sudden motion detected!"}
+        </span>
+        {!sudden && <span className={styles.bubble} aria-hidden="true">
+          <span data-say="offline">Connect me to ride!</span>
+          <span data-say="idle">Ready when you are!</span>
+          <span data-say="forward">Zoom zoom!</span>
+          <span data-say="reverse">Beep beep, backing up!</span>
+          <span data-say="turn">Wheee!</span>
+        </span>}
+      </span>
     </span>
-    <span role="status">
-      {sudden && <span className={styles.thought}>Sudden motion detected!</span>}
-    </span>
-    {!sudden && <span className={styles.bubble} aria-hidden="true">
-      <span data-say="offline">Connect me to ride!</span>
-      <span data-say="idle">Ready when you are!</span>
-      <span data-say="forward">Zoom zoom!</span>
-      <span data-say="reverse">Beep beep, backing up!</span>
-      <span data-say="turn">Wheee!</span>
-    </span>}
   </div>;
 }

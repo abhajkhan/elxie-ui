@@ -8,7 +8,7 @@
 .ride .card { gap: .625rem; }
 .ride .body { gap: .625rem; min-width: 0; }
 .ride .view { gap: .625rem; min-width: 0; }
-.screen { position: relative; container-type: size; display: flex; flex-direction: column; flex: 1 1 0; min-height: 10rem; }
+.screen { position: relative; container-type: size; display: flex; flex-direction: column; flex: 1 1 0; min-height: 14rem; }
 .screen > :first-child { flex: 1; height: auto; }
 .ride :global(.elxie-joystick-pad) { width: min(100%, clamp(9.5rem, 25dvh, 16rem)); }
 
@@ -16,20 +16,20 @@
 /* Heading and distance as large plain text, stacked in the centre of the sky above ELXIE. */
 .readings {
   position: absolute;
-  inset: 5% 0 auto;
+  inset: 3% 0 auto;
   display: grid;
   justify-items: center;
-  gap: 2cqh;
+  gap: 1cqh;
   margin: 0;
   text-align: center;
   color: #6f260b;
   text-shadow: 0 2px 0 #fff, 0 0 10px #fff;
   pointer-events: none;
 }
-.readings dt { font-size: clamp(.6rem, min(5cqh, 4cqw), 1.05rem); font-weight: 800; line-height: 1; letter-spacing: .04em; text-transform: uppercase; opacity: .8; }
+.readings dt { font-size: clamp(.6rem, min(4cqh, 4cqw), 1.05rem); font-weight: 800; line-height: 1; letter-spacing: .04em; text-transform: uppercase; opacity: .8; }
 .readings dd {
   margin: 0;
-  font: 600 clamp(1.1rem, min(14cqh, 11cqw), 3.25rem)/1 var(--elxie-font-display);
+  font: 600 clamp(1.1rem, min(8.5cqh, 11cqw), 3.25rem)/1 var(--elxie-font-display);
   font-variant-numeric: tabular-nums;
 }
 
@@ -60,17 +60,21 @@
   font-weight: 900;
   box-shadow: 0 2px 0 #9fdcff;
 }
-.sensors [data-detected] :is(dt span, dd) { background: #fff0ac; color: #813500; }
-.sensors [data-detected] dd { box-shadow: 0 2px 0 #ffb129; }
+.sensors [data-detected] { --obstacle-red: #e51d36; }
+.sensors [data-detected] :is(dt span, dd) {
+  background: var(--elxie-danger-soft);
+  color: var(--elxie-danger);
+}
+.sensors [data-detected] dd { box-shadow: 0 2px 0 var(--obstacle-red); }
 .waves {
-  width: min(18cqw, 22cqh, 4.5rem);
+  width: min(18cqw, 14cqh, 4.5rem);
   stroke: #457fd0;
   filter: drop-shadow(0 1px 1px #fff);
 }
 .sensors > div:last-child .waves { transform: scaleX(-1); }
 .sensors [data-detected] .waves {
-  stroke: #ffac16;
-  filter: drop-shadow(0 0 2px #fffce0) drop-shadow(0 0 6px #ff9700);
+  stroke: var(--obstacle-red);
+  filter: drop-shadow(0 0 2px #ffe0e3) drop-shadow(0 0 6px #ff243b);
 }
 @media (prefers-reduced-motion: no-preference) {
   .sensors [data-detected] .waves path {
@@ -79,8 +83,8 @@
   .waves path:nth-child(2) { --delay: .16s; }
   .waves path:nth-child(3) { --delay: .32s; }
   @keyframes sonar {
-    25% { stroke: #fffde0; stroke-width: 6; }
-    55% { stroke: #ffac16; stroke-width: 5; }
+    25% { stroke: #ff8994; stroke-width: 6; }
+    55% { stroke: var(--obstacle-red); stroke-width: 5; }
   }
 }
 
