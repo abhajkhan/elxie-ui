@@ -8,6 +8,7 @@ import { SettingsAccess } from "./SettingsAccess";
 import dynamic from "next/dynamic";
 import { DeveloperLauncher } from "./DeveloperSlots";
 import RobotCard from "./home/RobotCard";
+import layout from "./home/HomeLayout.module.css";
 import AppChrome from "./AppChrome";
 
 const DeveloperTools = process.env.NODE_ENV === "development"
@@ -38,10 +39,10 @@ function ShellContent({ children }: { children: React.ReactNode }) {
       {profile => (
         <AppChrome>
           {home ? (
-            <main>
+            <main className={layout.home}>
               <RobotCard>{profile}</RobotCard>
-              <div className="elxie-page">
-                <div className="elxie-content">{children}</div>
+              <div className={`elxie-page ${layout.activities}`}>
+                <div className={`elxie-content ${layout.content}`}>{children}</div>
               </div>
             </main>
           ) : children}

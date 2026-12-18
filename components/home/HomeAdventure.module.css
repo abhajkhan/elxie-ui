@@ -94,3 +94,19 @@
 @media (hover: hover) {
   .banner:hover .arrow { filter: brightness(1.1); }
 }
+
+@media (min-width: 60rem) and (orientation: landscape) {
+  .adventure {
+    grid-template-columns: minmax(0, 1fr) 46%;
+    align-items: center;
+    gap: 1.125rem .75rem;
+  }
+  .adventure h2 { font-size: 1.625rem; }
+  .adventure > :last-child { grid-area: 1 / 2; }
+  .banner { grid-column: 1 / -1; }
+}
+@media (min-width: 60rem) and (orientation: landscape) and (max-height: 44rem) {
+  .adventure { row-gap: .75rem; }
+  .adventure h2 { font-size: 1.375rem; }
+  .adventure header p { font-size: .875rem; line-height: 1.25; }
+}

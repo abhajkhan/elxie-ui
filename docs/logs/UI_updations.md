@@ -390,3 +390,16 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 ### Development family reset · 18 December 2026
 
 - Removed the requested development family record in a transaction. Verified after commit that the parent record remains and no family or game progress records remain. Browser storage and the physical robot were untouched.
+
+### Desktop Home layout · 18 December 2026
+
+- Added a two-column [Home layout](../../components/home/HomeLayout.module.css) for landscape screens at least 60rem wide. Grouped the profile and ELXIE controls on the left, with the chapter banner, Browse all chapters and play choices on the right. Widened the bottom tabs on desktop Home only.
+- Kept the same component tree and mobile styles so the layout can change with the viewport without duplicating controls or resetting state.
+- Tightened spacing on shorter laptops after the initial 1024×640 preview. Checked static Chromium layouts with mock profile data at 960×690, 1024×640, 1280×720, 1366×768 and 1366×900. Phone comparisons at 320px and 390px matched the original pixels. Rechecked 390px after the desktop adjustment.
+- Typecheck, lint, all 47 tests and the production build passed. Live authentication and physical robot interaction were not tested.
+- Expanded the desktop robot panel to fill the left column of an equal split. Increased the profile icons and text, and sized the robot and status controls to the remaining panel space so the second-child action can still fit.
+- Reduced the enlarged desktop robot panel by roughly 10% and scaled down the profile controls. Retained the equal columns, existing activity sizes and phone layout.
+- Revised the desktop reduction to 20% total from the enlarged version, with the panel centered within its column.
+- Shifted the desktop robot panel right to leave a 3vw gap before the activity cards, keeping both panel widths and the activity positions unchanged.
+- Centered the desktop Home grid as a single group with equal outer margins. Removed the robot card offset and retained the same panel widths and 3vw gap.
+- After the final sizing and centering adjustments, typecheck, lint and all 47 tests passed using the Node test fallback. The final layout has not been rechecked visually or with a successful production build.

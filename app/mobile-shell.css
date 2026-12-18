@@ -27,3 +27,17 @@
 .elxie-connection-dialog { position:fixed; inset:0; margin:auto; width:min(27rem,calc(100% - 2rem)); max-height:calc(100dvh - 2rem - var(--elxie-safe-top) - var(--elxie-safe-bottom)); padding:1.25rem; overflow-y:auto; border:1px solid var(--elxie-line); border-radius:1.5rem; box-shadow:0 12px 40px rgb(23 43 64 / .2); }
 .elxie-connection-dialog::backdrop { background:rgb(23 43 64 / .55); }
 .elxie-rc-content { height:max(36rem,calc(var(--elxie-content-height) - 1.5rem)); }
+
+/* Desktop Home keeps the four destinations in their familiar order. */
+@media (min-width: 60rem) and (orientation: landscape) {
+  .elxie-nav-inner:has(> [href="/"][aria-current="page"]) {
+    max-width: 60rem;
+    gap: 1rem;
+    padding-block: .5rem;
+  }
+  .elxie-nav-inner:has(> [href="/"][aria-current="page"]) .elxie-nav-link {
+    flex-direction: row;
+    gap: .625rem;
+    font-size: 1rem;
+  }
+}

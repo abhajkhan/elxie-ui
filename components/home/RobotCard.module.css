@@ -146,3 +146,32 @@
   75% { rotate: -8deg; }
 }
 @media (prefers-reduced-motion: reduce) { .hand { animation: none; } }
+
+.stage { display: contents; }
+
+@media (min-width: 60rem) and (orientation: landscape) {
+  .card {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin-block: 8svh 12svh;
+    margin-inline: 0;
+    padding: 2svh 0 0;
+    border-radius: 2.5rem;
+  }
+  .card .profile {
+    max-width: none;
+    padding-inline: 1.6vw;
+    margin-bottom: 1.5svh;
+  }
+  /* The profile can grow when the second-child action or a status appears. */
+  .stage {
+    display: grid;
+    place-items: center;
+    container-type: size;
+    flex: 1;
+    min-height: 16rem;
+  }
+  .ring { width: min(92cqw, 100cqh); }
+}
