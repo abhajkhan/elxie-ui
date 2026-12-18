@@ -1,10 +1,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { BookOpen, Map, MapPin, Sparkles, Star } from "lucide-react";
+import { Blocks, BookOpen, Map, MapPin, Sparkles, Star } from "lucide-react";
 import { ElxieRobot } from "./ElxieRobot";
 import styles from "./GlossyButton.module.css";
 
 const icons = {
+  blocks: <><Star /><Blocks /><Sparkles /></>,
   map: <><Star /><Map /><MapPin /></>,
   journal: <><Star /><BookOpen /><Sparkles /></>,
 };

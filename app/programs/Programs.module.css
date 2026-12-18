@@ -52,13 +52,6 @@
   text-wrap: balance;
 }
 .intro p { text-wrap: balance; }
-.intro .start {
-  margin-block: .25rem;
-  color: white;
-  background: linear-gradient(#cf4909, #ac3004);
-  box-shadow: inset 0 2px #ff9959, 0 4px #802604;
-  font: 600 clamp(1.25rem, 5.7cqw, 1.5rem)/1.2 var(--elxie-font-display);
-}
 .saved {
   box-shadow: 0 5px 0 #6ab9ec, 0 10px 18px #17486d26;
 }

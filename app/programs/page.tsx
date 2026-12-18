@@ -1,8 +1,9 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { Blocks, FolderOpen } from "lucide-react";
+import { FolderOpen } from "lucide-react";
 import { ButtonLink } from "@/components/ui/primitives";
+import { GlossyButton } from "@/components/ui/GlossyButton";
 import { ElxieRobot } from "@/components/ui/ElxieRobot";
 import scenery from "../illustrated-page.module.css";
 import styles from "./Programs.module.css";
@@ -30,9 +31,9 @@ export default function ProgramsPage() {
       <div className={styles.intro}>
         <h2 id="programs-build">Build with ELXIE Blocks</h2>
         <p>Snap blocks together. Then connect ELXIE to run your program.</p>
-        <ButtonLink href="/playground/blocks?from=programs" icon={<Blocks />} className={styles.start}>
+        <GlossyButton href="/playground/blocks?from=programs" icon="blocks">
           {name ? "Open editor" : "Start a program"}
-        </ButtonLink>
+        </GlossyButton>
       </div>
     </section>
     <section className={styles.saved} aria-labelledby="my-programs">

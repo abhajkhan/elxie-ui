@@ -1,4 +1,4 @@
-/* The glossy orange button from Home's Browse all chapters, shared with the Adventure page. */
+/* The glossy orange button from Home's Browse all chapters, shared with Adventure and Programs. */
 .wrap { container-type: inline-size; display: grid; }
 .button {
   position: relative;

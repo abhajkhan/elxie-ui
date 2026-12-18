@@ -368,3 +368,4 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 
 - Enlarged [Programs](../../app/programs/page.tsx) headings, instructions, editor action and saved workspace name. Placed text on light surfaces clear of the illustrations, paired the folder with the section heading and highlighted Save and Open in the file tip. Kept the editor links and device storage logic unchanged.
 - Checked the empty and saved workspace layouts in static Chromium previews at 320px (including a long name), plus the empty layout at 390px and 540px. Verified editor link destinations. Typecheck, lint and all 47 tests passed with the Node test fallback. The sandboxed production build timed out. Live editor and hardware interaction were not tested.
+- Reused Home’s [glossy orange button](../../components/ui/GlossyButton.tsx) for Open editor and Start a program, with a Blocks icon, sparkles and peeking ELXIE. The saved workspace link is unchanged.
