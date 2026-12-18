@@ -363,3 +363,8 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 - Switched [Home](../../components/HomeDashboard.tsx) to the existing glossy ELXIE play illustrations in blue, mango, pink and grape. Styled the [titles and captions](../../components/home/PlayCards.module.css) with tilted bubble lettering, coloured outlines and bright labels along the lower edge.
 - Preserved all four destinations and the Free ride connection check.
 - Typecheck, lint and all 47 tests passed using the Node test fallback. Checked static Chromium previews at 320, 390 and 540px and verified navigation with mocked connection states. The sandboxed production build timed out. No live hardware test.
+
+### Programs readability · 18 December 2026
+
+- Enlarged [Programs](../../app/programs/page.tsx) headings, instructions, editor action and saved workspace name. Placed text on light surfaces clear of the illustrations, paired the folder with the section heading and highlighted Save and Open in the file tip. Kept the editor links and device storage logic unchanged.
+- Checked the empty and saved workspace layouts in static Chromium previews at 320px (including a long name), plus the empty layout at 390px and 540px. Verified editor link destinations. Typecheck, lint and all 47 tests passed with the Node test fallback. The sandboxed production build timed out. Live editor and hardware interaction were not tested.

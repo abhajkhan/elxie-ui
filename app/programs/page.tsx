@@ -27,20 +27,21 @@ export default function ProgramsPage() {
     <h1 className="elxie-title">Programs</h1>
     <section className={styles.hero} aria-labelledby="programs-build">
       <ElxieRobot size={144} className={styles.robot} floating />
-      <h2 id="programs-build">Build with ELXIE Blocks</h2>
-      <p>Snap blocks together, then connect ELXIE to run your program.</p>
-      <ButtonLink href="/playground/blocks?from=programs" icon={<Blocks />} className={styles.start}>{name ? "Open editor" : "Start a program"}</ButtonLink>
+      <div className={styles.intro}>
+        <h2 id="programs-build">Build with ELXIE Blocks</h2>
+        <p>Snap blocks together. Then connect ELXIE to run your program.</p>
+        <ButtonLink href="/playground/blocks?from=programs" icon={<Blocks />} className={styles.start}>
+          {name ? "Open editor" : "Start a program"}
+        </ButtonLink>
+      </div>
     </section>
-    <h2 className="elxie-section-title">My programs</h2>
-    <section className={styles.saved} aria-label="My programs">
+    <section className={styles.saved} aria-labelledby="my-programs">
+      <h2 id="my-programs"><FolderOpen aria-hidden="true" /> My programs</h2>
       {name ? <>
-        <p className="elxie-caption">Last workspace on this device</p>
+        <p>Last workspace on this device</p>
         <ButtonLink href="/playground/blocks?from=programs" variant="outline" icon={<FolderOpen />}>{name}</ButtonLink>
-      </> : <div className={styles.file}>
-        <span className={styles.sticker} aria-hidden="true"><FolderOpen /></span>
-        <p>Your latest workspace will appear here when you edit a program on this device.</p>
-      </div>}
-      <p className="elxie-caption">Use the editor’s Save and Open controls to keep multiple programs as files.</p>
+      </> : <p>Your latest program will appear here when you edit it on this device.</p>}
+      <p className={styles.tip}>In the editor, use <strong>Save</strong> and <strong>Open</strong> to keep multiple programs as files.</p>
     </section>
   </div></main>;
 }

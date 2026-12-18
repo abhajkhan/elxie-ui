@@ -1,51 +1,91 @@
-/* Programs uses the Home robot square's orange theme: a warm radial glow, an orange inner glow and soft shadow. */
-.programs { --glow: #ffa14d; --ink: #A8410A; display: grid; gap: 1rem; }
-.hero, .saved {
-  border-radius: 1.5rem;
-  color: var(--elxie-ink);
-  box-shadow: inset 0 0 14px 3px var(--glow), 0 10px 18px #7b35083b;
-}
-.hero {
+.programs {
+  container-type: inline-size;
   display: grid;
-  justify-items: center;
-  gap: .5rem;
-  padding: 1.25rem 1rem 1.25rem;
-  text-align: center;
-  background:
-    url("/brand/programs/blocks.svg") center / cover,
-    radial-gradient(ellipse at 50% 32%, #fff 30%, #fff8c4 56%, #ffcc65 82%, #ffad59 104%);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  color: var(--elxie-ink);
+  overflow-wrap: anywhere;
 }
-.robot { width: 9rem; height: auto; margin-top: .25rem; }
-.hero h2 { font-size: 1.375rem; }
-.hero p {
-  max-width: 20rem;
-  padding: .5rem .875rem;
-  border-radius: 1rem;
-  background: #ffffffcc;
+.programs h1 {
+  font-size: clamp(2.125rem, 10cqw, 2.75rem);
   font-weight: 700;
 }
-/* Doubled class beats the shared .elxie-button variants regardless of stylesheet order. */
-.hero .start.start { background: #C2410C; border-color: #C2410C; box-shadow: 0 4px 0 #8a2c06; }
-.hero a { margin-top: .25rem; }
-
-.saved {
+.programs h2 {
+  font-size: clamp(1.5rem, 7cqw, 2rem);
+  font-weight: 700;
+  color: #163966;
+  text-wrap: balance;
+}
+.programs p {
+  font-size: clamp(1.0625rem, 4.7cqw, 1.1875rem);
+  font-weight: 700;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.hero, .saved {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border-radius: 1.625rem;
+  box-shadow: 0 5px 0 #ffad40, 0 10px 18px #7b35082b;
+}
+.hero {
+  padding: .75rem;
+  background:
+    url("/brand/programs/blocks.svg") center top / 100% auto no-repeat,
+    radial-gradient(ellipse at 50% 20%, #fffbdc, #ffda66 50%, #ffa13e);
+}
+.robot {
+  justify-self: center;
+  width: clamp(7rem, 36cqw, 9rem);
+  height: auto;
+  margin-block: -.5rem -1rem;
+}
+.intro, .saved {
   display: grid;
   gap: .75rem;
-  padding: 1rem;
-  background: radial-gradient(ellipse at 50% 0%, #fff 30%, #fff8c4 70%, #ffdc8f 115%);
+  padding: clamp(1rem, 5cqw, 1.5rem);
+  background: #fffef9;
 }
-.file { display: flex; align-items: center; gap: .75rem; }
-.sticker {
+.intro {
+  text-align: center;
+  border-radius: 1.125rem;
+  text-wrap: balance;
+}
+.intro p { text-wrap: balance; }
+.intro .start {
+  margin-block: .25rem;
+  color: white;
+  background: linear-gradient(#cf4909, #ac3004);
+  box-shadow: inset 0 2px #ff9959, 0 4px #802604;
+  font: 600 clamp(1.25rem, 5.7cqw, 1.5rem)/1.2 var(--elxie-font-display);
+}
+.saved {
+  box-shadow: 0 5px 0 #6ab9ec, 0 10px 18px #17486d26;
+}
+.saved h2 {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.saved h2 svg {
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 3rem;
-  aspect-ratio: 1;
-  border-radius: 1rem;
-  background: white;
-  color: var(--ink);
-  box-shadow: 0 3px 0 #ffb867;
-  rotate: -4deg;
+  width: 1.25em;
+  height: 1.25em;
+  color: #a8410a;
+  fill: #ffcf54;
 }
-.sticker svg { width: 55%; height: auto; }
-.file p { font-weight: 700; }
+.saved a[data-variant="outline"] {
+  justify-content: flex-start;
+  text-align: left;
+  background: #e6f6ff;
+  border: 2px solid #489ad1;
+  color: #153f72;
+  font-size: 1.125rem;
+}
+.saved .tip {
+  border-top: 2px dashed #a9d5ee;
+  padding-top: .75rem;
+  font-size: clamp(1rem, 4.4cqw, 1.125rem);
+  color: #334c68;
+}
+.tip strong { color: #993606; font-weight: 900; }
