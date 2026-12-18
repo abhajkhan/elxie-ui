@@ -386,3 +386,7 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 - Updated the [name and card form](../../components/FamilySetup.tsx) for onboarding and adding a second child. Reused the [switcher portraits](../../components/ProfileCards.tsx) and rounded typography on a lighter blue background. Added a checkmark to the selected card and muted the portrait of a card already in use.
 - Preserved name validation, card assignment, navigation, registration messages and profile saving.
 - Checked static Chromium previews at 320, 390 and 580px with mock first and second child profiles. Verified the name limit, selected and unavailable cards and Save button states. Typecheck, lint and all 47 tests passed using the Node test fallback. The sandboxed production build timed out. Live saving and robot registration were not tested.
+
+### Development family reset · 18 December 2026
+
+- Removed the requested development family record in a transaction. Verified after commit that the parent record remains and no family or game progress records remain. Browser storage and the physical robot were untouched.
