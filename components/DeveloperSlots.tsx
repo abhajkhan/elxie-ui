@@ -6,6 +6,7 @@ export const Controls = createContext<{
   launcher: ReactNode;
   trail: readonly number[];
   setVisited: Dispatch<boolean>;
+  rideWithoutRobot: boolean;
 } | null>(null);
 
 export function DeveloperLauncher() {
@@ -25,4 +26,9 @@ export function DeveloperHomeReady() {
 
 export function useSimulatedTrail() {
   return useContext(Controls)?.trail;
+}
+
+// Development only: lets Free ride open its controller with no robot connected.
+export function useRideWithoutRobot() {
+  return useContext(Controls)?.rideWithoutRobot ?? false;
 }

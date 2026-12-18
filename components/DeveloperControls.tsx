@@ -2,7 +2,7 @@
 
 import { useCallback, useReducer, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { FlaskConical, LockOpen, Play, RotateCcw, Timer } from "lucide-react";
+import { FlaskConical, Gamepad2, LockOpen, Play, RotateCcw, Timer } from "lucide-react";
 import { trailStops } from "@/data/adventures";
 import { simulateTrail, supportsDeveloperControls } from "@/lib/ui/developerControls";
 import { Controls } from "./DeveloperSlots";
@@ -14,15 +14,18 @@ import styles from "./DeveloperControls.module.css";
 export function DeveloperTools({ children }: { children: ReactNode }) {
   const [visited, setVisited] = useState(false);
   const [trail, change] = useReducer(simulateTrail, []);
+  const [rideWithoutRobot, setRideWithoutRobot] = useState(false);
   const path = usePathname();
   const launcher = (visited || path === "/adventure") && supportsDeveloperControls(path)
-    ? <Panel key={path} trail={trail} change={change} /> : null;
-  return <Controls.Provider value={{ launcher, setVisited, trail }}>{children}</Controls.Provider>;
+    ? <Panel key={path} trail={trail} change={change} rideWithoutRobot={rideWithoutRobot} setRideWithoutRobot={setRideWithoutRobot} /> : null;
+  return <Controls.Provider value={{ launcher, setVisited, trail, rideWithoutRobot }}>{children}</Controls.Provider>;
 }
 
-function Panel({ trail, change }: {
+function Panel({ trail, change, rideWithoutRobot, setRideWithoutRobot }: {
   trail: readonly number[];
   change: (action: "next" | "reset" | number) => void;
+  rideWithoutRobot: boolean;
+  setRideWithoutRobot: (value: boolean) => void;
 }) {
   const current = trailStops[trail.length - 1];
   const next = trailStops[trail.length];
@@ -50,6 +53,12 @@ function Panel({ trail, change }: {
         Lock all stops
       </Button>
       <p className="elxie-caption">Test progress appears on Home, Adventure and Journal. Refresh to clear it.</p>
+      <h3 className="elxie-section-title">Free ride</h3>
+      <Button variant={rideWithoutRobot ? "primary" : "outline"} icon={<Gamepad2 />} aria-pressed={rideWithoutRobot}
+        onClick={() => setRideWithoutRobot(!rideWithoutRobot)}>
+        {rideWithoutRobot ? "Open without robot: on" : "Open without robot: off"}
+      </Button>
+      <p className="elxie-caption">Opens the controller page with no robot connected. Its controls stay disabled until a robot connects.</p>
       <h3 className="elxie-section-title">Login greeting</h3>
       <Button icon={<Play />} onClick={() => setSpeed(1)}>Play greeting</Button>
       <Button variant="outline" icon={<Timer />} onClick={() => setSpeed(0.5)}>Play at ½ speed</Button>

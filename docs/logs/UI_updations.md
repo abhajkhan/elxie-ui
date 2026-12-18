@@ -443,3 +443,9 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 ### Development account data reset · 18 December 2026
 
 - Removed one development account's parent record and family record (two child profiles) in a transaction, as requested. Verified after commit that no parent, family or game progress records remain for the account. The login account, browser storage and the physical robot were untouched.
+
+### Free ride developer bypass · 18 December 2026
+
+- The Home Free ride card still opens the existing joystick controller at `/rc-mode` when a robot is connected.
+- The development panel now has a Free ride "Open without robot" toggle. When it is on, the card opens the controller page with no robot connected instead of the connection dialog.
+- The toggle exists only in development builds, resets on refresh, and does not enable any control: the joystick, lights, honk and performance buttons stay disabled until a robot connects.

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useBleConnection } from "@/context/BleContext";
+import { useRideWithoutRobot } from "@/components/DeveloperSlots";
 import styles from "./PlayCards.module.css";
 
 const destinations = [
@@ -14,9 +15,10 @@ const destinations = [
 export default function PlayCards() {
   const { status, openModal } = useBleConnection();
   const router = useRouter();
+  const rideWithoutRobot = useRideWithoutRobot();
 
   function drive() {
-    if (status === "connected") router.push("/rc-mode");
+    if (status === "connected" || rideWithoutRobot) router.push("/rc-mode");
     else openModal();
   }
 
