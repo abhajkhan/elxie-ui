@@ -426,3 +426,10 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 - Added a [desktop layout](../../app/journal/Journal.module.css) to the Journal at the shared landscape breakpoint (60rem). The cover is a full-width banner with the tallies on the right. The four chapter pages sit in two rows, five and seven columns wide, and each page's stamp grid always fills exactly two rows (2×2, 3×2, 3×2 with art, 4×2 with art), so the pages in a row match in height.
 - All rules are inside the desktop media query. Mobile markup and styles are unchanged.
 - Previewed a static copy of the page markup with the real stylesheets in Chromium at 1366px and 960px. The live page needs a login and was not checked.
+
+### Mission preview pages · 18 December 2026
+
+- Gave the [mission preview](../../components/adventure/Preview.tsx) pages the Home sky and pastel hills, and themed them in each chapter's colour. The picture, mission tags, title and location sit in one card, and ELXIE's line is a speech bubble. The details are white cards with coloured icons: Your job, You need (chips), Star challenges (1–3 stars per row), and folding How it works, Hints and What you'll discover. Star challenges now come before the folded sections, and the top bar links back to the mission's chapter.
+- On desktop the picture and title stay on the left and the details fill two columns on the right.
+- The sky is a copy of the Home rule, as on the Adventure page. Chapter previews and the Journal's stamp styles are unchanged.
+- Rendered the real component to static HTML and checked it in Chromium at 537px and 1366px. The live route needs a login and was not checked.

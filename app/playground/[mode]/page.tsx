@@ -8,7 +8,5 @@ export default async function PreviewPage({ params }: { params: Promise<{ mode: 
   const preview = findPreview(mode);
   if (!preview) redirect("/playground");
   if (!preview.mission) return <ChapterPreview chapter={preview.chapter} />;
-  return <main className="elxie-page"><div className="elxie-content">
-    <MissionPreview chapter={preview.chapter} mission={preview.mission} />
-  </div></main>;
+  return <MissionPreview chapter={preview.chapter} mission={preview.mission} />;
 }

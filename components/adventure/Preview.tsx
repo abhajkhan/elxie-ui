@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ArrowLeft, BadgeCheck, Blocks, LockKeyhole, Gamepad2, Gauge, Layers, Route, Star, Waves } from "lucide-react";
+import type { ReactNode } from "react";
+import { ArrowLeft, Backpack, BadgeCheck, Blocks, ChevronDown, Eye, LockKeyhole, Gamepad2, Gauge, Layers, Lightbulb,
+  ListOrdered, MapPin, Route, Star, Target, Telescope, Trophy, Waves, type LucideIcon } from "lucide-react";
 import { locationLabel, type Chapter, type Mission } from "@/data/adventures";
-import { Card, StatusPill } from "../ui/primitives";
 import { ElxieRobot } from "../ui/ElxieRobot";
 import { Scene } from "./Scene";
 import styles from "./Preview.module.css";
@@ -27,42 +28,73 @@ export function Stamp({ mission, score }: { mission: Mission; score: number | "l
   </Link>;
 }
 
-function BackToAdventure() {
-  return <Link href="/adventure" className={styles.back}><ArrowLeft size={19} aria-hidden="true" /> Back to Adventure</Link>;
+function Section({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: ReactNode }) {
+  return <section className={styles.section}>
+    <h2 className={styles.sectionTitle}><span className={styles.icon}><Icon size={20} aria-hidden="true" /></span>{title}</h2>
+    {children}
+  </section>;
+}
+
+function Fold({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: ReactNode }) {
+  return <details className={styles.section}>
+    <summary className={styles.sectionTitle}>
+      <span className={styles.icon}><Icon size={20} aria-hidden="true" /></span>{title}
+      <ChevronDown className={styles.fold} size={22} strokeWidth={3} aria-hidden="true" />
+    </summary>
+    {children}
+  </details>;
 }
 
 export function MissionPreview({ chapter, mission }: { chapter: Chapter; mission: Mission }) {
-  return <div className="elxie-stack" data-chapter={chapter.number}>
-    <div className="elxie-modal-heading">
-      <BackToAdventure />
-      <StatusPill tone="warning">Preview</StatusPill>
+  const goals = ["Finish the mission", "Try another way", mission.bonus];
+  return <main className={`elxie-page ${styles.page}`} data-chapter={chapter.number}>
+    <div className={styles.content}>
+      <nav className={styles.topbar} aria-label="Adventure navigation">
+        <Link href="/adventure"><ArrowLeft size={18} aria-hidden="true" />Adventure map</Link>
+        <Link href={`/playground/${chapter.number}`}>Adventure {chapter.number} · {chapter.title}</Link>
+      </nav>
+      <div className={styles.layout}>
+        <div className={styles.intro}>
+          <header className={styles.hero}>
+            <div className={styles.picture}><Scene mission={mission} /></div>
+            <div className={styles.heroText}>
+              <div className={styles.tags}>
+                <span className={styles.idTag}>Mission {mission.id}</span>
+                <span className={styles.previewTag}><Eye size={15} aria-hidden="true" />Preview</span>
+                {mission.challenge && <span className={styles.challengeTag}><Trophy size={15} aria-hidden="true" />Big challenge</span>}
+              </div>
+              <h1>{mission.name}</h1>
+              <p className={styles.where}><MapPin size={17} aria-hidden="true" />{locationLabel[mission.where]}</p>
+            </div>
+          </header>
+          <div className={styles.speech}><ElxieRobot size={84} floating /><p>{mission.say}</p></div>
+        </div>
+        <div className={styles.sections}>
+          <Section icon={Target} title="Your job"><p>{mission.job}</p></Section>
+          <Section icon={Backpack} title="You need">
+            <ul className={styles.chips}>{mission.materials.map(item => <li key={item}>{item}</li>)}</ul>
+          </Section>
+          <Section icon={Star} title="Star challenges">
+            <ol className={styles.goals}>
+              {goals.map((goal, index) => <li key={goal}>
+                <span className={styles.goalStars} aria-hidden="true">
+                  {Array.from({ length: index + 1 }, (_, i) => <Star key={i} size={17} />)}
+                </span>
+                <span className="sr-only">{index + 1} {index ? "stars" : "star"}: </span>{goal}
+              </li>)}
+            </ol>
+          </Section>
+          {mission.steps && <Fold icon={ListOrdered} title="How it works">
+            <ol className={styles.steps}>{mission.steps.map(step => <li key={step}>{step}</li>)}</ol>
+          </Fold>}
+          <Fold icon={Lightbulb} title="Hints">
+            <ul className={styles.hints}>{mission.hints.map(hint => <li key={hint}>{hint}</li>)}</ul>
+          </Fold>
+          <Fold icon={Telescope} title="What you’ll discover"><p>{mission.learn}</p></Fold>
+          <p className={styles.soon}>Mission play and star tracking are coming soon.</p>
+          <Link href="/adventure" className="elxie-button">Back to the adventure map</Link>
+        </div>
+      </div>
     </div>
-    <div className={styles.hero}>
-      <Scene mission={mission} />
-      <div><small>Mission {mission.id} · {locationLabel[mission.where]}{mission.challenge && " · Big challenge"}</small>
-        <h1 className="elxie-title">{mission.name}</h1></div>
-    </div>
-    <div className={styles.speech}><ElxieRobot size={84} floating /><p>{mission.say}</p></div>
-    <Card><h2 className="elxie-section-title">Your job</h2><p>{mission.job}</p></Card>
-    <div><h2 className="elxie-section-title">You need</h2>
-      <ul className="elxie-row mt-2">{mission.materials.map(item => <li key={item}><StatusPill>{item}</StatusPill></li>)}</ul>
-    </div>
-    {mission.steps && <details className={styles.notes}><summary>How it works</summary>
-      <ol className="list-decimal pl-5">{mission.steps.map(step => <li key={step}>{step}</li>)}</ol>
-    </details>}
-    <details className={styles.notes}><summary>Hints</summary>
-      <ul className="list-disc pl-5">{mission.hints.map(hint => <li key={hint}>{hint}</li>)}</ul>
-    </details>
-    <Card>
-      <h2 className="elxie-section-title">Star challenges</h2>
-      {["Finish the mission", "Try another way", mission.bonus].map((goal, index) =>
-        <div className={styles.goal} key={goal}>
-          <span aria-label={`${index+1} stars`}>{Array.from({ length: index+1 }, (_, i) => <Star key={i} size={16} aria-hidden="true" />)}</span>
-          {goal}
-        </div>)}
-    </Card>
-    <details className={styles.notes}><summary>What you’ll discover</summary><p>{mission.learn}</p></details>
-    <p className="elxie-caption">Mission play and star tracking are coming soon.</p>
-    <Link href="/adventure" className="elxie-button">Back to the adventure map</Link>
-  </div>;
+  </main>;
 }

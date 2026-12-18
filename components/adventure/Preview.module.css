@@ -1,20 +1,215 @@
-.hero, .notes {
-  background: white;
-  border: 1px solid var(--elxie-line);
-  border-radius: 1.25rem;
-  overflow: hidden;
+/* Mission preview: the Home sky behind white cards in the chapter's colours.
+   --ink passes contrast for text on white and for white text on it; --bright
+   marks icons and actions. */
+main.page {
+  --ink: #155a8a;
+  --bright: #1f8fd6;
+  --soft: #e3f3ff;
+  --ledge: #9fcdec;
+  isolation: isolate;
+  margin-top: -.75rem;
+  min-height: var(--elxie-content-height);
+  padding-block: .875rem 5rem;
+  color: var(--elxie-ink);
 }
-.hero > div { padding: .875rem; }
-.stamp:hover { border-color: var(--elxie-ink); }
-.hero small { font-weight: 800; color: var(--elxie-muted); }
-.back { display: inline-flex; align-items: center; gap: .4rem; min-height: 3rem; font-weight: 800; }
+main.page[data-chapter="2"] { --ink: #9b2450; --bright: #e0457a; --soft: #ffe9f1; --ledge: #f1a9c2; }
+main.page[data-chapter="3"] { --ink: #8a4206; --bright: #e07b12; --soft: #fff1d6; --ledge: #f0c27a; }
+main.page[data-chapter="4"] { --ink: #4f3796; --bright: #7d5ce0; --soft: #efebff; --ledge: #b9a9ef; }
+
+/* Same scenery as Home, without changing the page's layout. */
+main.page::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0 0 calc(var(--elxie-nav-height) + var(--elxie-safe-bottom));
+  pointer-events: none;
+  background:
+    url("/brand/play/home-sky.svg") center top / 100% 100% no-repeat,
+    radial-gradient(ellipse 35% 22% at 4% 107%, #98e6d4 99%, transparent 100%),
+    radial-gradient(ellipse 46% 24% at 16% 114%, #caefba 99%, transparent 100%),
+    radial-gradient(ellipse 34% 22% at 102% 103%, #d7c7ff 99%, transparent 100%),
+    radial-gradient(ellipse 46% 21% at 91% 110%, #ffd2db 99%, transparent 100%),
+    linear-gradient(#b0e7ff, #e5f7ff 39%, #fffaf1 73%, #ffebc4);
+}
+@media (orientation: portrait) {
+  main.page::before { background-size: 165% 58%, auto, auto, auto, auto, auto; }
+}
+
+.content { max-width: 30rem; margin-inline: auto; }
+.topbar, .topbar a, .tags, .tags > span, .where, .sectionTitle, .goals li {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+}
+.topbar { justify-content: space-between; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.topbar a {
+  min-height: var(--elxie-touch);
+  padding: .5rem .875rem;
+  border-radius: 2rem;
+  background: white;
+  box-shadow: 0 3px var(--ledge);
+  color: var(--ink);
+  font-size: .9375rem;
+  font-weight: 800;
+}
+.topbar a:hover { box-shadow: 0 3px var(--ledge), 0 0 0 2px var(--ink); }
+.layout, .intro, .sections { display: grid; gap: 1rem; min-width: 0; }
+
+.hero, .section, .speech p {
+  border: 3px solid white;
+  border-radius: 1.5rem;
+  background: white;
+  box-shadow: 0 5px var(--ledge), 0 8px 14px #20406120;
+}
+.hero { overflow: hidden; }
+.picture { background: var(--tint); }
+.picture svg { display: block; height: auto; }
+.heroText { padding: .875rem 1rem 1rem; border-top: 3px solid var(--soft); }
+.heroText h1 {
+  margin-block: .5rem .25rem;
+  color: var(--ink);
+  font-size: clamp(1.75rem, 7vw, 2.25rem);
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.tags { flex-wrap: wrap; }
+.tags > span {
+  gap: .25rem;
+  padding: .1875rem .625rem;
+  border-radius: 1rem;
+  font-size: .8125rem;
+  font-weight: 800;
+}
+.idTag { background: var(--ink); color: white; }
+.previewTag { background: var(--soft); color: var(--ink); }
+.challengeTag { background: #ffe39a; color: #5c3000; }
+.where { color: #3f4d5c; font-weight: 800; }
+.where svg, .goals li > span:first-child { flex: none; }
+.where svg { color: var(--bright); }
+
+/* ELXIE talks in a speech bubble that points at the robot. */
 .speech { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .75rem; }
-.speech p { padding: 1rem; border-radius: 1.25rem 1.25rem 1.25rem 0; background: var(--tint); font-weight: 800; }
-.notes { padding: .85rem 1rem; }
-.notes summary { font-weight: 800; cursor: pointer; }
-.notes[open] summary { margin-bottom: .5rem; }
-.goal { display: grid; grid-template-columns: 3.5rem 1fr; align-items: center; margin-top: .5rem; }
-.goal span { display: flex; color: var(--elxie-warning); }
+.speech p {
+  padding: .875rem 1rem;
+  border-radius: 1.25rem 1.25rem 1.25rem .25rem;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.section { padding: 1rem; line-height: 1.45; }
+.section > :not(:first-child) { margin-top: .75rem; }
+.sectionTitle {
+  gap: .625rem;
+  color: var(--ink);
+  font: 600 1.25rem/1.15 var(--elxie-font-display);
+}
+.icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--bright);
+  color: white;
+  box-shadow: 0 2px var(--ink);
+}
+details.section > summary {
+  min-height: 2.25rem;
+  cursor: pointer;
+  list-style: none;
+}
+details.section > summary::-webkit-details-marker { display: none; }
+.fold {
+  margin-left: auto;
+  padding: .25rem;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--soft);
+  transition: rotate 150ms ease;
+}
+details[open] .fold { rotate: 180deg; }
+details.section:hover { border-color: var(--soft); }
+
+.chips, .goals, .steps, .hints { margin: 0; padding: 0; list-style: none; }
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.chips li {
+  padding: .375rem .875rem;
+  border-radius: 1rem;
+  background: var(--soft);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--ledge);
+  font-weight: 800;
+}
+.goals { display: grid; gap: .5rem; }
+.goals li {
+  gap: .75rem;
+  padding: .5rem .75rem;
+  border-radius: 1rem;
+  background: #fff8dc;
+  font-weight: 700;
+}
+.goalStars {
+  display: flex;
+  justify-content: center;
+  width: 3.75rem;
+  padding: .25rem 0;
+  border-radius: 1rem;
+  background: white;
+  color: #a35f00;
+}
+.goalStars svg { fill: #ffd338; }
+.steps { display: grid; gap: .5rem; counter-reset: step; }
+.steps li {
+  display: grid;
+  grid-template-columns: 1.75rem 1fr;
+  gap: .625rem;
+  align-items: start;
+  counter-increment: step;
+}
+.steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--ink);
+  font-weight: 800;
+}
+.hints { display: grid; gap: .5rem; }
+.hints li { padding: .5rem .75rem; border-radius: .875rem; background: var(--soft); }
+.soon {
+  justify-self: center;
+  padding: .375rem .875rem;
+  border-radius: 1rem;
+  background: #ffffffd9;
+  color: #3f4d5c;
+  font-size: .875rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+@media (min-width: 60rem) and (orientation: landscape) {
+  .content { max-width: 72rem; }
+  .layout {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+    gap: 1.5rem;
+  }
+  .intro { position: sticky; top: 1rem; }
+  .sections { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  /* Job and kit side by side; everything longer takes the full width. */
+  .sections > :is(.section:nth-child(3), details, .soon, a) { grid-column: 1 / -1; }
+  .sections > a { justify-self: center; min-width: 20rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fold { transition: none; }
+}
+
+/* Journal stamps. */
 .stamp {
   position: relative;
   display: grid;
@@ -31,6 +226,7 @@
   border-radius: 1rem;
   background: var(--tint);
 }
+.stamp:hover { border-color: var(--elxie-ink); }
 .stamp span { display: flex; align-items: center; gap: .25rem; }
 .stamp strong { font: 600 .95rem/1.15 var(--elxie-font-display); }
 .stamp .stars { color: #a96410; gap: .1rem; }
