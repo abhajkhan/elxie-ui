@@ -1,0 +1,228 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import valid from "./contract/valid.json";
+import invalid from "./contract/invalid.json";
+import { encode, LineReader, validFrame } from "./product";
+import { FreeRide, initialRide } from "./freeRide";
+
+function read(lines: string) {
+  const out: string[] = [];
+  const reader = new LineReader();
+  for (const byte of new TextEncoder().encode(lines)) {
+    reader.push(new DataView(Uint8Array.of(byte).buffer), line => out.push(line));
+  }
+  return out;
+}
+
+test("all firmware examples pass in the correct direction and all invalid examples fail", () => {
+  for (const item of valid) {
+    const { frame, note, to } = item;
+    const from = frame.type === "res" || frame.type === "event" || frame.name?.startsWith("telemetry.") && frame.type === "stream" ? "robot" : "app";
+    assert.equal(validFrame(frame, from, to), true, note);
+    assert.equal(validFrame(frame, from === "app" ? "robot" : "app", to), false, note);
+    if (from === "app") assert.deepEqual(JSON.parse(encode(frame.name!, frame.data!, frame.id)), frame);
+  }
+  for (const { note, frame, raw, to } of invalid) {
+    if (raw === "@OVERSIZE") assert.deepEqual(read(" ".repeat(510) + "{}\n"), []);
+    else if (raw) {
+      let parsed: unknown;
+      try { parsed = JSON.parse(raw); }
+      catch { continue; }
+      assert.equal(validFrame(parsed, "app"), false, note);
+      assert.equal(validFrame(parsed, "robot"), false, note);
+    }
+    else {
+      assert.equal(validFrame(frame, "app", to), false, note);
+      assert.equal(validFrame(frame, "robot", to), false, note);
+    }
+  }
+});
+
+test("split UTF-8, frame boundaries, overflow recovery and byte limits", () => {
+  assert.deepEqual(read("🐾\n" + "x".repeat(511) + "\n" + "x".repeat(600) + "\n{}\n"), ["🐾", "x".repeat(511), "{}"]);
+  assert.throws(() => encode("control.stop", { future: "🐾".repeat(120) }, "a"));
+  assert.throws(() => encode("control.stop", {}, "x".repeat(65)));
+});
+
+function simulation(enabled = true) {
+  const sent: { name: string; data: Record<string, unknown>; current: () => boolean; urgent: boolean }[] = [];
+  let state = initialRide;
+  const replies = new Map<string, object>();
+  for (const item of valid) {
+    if (item.to && item.frame.ok) replies.set(item.to, item.frame.data!);
+  }
+  replies.set("feedback.honk", {});
+  replies.set("feedback.setLedColor", {});
+  const ride = new FreeRide(async (raw, current, urgent) => {
+    const frame = JSON.parse(raw);
+    sent.push({ ...frame, current, urgent });
+    const data = replies.get(frame.name);
+    if (data) ride.receive({ v: 1, type: "res", id: frame.id, ok: true, data });
+  }, enabled);
+  ride.onChange = next => { state = next; };
+  return { ride, replies, sent, get state() { return state; }, names: () => sent.map(s => s.name) };
+}
+
+test("monitor-only connection, denied confirmation, universal stop and incompatible firmware", async t => {
+  for (const enabled of [false, true]) {
+    const sim = simulation(enabled);
+    t.after(() => sim.ride.disconnect());
+    await sim.ride.connect();
+    await sim.ride.changeControl(() => !enabled);
+    sim.ride.steer(1, 1);
+    await sim.ride.stop();
+    assert.deepEqual(sim.names(), ["device.hello", "device.getState", "telemetry.subscribe", "control.stop"]);
+    assert.equal(sim.sent.at(-1)?.urgent, true);
+    await assert.rejects(sim.ride.feedback("feedback.honk", {}));
+  }
+  const sim = simulation();
+  sim.replies.set("device.hello", { firmware: "3", capabilities: [], protocol: { major: 2, minor: 0 } });
+  await assert.rejects(sim.ride.connect(), /VERSION_MISMATCH/);
+  assert.deepEqual(sim.names(), ["device.hello"]);
+});
+
+test("confirmed grant, held input, idle keepalive, feedback and confirmed release", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const sim = simulation();
+  t.after(() => sim.ride.disconnect());
+  sim.replies.set("control.acquire", { sessionId: "s", previousOwner: "remote", leaseMs: 300, sessionIdleMs: 1200 });
+  await sim.ride.connect();
+  await sim.ride.changeControl(() => true);
+  assert.deepEqual(sim.names().slice(-2), ["activity.startFreeRide", "control.acquire"]);
+  t.mock.timers.tick(600);
+  assert.deepEqual(sim.sent.at(-1)?.data, { sessionId: "s", seq: 0, x: 0, y: 0 });
+  await new Promise(resolve => setImmediate(resolve));
+  sim.ride.steer(0.35, -0.8);
+  const drive = sim.sent.at(-1)!;
+  assert.deepEqual(drive.data, { sessionId: "s", seq: 1, x: 350, y: -800 });
+  await new Promise(resolve => setImmediate(resolve));
+  t.mock.timers.tick(75);
+  assert.equal(sim.sent.at(-1)?.data.seq, 2);
+  sim.ride.steer(0, 0);
+  assert.equal(drive.current(), false);
+  assert.equal(sim.names().at(-1), "control.stop");
+  await sim.ride.feedback("feedback.honk", {});
+  await sim.ride.feedback("feedback.setLedColor", { r: 0, g: 255, b: 1 });
+  await sim.ride.changeControl(() => false);
+  assert.equal(sim.state.driving, true);
+  await sim.ride.changeControl(() => true);
+  assert.equal(sim.state.driving, false);
+  assert.equal(sim.state.owner, "remote");
+  t.mock.timers.tick(1500);
+  assert.equal(sim.names().at(-1), "control.release");
+});
+
+test("old samples, invalid readings, stop, owner loss and disconnect", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const sim = simulation();
+  const { ride } = sim;
+  t.after(() => ride.disconnect());
+  await ride.connect();
+  const emit = (note: string) => ride.receive(valid.find(f => f.note === note)!.frame);
+  emit("status telemetry");
+  assert.equal(sim.state.remoteBatteryPct, 55);
+  emit("sensor telemetry");
+  assert.equal(Boolean(sim.state.sensors), false);
+  await ride.changeControl(() => true);
+  emit("sensor telemetry, no echo and no magnetometer");
+  assert.equal(sim.state.sensors?.distanceMm, null);
+  emit("sensor telemetry");
+  assert.equal(sim.state.sensors?.seq, 805);
+  emit("sensor telemetry, old sample and no motion sensor");
+  assert.equal(sim.state.stale, true);
+  ride.steer(1, 0);
+  const drive = sim.sent.at(-1)!;
+  emit("stopped event");
+  assert.equal(drive.current(), false);
+  emit("owner event: handed back");
+  assert.equal(sim.state.driving, false);
+  ride.steer(1, 1);
+  t.mock.timers.tick(5500);
+  assert.equal(sim.sent.at(-1), drive);
+  assert.equal(sim.state.robotBatteryPct, null);
+  ride.disconnect();
+  assert.deepEqual(sim.state, initialRide);
+});
+
+test("timed-out acquire queries state and ignores a late grant", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const sim = simulation();
+  t.after(() => sim.ride.disconnect());
+  sim.replies.delete("control.acquire");
+  await sim.ride.connect();
+  const grant = sim.ride.changeControl(() => true);
+  await new Promise(resolve => setImmediate(resolve));
+  t.mock.timers.tick(4000);
+  await grant;
+  sim.ride.receive({ ...valid.find(f => f.note === "acquire ack")!.frame, id: "p5" });
+  sim.ride.steer(1, 1);
+  assert.deepEqual(sim.names().slice(-2), ["control.acquire", "device.getState"]);
+  assert.equal(sim.state.driving, false);
+});
+
+test("Web Bluetooth handshake and split notifications share a link with legacy identity", async t => {
+  const { ProtocolClient } = await import("./protocolClient");
+  const { BLE_SERVICE_UUID, BLE_TX_CHARACTERISTIC_UUID } = await import("./constants");
+  const writes: string[] = [];
+  const tx = Object.assign(new EventTarget(), {
+    value: new DataView(new ArrayBuffer(0)),
+    async startNotifications() { return this; },
+    async writeValue() { throw new Error("Unexpected TX write"); },
+  });
+  function notify(frame: object) {
+    const bytes = new TextEncoder().encode(JSON.stringify(frame) + "\n");
+    for (let offset = 0; offset < bytes.length; offset += 20) {
+      tx.value = new DataView(bytes.slice(offset, offset + 20).buffer);
+      tx.dispatchEvent(new Event("characteristicvaluechanged"));
+    }
+  }
+  const rx = Object.assign(new EventTarget(), {
+    value: null,
+    async startNotifications() { return this; },
+    async writeValue(bytes: BufferSource) {
+      const text = new TextDecoder().decode(bytes);
+      assert.ok(text.endsWith("\n"));
+      const { id, type, name } = JSON.parse(text);
+      writes.push(name ?? type);
+      if (type === "device_info_request") {
+        notify({ v: 1, type: "device_info", id, payload: {
+          deviceId: "robot-a", name: "ELXIE", model: "test", firmware: "3.0.0", protocolVersion: 1,
+        } });
+      } else {
+        const reply = valid.find(item => item.to === name && item.frame.ok)!;
+        notify({ ...reply.frame, id });
+      }
+    },
+  });
+  const device = Object.assign(new EventTarget(), {
+    name: "ELXIE",
+    gatt: {
+      connected: false,
+      async connect() { this.connected = true; return this; },
+      disconnect() { this.connected = false; },
+      async getPrimaryService(uuid: string) {
+        if (uuid !== BLE_SERVICE_UUID) throw new Error("Optional service absent");
+        return { async getCharacteristic(id: string) { return id === BLE_TX_CHARACTERISTIC_UUID ? tx : rx; } };
+      },
+    },
+  });
+  const original = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  Object.defineProperty(globalThis, "navigator", { configurable: true, value: {
+    bluetooth: { requestDevice: async () => device },
+  } });
+  const client = new ProtocolClient();
+  t.after(() => {
+    client.disconnect();
+    if (original) Object.defineProperty(globalThis, "navigator", original);
+    else Reflect.deleteProperty(globalThis, "navigator");
+  });
+  let state = initialRide;
+  client.ride.onChange = next => { state = next; };
+  assert.equal((await client.connect())?.deviceId, "robot-a");
+  assert.deepEqual(writes, ["device.hello", "device.getState", "telemetry.subscribe", "device_info_request"]);
+  notify(valid.find(item => item.note === "status telemetry")!.frame);
+  assert.equal(state.robotBatteryPct, 76);
+  device.dispatchEvent(new Event("gattserverdisconnected"));
+  assert.equal(client.isHandshakeComplete(), false);
+  assert.deepEqual(state, initialRide);
+});
