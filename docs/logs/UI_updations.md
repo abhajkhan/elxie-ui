@@ -333,3 +333,10 @@ The [Adventure map](../../app/adventure/page.tsx) now has one continuous road. I
 
 - Reset the requested development account’s family and game progress in a single database transaction. Verified that the parent record remains and no family or progress records remain for that account. No credentials, user identifiers or child details are recorded here. Browser storage and physical robot state were not accessed.
 - Repeated the development reset on request. Removed the newly created family record and verified that the parent record remains with no family or progress records. Browser and robot storage were unchanged.
+
+### Seasonal Adventure map · 18 December 2026
+
+- Created a [watercolour backdrop](../../public/brand/adventure-seasons.webp) based on the supplied reference. The two panels cover spring through summer and autumn through winter, with space for live map labels.
+- Reworked the [map](../../app/adventure/page.tsx) and [trail styles](../../app/adventure/trail.module.css) into one scrolling landscape. Shared curve coordinates align the stops with the road. Owl and turtle appear at bends, ELXIE marks the current stop, and chapter browsing and the Journal remain available below the trail.
+- Adjusted the title and chapter banner spacing after spotting a wrapped Adventure heading at 320px.
+- Typecheck, lint, all 45 tests and the production build passed. Checked static Chromium renders at 320px, 390px and 768px. Signed-in interaction and physical robot behaviour were not tested.
