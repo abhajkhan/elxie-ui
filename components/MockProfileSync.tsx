@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { loadFixture, saveFixture } from "@/lib/robot/mockSync/cache";
 import { pullFixture, type FixtureSnapshot } from "@/lib/robot/mockSync/snapshot";
 import { mockSource, updateMockRobot } from "@/lib/robot/mockSync/source";
+import BluetoothProfileSync from "./BluetoothProfileSync";
+import FixtureSnapshotView from "./FixtureSnapshotView";
 import { Button, Card, SectionHeading } from "./ui/primitives";
 
 export default function MockProfileSync() {
@@ -42,21 +44,16 @@ export default function MockProfileSync() {
     }
   }
 
-  return <Card className="elxie-stack">
-    <SectionHeading title="Mock profile sync" description="Development fixture. Fictional profiles are stored only in this browser." />
-    {error ? <p role="alert">{error}{snapshot && " Showing the last complete snapshot."}</p>
-      : <p role="status">{status}</p>}
-    {snapshot && <>
-      <p className="elxie-caption">Generation {snapshot.generation} · Revision {snapshot.revision}</p>
-      <ul className="elxie-stack">
-        {snapshot.profiles.map(profile => <li key={profile.id}>
-          <strong>{profile.name}</strong>{profile.id === snapshot.activeProfileId && " · Active on mock robot"}
-          <p>Zoom Zoom · {profile.stars} {profile.stars === 1 ? "star" : "stars"} · Pet score {profile.petScore}%</p>
-        </li>)}
-      </ul>
-    </>}
-    <Button disabled={busy} onClick={() => void sync("pull")}>Sync mock robot</Button>
-    <Button variant="outline" disabled={busy} onClick={() => void sync("interrupt")}>Simulate interrupted sync</Button>
-    <Button variant="outline" disabled={busy || !snapshot} onClick={() => void sync("update")}>Update Maya’s robot result and sync</Button>
-  </Card>;
+  return <>
+    <BluetoothProfileSync />
+    <Card className="elxie-stack">
+      <SectionHeading title="Mock profile sync" description="Development fixture. Fictional profiles are stored only in this browser." />
+      {error ? <p role="alert">{error}{snapshot && " Showing the last complete snapshot."}</p>
+        : <p role="status">{status}</p>}
+      {snapshot && <FixtureSnapshotView snapshot={snapshot} />}
+      <Button disabled={busy} onClick={() => void sync("pull")}>Sync mock robot</Button>
+      <Button variant="outline" disabled={busy} onClick={() => void sync("interrupt")}>Simulate interrupted sync</Button>
+      <Button variant="outline" disabled={busy || !snapshot} onClick={() => void sync("update")}>Update Maya’s robot result and sync</Button>
+    </Card>
+  </>;
 }

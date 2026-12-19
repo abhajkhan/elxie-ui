@@ -12,11 +12,11 @@ function openCache(): Promise<IDBDatabase> {
   });
 }
 
-export async function loadFixture(): Promise<FixtureSnapshot | undefined> {
+export async function loadFixture(robotId = mockRobotId): Promise<FixtureSnapshot | undefined> {
   const db = await openCache();
   try {
     return await new Promise((resolve, reject) => {
-      const request = db.transaction(storeName).objectStore(storeName).get(mockRobotId);
+      const request = db.transaction(storeName).objectStore(storeName).get(robotId);
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
@@ -43,7 +43,7 @@ export async function saveFixture(snapshot: FixtureSnapshot): Promise<void> {
       };
       transaction.oncomplete = () => resolve();
       transaction.onabort = () => reject(conflict
-        ? new Error("Another sync already saved a newer mock snapshot. Sync again.")
+        ? new Error("Another sync already saved a newer fixture snapshot. Sync again.")
         : transaction.error);
     });
   } finally {
