@@ -14,7 +14,7 @@ export default function BottomNav() {
     <div className="elxie-nav-inner">
       {tabs.map(({ label, href, icon: Icon }) => {
         const active = pathname === href || (href === "/" && pathname === "/rc-mode") ||
-          (href === "/adventure" && (pathname === "/playground" || pathname.startsWith("/playground/")));
+          (href === "/adventure" && (pathname === "/playground" || pathname.startsWith("/adventure/")));
         return <Link key={href} href={href} className="elxie-nav-link" data-active={active || undefined} aria-current={pathname === href ? "page" : active ? "location" : undefined}>
           <Icon size={22} aria-hidden="true" /><span>{label}</span>
         </Link>;

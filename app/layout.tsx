@@ -5,7 +5,6 @@ import "./globals.css";
 import "./elxie-design.css";
 import "./mobile-shell.css";
 import "./core-screens.css";
-import "./game-screens.css";
 import "./star-cursor.css";
 import { BleProvider } from "@/context/BleContext";
 import LoginSession from "@/components/LoginSession";

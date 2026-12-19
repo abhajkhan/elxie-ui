@@ -107,7 +107,7 @@ export default function AdventurePage() {
         return <section key={chapter.number} className={styles.chapter} data-chapter={chapter.number} data-locked={open <= offset || undefined}>
           <div className={styles.region}>
             <Connector className={styles.entry} active={open > offset} />
-            <Link href={`/playground/${chapter.number}`} className={styles.header}>
+            <Link href={`/adventure/${chapter.number}`} className={styles.header}>
               <div><h2>Adventure {chapter.number} · {chapter.title}</h2>
                 <small>{chapter.theme} · {chapter.missions.length} missions</small>
               </div>
@@ -140,7 +140,7 @@ export default function AdventurePage() {
                   </>;
                   return <li key={mission.id} data-right={x >= 50 || undefined} style={{ "--x": `${x}%`, "--y": `${heights[index]}%` } as CSSProperties}>
                     {locked ? <div className={styles.stop} data-locked>{contents}</div> :
-                      <Link href={`/playground/${mission.id}`} className={styles.stop}
+                      <Link href={`/adventure/${mission.id}`} className={styles.stop}
                         aria-current={latest ? "step" : undefined}
                         aria-label={`${mission.id} ${mission.name}, ${latest ? "current mission" : "unlocked"}, ${trail ? stars + " of 3 test stars" : "stars unavailable"}`}>
                         {contents}

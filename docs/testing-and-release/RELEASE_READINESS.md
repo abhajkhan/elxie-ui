@@ -26,7 +26,7 @@ These results describe the older branch only. Recheck them on the current candid
 | R4 | Account isolation and offline progress | BLOCKER | Per-account cache migration policy, switching/reload/multi-tab, stale in-flight results, server persistence failure UX |
 | R5 | Mobile responsive UI and accessibility | Pending | Screenshots and interaction results for matrix below |
 | R6 | PWA installation and updates | Pending | Fresh install, old worker migration, offline fallback, resume/reconnect |
-| R7 | Game and robot parity | Pending | Check mission previews, Free Ride, BLE and Blocks. Verify robot-reported progress and Licence gates when included in the candidate. Retest legacy routes while available. |
+| R7 | Game and robot parity | Pending | Check mission previews, Free Ride, BLE and Blocks. Verify robot-reported progress and Licence gates when included in the candidate. |
 | R8 | Performance | Pending | Same-device before/after metrics; no assumed 60fps |
 | R9 | Child-facing privacy and product review | Pending | Data collection, account handling, parental guidance, trust design, product-owner approval |
 
@@ -41,10 +41,9 @@ Record build SHA, browser version, OS, device, viewport, network, tester, expect
 - **Programs** — Check workspace restore, editor exit and explicit execution. Verify that upload alone never starts a program. Record which unlock policy the candidate implements.
 - **Release scope** — Mark planned features as unavailable with their target phase. A missing feature required by the selected phase blocks that release.
 
-### Cross-cutting and legacy checks
-- UI: sign-in/up verification and errors, home and pet dialog, progress, settings/avatar/sign-out, firmware desktop guidance, Playground/each hub/training/level list, locked and completed level, challenge/result/replay/next/back, light wheel, free ride, driving overlays, safe areas, no horizontal overflow, 48px primary touch targets, keyboard/focus/reduced motion.
+### Cross-cutting checks
+- UI: sign-in and sign-up verification and errors, Home and pet dialog, progress, settings and sign-out, firmware desktop guidance, Browse Chapters, chapter and mission navigation under Adventure, light wheel, Free Ride, safe areas, horizontal overflow, 48px primary touch targets, keyboard and focus, and reduced motion.
 - BLE: chooser cancel/reject, handshake failure, unexpected disconnect, reconnect, control owner changes, active joystick release/cancel/second finger/blur/visibility/pagehide/unmount/disable, rapid direction changes, steering pad release, queue saturation, pending writes across disconnect; physical stop deadline and watchdog evidence required.
-- Games: Colour Quest region mapping; Echo Memory sequences and actions; Reflex Dash signals and response timing; Driving Pro objectives and steering; Direction Invert remapping and warnings. Compare firmware messages, event ordering, results and score/unlock with baseline. Blockly smoke only: existing route, iframe/VM connection and one known safe test program; no integration rewrite.
 - Privacy: account A -> sign out/switch -> account B -> reload and multiple tabs; verify trust and progress never cross accounts, stale response cannot populate a new user's storage, no authenticated response in CacheStorage, legacy cache purged after update activation. Verify database unavailable and rejected writes show honest local/remote status; retry policy remains to be implemented.
 - PWA: install from browser, standalone viewport, cold/warm startup, offline generic page, return online, new service worker waits while active session is open, activate after all controlled windows close, verify old unsafe cache removed. No full offline gameplay promise.
 - Performance: compare baseline/candidate same device and conditions; cold/warm startup, JS/asset bytes, LCP, INP, React commits per fixed telemetry stream, frames/long tasks, input-to-GATT write/ack latency p50/p95, queue depth, sustained memory. Targets: p75 INP <=200ms, p75 LCP <=2.5s, 60fps on representative hardware; BLE safety latency threshold requires firmware agreement. Lab measurements do not establish real-user percentiles.

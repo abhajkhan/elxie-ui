@@ -26,16 +26,16 @@ A newly accepted login or signup shows the [ELXIE greeting](../../components/Log
 | Route | Behavior |
 | --- | --- |
 | `/playground` | Browse all four chapters. The Adventure tab stays active. |
-| `/playground/2` → `/playground/2.6` | Example chapter and mission. Back to Adventure returns directly to the map from either view. Unknown single-segment IDs redirect to Playground. |
+| `/adventure/2` → `/adventure/2.6` | Example chapter and mission. Adventure map returns directly to the map from either view. Unknown preview IDs redirect to `/adventure`. |
 | `/playground/blocks?from=programs` | The editor exit returns to Programs. Without that origin it returns to Playground. |
 | `/rc-mode` | Home opens Free Ride when connected. Otherwise it offers connection first. The roadmap proposes moving joystick control to diagnostics. |
 | `/profile` | Redirects to Settings. |
 | `/settings`, `/settings/firmware` | Locked visits return Home. Firmware has a standalone layout. |
 
-[Shell routing](../../lib/ui/shellRoutes.ts) separates root views, nested views and standalone screens. [BottomNav](../../components/BottomNav.tsx) defines active tabs. The [legacy challenge routes](../../app/playground/%5Bmode%5D/challenges/) still exist separately from the [22 previews](../gameplay/ADVENTURE_MISSIONS.md).
+[Shell routing](../../lib/ui/shellRoutes.ts) defines root, nested and standalone views. [BottomNav](../../components/BottomNav.tsx) keeps the Adventure tab active in Browse Chapters and all [22 mission previews](../gameplay/ADVENTURE_MISSIONS.md).
 
 ## Development overlay
 
 In `npm run dev`, visit Home and finish setup. Once the dashboard renders, a floating **DEV** button appears above the bottom navigation. It follows you across Home, Adventure, Programs, Journal, Playground, chapter and mission previews, and Settings. Preview the login greeting at normal or half speed. Skipping or finishing the preview returns you to the panel on the same page.
 
-The launcher is absent during authentication, setup, profile selection, Free Ride, live games and standalone screens. Its state lives in the signed-in shell. Reloading, signing out or leaving that shell clears it. See [panel checks](../testing-and-release/TESTING_GUIDE.md#developer-controls).
+The launcher is absent during authentication, setup, profile selection and standalone screens. Its state lives in the signed-in shell. Reloading, signing out or leaving that shell clears it. See [panel checks](../testing-and-release/TESTING_GUIDE.md#developer-controls).

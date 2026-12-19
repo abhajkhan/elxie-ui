@@ -5,7 +5,7 @@ import styles from "./ChapterCard.module.css";
 
 export function ChapterCard({ chapter, heading = false }: { chapter: Chapter; heading?: boolean }) {
   const Title = heading ? "h2" : "strong";
-  return <Link className={styles.chapter} data-adventure={chapter.number} href={`/playground/${chapter.number}`}>
+  return <Link className={styles.chapter} data-adventure={chapter.number} href={`/adventure/${chapter.number}`}>
     <span className={styles.scene} aria-hidden="true" />
     <div className={styles.details}>
       <span className={styles.badge}>Adventure {chapter.number}</span>

@@ -12,8 +12,6 @@
 .elxie-app-content { min-width:0; min-height:max(0px,var(--elxie-content-height)); padding-block-start:.75rem; }
 .elxie-chrome { position:fixed; inset-inline:0; z-index:30; background:var(--elxie-surface); }
 .elxie-subnav { display:flex; align-items:center; gap:.75rem; width:100%; max-width:30rem; margin:0 auto 1rem; background:transparent; }
-.elxie-arena-shell .elxie-subnav { color:white; }
-.elxie-arena-shell .elxie-subdescription { color:var(--elxie-line); }
 .elxie-connect,.elxie-back { display:inline-flex; align-items:center; justify-content:center; gap:.25rem; min-width:3rem; min-height:3rem; padding:.375rem .5rem; flex:none; border:1px solid var(--elxie-outline); border-radius:.875rem; color:var(--elxie-ink); background:var(--elxie-surface); font-size:.8125rem; font-weight:800; text-decoration:none; }
 .elxie-connect[data-connected] { background:var(--elxie-success-soft); color:var(--elxie-success); border-color:transparent; }
 .elxie-connect-icon,.elxie-back { width:3rem; padding:0; }

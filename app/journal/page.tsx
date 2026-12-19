@@ -41,7 +41,7 @@ export default function JournalPage() {
 
     {chapters.map(chapter => <section key={chapter.number} className={styles.page} data-page={chapter.number}
       aria-labelledby={`journal-chapter-${chapter.number}`}>
-      <Link className={styles.heading} href={`/playground/${chapter.number}`}>
+      <Link className={styles.heading} href={`/adventure/${chapter.number}`}>
         <span className={styles.number} aria-hidden="true">{chapter.number}</span>
         <div>
           <h2 id={`journal-chapter-${chapter.number}`}>{chapter.title}</h2>

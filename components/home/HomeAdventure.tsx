@@ -16,7 +16,7 @@ export default function HomeAdventure() {
       <h2 id="home-adventure">Your adventure</h2>
       <p>{chapters.length} chapters · {missionCount} missions to explore</p>
     </header>
-    <Link href={`/playground/${chapter.number}`} className={styles.banner} data-chapter={chapter.number}>
+    <Link href={`/adventure/${chapter.number}`} className={styles.banner} data-chapter={chapter.number}>
       <div className={styles.panel}>
         <span className={styles.stars} aria-hidden="true"><Star /><Star /><Star /></span>
         <div className={styles.details}>

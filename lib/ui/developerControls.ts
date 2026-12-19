@@ -2,7 +2,7 @@ import { trailStops } from "../../data/adventures";
 
 export function supportsDeveloperControls(path: string) {
   return ["/", "/adventure", "/programs", "/journal", "/settings", "/playground", "/rc-mode"].includes(path)
-    || /^\/playground\/[1-4](?:\.\d+)?$/.test(path);
+    || /^\/adventure\/[1-4](?:\.\d+)?$/.test(path);
 }
 
 export type TrailAction = "next" | "back" | "reset" | number | { chapter: number };

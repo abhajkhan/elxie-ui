@@ -3,10 +3,10 @@ import test from "node:test";
 import { chapters, missionCount, trailStops } from "../../data/adventures";
 import { chapterTrailEnd, mockRideAt, simulateTrail, supportsDeveloperControls } from "./developerControls";
 
-test("developer controls cover companion pages and Free ride, and exclude gameplay and standalone routes", () => {
-  for (const path of ["/", "/adventure", "/journal", "/programs", "/settings", "/playground", "/playground/1", "/playground/2.6", "/rc-mode"])
+test("developer controls cover companion pages, Adventure previews and Free Ride", () => {
+  for (const path of ["/", "/adventure", "/journal", "/programs", "/settings", "/playground", "/adventure/1", "/adventure/2.6", "/rc-mode"])
     assert.equal(supportsDeveloperControls(path), true, path);
-  for (const path of ["/sign-in", "/welcome", "/settings/firmware", "/playground/blocks", "/playground/echo-memory/challenges/1"])
+  for (const path of ["/sign-in", "/welcome", "/settings/firmware", "/playground/blocks", "/playground/2.6", "/playground/echo-memory/challenges/1"])
     assert.equal(supportsDeveloperControls(path), false, path);
 });
 

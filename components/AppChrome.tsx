@@ -7,9 +7,9 @@ import BottomNav from "@/components/BottomNav";
 export default function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { isSignedIn } = useAuth();
-  const liveGame = /^\/playground\/[^/]+\/challenges\/[^/]+\/?$/.test(pathname);
-  const lightPage = ["/", "/settings", "/rc-mode", "/adventure", "/journal", "/programs"].includes(pathname) || (pathname.startsWith("/playground") && !liveGame);
-  return <div className={lightPage ? "elxie-app-shell elxie-theme" : liveGame ? "elxie-app-shell elxie-arena-shell" : "elxie-app-shell"}>
+  const lightPage = ["/", "/settings", "/rc-mode", "/adventure", "/journal", "/programs", "/playground"].includes(pathname)
+    || pathname.startsWith("/adventure/");
+  return <div className={lightPage ? "elxie-app-shell elxie-theme" : "elxie-app-shell"}>
     <div className="elxie-app-content">{children}</div>
     {isSignedIn && <><BottomNav /><BluetoothConnectionGate /></>}
   </div>;

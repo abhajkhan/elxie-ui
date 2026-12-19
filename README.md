@@ -4,11 +4,7 @@ Bluetooth-powered robot control and learning interface for the ELXIE platform.
 
 ## Overview
 
-ELXIE UI is a mobile-first web application for controlling and interacting with an ELXIE robot over Bluetooth. The project combines robot command execution, live telemetry monitoring, and structured gameplay challenges in a single responsive interface. It allows users to drive the robot, monitor sensor data, and complete educational tasks designed around perception, memory, reflexes, and driving precision.
-
-The application addresses the need for a lightweight, browser-based control layer in a robotics workflow. Instead of relying on fragmented tooling, ELXIE UI centralizes robot connectivity, challenge progression, and feedback into one interface. This makes the platform easier to use during live testing, training exercises, and hands-on robot interaction.
-
-The system is built around a protocol-driven architecture. The frontend communicates with the robot through a custom Bluetooth protocol, updates telemetry in real time, and keeps the app state synchronized with the active game or control mode.
+ELXIE UI is a mobile-first web application for the ELXIE robot. The Adventure tab shows the mission map and lets families preview chapters and missions. The app provides Free Ride controls and robot telemetry over Bluetooth, a Journal, and the ELXIE Blocks editor.
 
 ## Tech Stack
 
@@ -47,14 +43,8 @@ The system is built around a protocol-driven architecture. The frontend communic
 - Real-time robot telemetry for heading, obstacle detection, distance sensing, motion warnings, and battery info
 - Manual joystick and directional control panel for robot movement
 - Quick actions for LED color selection and audio feedback
-- Challenge catalog with structured progression and game unlock logic
-- Interactive learning modes for:
-  - Colour Quest
-  - Echo Memory
-  - Driving Pro
-  - Reflex Dash
-  - Direction Invert
-- Progress tracking across levels and tasks
+- Adventure map, chapter and mission previews, and Explorer Journal
+- Programs and the ELXIE Blocks editor
 - User synchronization and authentication via Clerk
 - Responsive mobile-first UI optimized for robot control sessions
 - Protocol-driven architecture aligned to robot firmware behavior
@@ -68,12 +58,14 @@ The system is built around a protocol-driven architecture. The frontend communic
 ├── README.md
 ├── app/
 │   ├── api/
+│   ├── adventure/
+│   │   ├── [id]/
+│   │   └── page.tsx
 │   ├── globals.css
 │   ├── layout.tsx
 │   ├── manifest.ts
 │   ├── page.tsx
 │   ├── playground/
-│   │   ├── [mode]/
 │   │   ├── blocks/
 │   │   └── page.tsx
 │   ├── profile/
@@ -91,8 +83,6 @@ The system is built around a protocol-driven architecture. The frontend communic
 │   ├── ControlPanel.tsx
 │   ├── HomeDashboard.tsx
 │   ├── JoystickController.tsx
-│   ├── ModeCard.tsx
-│   ├── ResultModal.tsx
 │   ├── ServiceWorkerRegister.tsx
 │   ├── SubPageHeader.tsx
 │   └── UserSync.tsx
@@ -101,17 +91,11 @@ The system is built around a protocol-driven architecture. The frontend communic
 ├── data/
 │   └── gameCatalog.ts
 ├── docs/
-├── games/
-│   ├── registry.ts
-│   └── useGameSession.ts
 ├── lib/
 │   ├── ble/
 │   ├── blocksUnlock.ts
 │   ├── colourQuest.ts
 │   ├── colourQuest.test.ts
-│   ├── directionInvert.ts
-│   ├── drivingPro.ts
-│   ├── echoMemory.ts
 │   ├── mongodb.ts
 │   ├── progressStore.ts
 │   └── useProgressSummaries.ts
@@ -134,9 +118,8 @@ The system is built around a protocol-driven architecture. The frontend communic
 - `app/`: Next.js App Router screens and route-level pages
 - `components/`: reusable UI and robot control interfaces
 - `context/`: shared Bluetooth connection and robot state management
-- `data/`: game metadata and challenge definitions
-- `games/`: runtime registration and gameplay session logic
-- `lib/`: challenge algorithms, persistence, and protocol helpers
+- `data/`: Adventure catalogue and legacy progress metadata
+- `lib/`: persistence, device clients and protocol helpers
 - `types/`: shared protocol types for robot communication and telemetry
 - `public/`: static assets and app metadata
 - [Documentation index](docs/README.md) for planning, gameplay, UI, firmware, testing and release

@@ -14,7 +14,7 @@ export function Stamp({ mission, score }: { mission: Mission; score: number | "l
   const earned = typeof score === "number" && score > 0;
   const status = score === undefined ? "progress unavailable" : score === "locked" ? "locked"
     : `${earned ? "stamp earned" : "unlocked"}, ${score} of 3 stars`;
-  return <Link className={styles.stamp} href={`/playground/${mission.id}`}
+  return <Link className={styles.stamp} href={`/adventure/${mission.id}`}
     data-earned={earned || undefined} data-locked={score === "locked" || undefined}
     aria-label={`Preview ${mission.id} ${mission.name}, ${status}`}>
     <span><Icon size={18} aria-hidden="true" />{mission.id}</span>
@@ -51,7 +51,7 @@ export function MissionPreview({ chapter, mission }: { chapter: Chapter; mission
     <div className={styles.content}>
       <nav className={styles.topbar} aria-label="Adventure navigation">
         <Link href="/adventure"><ArrowLeft size={18} aria-hidden="true" />Adventure map</Link>
-        <Link href={`/playground/${chapter.number}`}>Adventure {chapter.number} · {chapter.title}</Link>
+        <Link href={`/adventure/${chapter.number}`}>Adventure {chapter.number} · {chapter.title}</Link>
       </nav>
       <div className={styles.layout}>
         <div className={styles.intro}>

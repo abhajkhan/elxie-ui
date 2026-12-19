@@ -24,7 +24,7 @@ export function ChapterPreview({ chapter }: { chapter: Chapter }) {
       <ol className={styles.list}>
         {chapter.missions.map(mission => <li key={mission.id}>
           <Link className={styles.mission} data-challenge={mission.challenge}
-            href={`/playground/${mission.id}`}>
+            href={`/adventure/${mission.id}`}>
             <div className={styles.picture}><Scene mission={mission} /></div>
             <div className={styles.details}>
               <div className={styles.meta}>

@@ -2,7 +2,7 @@
 
 The [map](../../app/adventure/page.tsx), [Playground](../../app/playground/page.tsx) and [Journal](../../app/journal/page.tsx) share [one catalogue](../../data/adventures.ts). All 22 previews are accessible. Each preview describes a task, materials, hints, star goals and a learning takeaway. The map shows milestone labels and the Journal shows empty stamps. Opening a preview awards no progress.
 
-Use `/playground/1` for a chapter or `/playground/1.1` for a mission. Preserve the dotted IDs as strings. Bold rows mark final challenges. Activities below describe the intended experience, including planned app interactions.
+Use `/adventure/1` for a chapter or `/adventure/1.1` for a mission. Preserve the dotted IDs as strings. Bold rows mark final challenges. Activities below describe the intended experience, including planned app interactions.
 
 ## Milestone 1 acceptance
 
