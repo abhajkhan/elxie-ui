@@ -1,11 +1,16 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { UserButton, useClerk, useUser } from "@clerk/nextjs";
 import BatteryIndicators from "@/components/ui/BatteryIndicators";
 import { Bluetooth, Cpu, LogOut, Unplug, CircleHelp } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
 import { clearAllLocalProgress } from "@/lib/progressStore";
 import { Button, ButtonLink, Card, SectionHeading, StatusPill } from "@/components/ui/primitives";
+
+const MockProfileSync = process.env.NODE_ENV === "development"
+  ? dynamic(() => import("@/components/MockProfileSync"))
+  : null;
 
 export default function SettingsPage() {
   const { user } = useUser();
@@ -35,6 +40,7 @@ export default function SettingsPage() {
       <SectionHeading title="Robot software" description={deviceInfo?.firmware ? `Installed: ${deviceInfo.firmware}` : "Check or update your robot firmware."} />
       <ButtonLink variant="outline" fullWidth icon={<Cpu />} href="/settings/firmware">Firmware updater</ButtonLink>
     </Card>
+    {MockProfileSync && user && <MockProfileSync />}
     <Card><div className="elxie-row"><CircleHelp size={20} aria-hidden="true" /><p className="elxie-caption">ELXIE robot controller</p></div></Card>
   </div></main>;
 }
