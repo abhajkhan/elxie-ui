@@ -1,0 +1,29 @@
+# Card registration and mock data sync
+
+## UI implementation on `ui-redesign`
+
+- Reviewed the onboarding, BLE profile capability and Milestone 1 ownership and sync requirements. The available firmware checkout is `../Elxie_Firmware` on `feat/profile-storage`. Its product contract does not yet define card linking or sync operations. The workspace-level `../AGENTS.md` and `../docs/` paths were absent, so the UI repository’s `docs/core-docs/` copies were used.
+
+- Updated onboarding to save the chosen Owl or Turtle card slot as pending, show the saved child immediately, and provide a path to connect the family robot. Home now queries the existing legacy profile list without registering cards, checks both card ID and slot, and keeps the selected app child separate from the reported active robot child. An unknown active card no longer resolves to the first child.
+
+- Replaced the account-backed simulator shortcut with a development-only Settings panel. The panel pulls Maya and Arun from a browser mock robot in two pages, validates transfer identity and decimal revisions, and stores the full snapshot and cursor in one IndexedDB transaction before acknowledging local receipt. It supports a simulated disconnect and a subsequent robot-side change to Maya’s stars. Fixture data uses dedicated browser storage and has no family API, cloud upload, Journal or Bluetooth connection.
+
+## Verification
+
+- Typecheck, lint and all 52 tests pass. Added tests for exact large revisions, repeat pulls, interruption, mismatched pages and withholding acknowledgement until local storage succeeds.
+- Headless Chromium exercised the mock panel in isolation with real IndexedDB. It verified both seed profiles, an interrupted pull preserving the saved snapshot, Maya’s updated result, rejection of an older revision and reopening the panel from cache.
+- The default Turbopack build hit Google Fonts connection errors in the sandbox and a worker-port permission error on retry. The production Webpack build passed. Its client and server bundles omit the mock panel and fixture identifiers.
+- Physical card insertion, firmware-backed linking, authenticated end-to-end onboarding and Bluetooth fixture sync remain unverified. Real integration requires the firmware-owned card link and fixture sync contract and a robot build that implements it.
+
+## Firmware handoff
+
+- Sent an implementation brief for `feat/profile-storage` at `4ffcab4`. It defines a dedicated flash-backed Bluetooth fixture as the first integration step and identifies the existing registration, switching and sync code to reuse. The physical registration work depends on an approved card pattern map, authorized parent/device setup, backend confirmation and a stable mapping from app child IDs to firmware profile IDs.
+- Grouped the UI work into separate card onboarding and mock profile sync commits.
+
+## Firmware fixture integration
+
+- Verified that the remote firmware branch `feat/profile-storage` points to `c77ba39`. Pinned its sample request and response frames in the UI repo and compared them byte for byte with the firmware commit.
+- Added a development-only Bluetooth panel in Settings alongside the browser mock. It connects to `ELXIE Sync Fixture`, requires the `sync.fixture.v1` capability, reads both pages, commits a separate IndexedDB snapshot, and verifies the robot’s acknowledgement. It also provides a deterministic disconnect after the first page for the lab procedure.
+- No approved lab board was available. Exercised the UI with simulated Web Bluetooth GATT in Chromium using the firmware transcript and real IndexedDB. Verified fragmented notifications, both profiles, disconnect after page zero, retention of the last saved snapshot, reconnect, cache separation and the update from Maya 1 to 2 stars while Arun remained at 3.
+- The firmware fixture host suite passed. UI typecheck, lint and all 54 tests passed. The default Turbopack build hit a worker-port permission error. The production Webpack build passed and excludes both fixture panels.
+- Phone-to-robot radio behavior, USB command delivery and physical flash persistence remain unverified. The automated protocol replay runs with `npm test` without hardware. The Chromium UI and IndexedDB check ran separately.

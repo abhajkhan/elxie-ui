@@ -1,0 +1,157 @@
+/* Free ride stage: ELXIE in the Home card's golden glow on a little road. */
+.stage {
+  --dx: 0;
+  --dy: 0;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  container-type: size;
+  height: clamp(9rem, 26dvh, 13rem);
+  border-radius: 1.25rem;
+  background: radial-gradient(ellipse 75% 95% at 50% 38%, #fff 22%, #fff8c4 48%, #ffcc65 82%, #ffad59 108%);
+  box-shadow: inset 0 -3px 12px 2px #ffa14d88;
+}
+.glow {
+  position: absolute;
+  inset: 8% 30% 40%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffbe0, transparent 70%);
+}
+
+/* Grass with a road that leans into turns. */
+.ground {
+  position: absolute;
+  inset: auto 0 0;
+  height: 40%;
+  background: linear-gradient(#caefba, #98e6d4);
+  border-radius: 50% 50% 0 0 / 30% 30% 0 0;
+}
+.road {
+  position: absolute;
+  inset: 0 22%;
+  clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+  transform: skewX(calc(var(--dx) * -14deg));
+  transform-origin: 50% 100%;
+  transition: transform .2s ease-out;
+  background:
+    repeating-linear-gradient(#fff 0 .5rem, transparent .5rem 1.1rem) 50% 0 / .3rem 1.1rem repeat-y,
+    linear-gradient(#8fb2d3, #6e8fb2);
+}
+.stage[data-motion="forward"] .road,
+.stage[data-motion="turn"] .road { animation: lanes .35s linear infinite; }
+.stage[data-motion="reverse"] .road { animation: lanes .5s linear infinite reverse; }
+@keyframes lanes { to { background-position: 50% 1.1rem, 0 0; } }
+
+/* ELXIE leans, grows as it zooms forward and shrinks when backing up. */
+.rider {
+  position: absolute;
+  left: 50%;
+  bottom: 7%;
+  width: clamp(4rem, min(36cqw, 44cqh), 13rem);
+  translate: -50% 0;
+  transform:
+    translate(calc(var(--dx) * 55%), calc(var(--dy) * -4%))
+    rotate(calc(var(--dx) * 12deg))
+    scale(calc(1 + var(--dy) * .14));
+  transform-origin: 50% 90%;
+  transition: transform .18s cubic-bezier(.2, .8, .3, 1.3);
+}
+.rumble { display: block; }
+.robot {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: saturate(1.45) brightness(1.04) drop-shadow(0 .4rem .3rem #ae5b0033);
+}
+.stage[data-motion="idle"] .rumble { animation: float 3s ease-in-out infinite; }
+.stage:not([data-motion="idle"]) .rumble { animation: rumble .16s steps(2) infinite; }
+@keyframes float { 50% { transform: translateY(-4%); } }
+@keyframes rumble { 50% { transform: translateY(-2.5%) rotate(-1deg); } }
+
+/* Dust puffs behind the wheels. */
+.dust {
+  position: absolute;
+  inset: auto 0 2%;
+  height: 25%;
+  opacity: 0;
+  transition: opacity .2s;
+}
+.dust span {
+  position: absolute;
+  bottom: 0;
+  width: 22%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff6dd;
+  box-shadow: 0 0 0 2px #f2d7a0;
+}
+.dust span:nth-child(1) { left: 8%; }
+.dust span:nth-child(2) { left: 39%; animation-delay: -.2s; }
+.dust span:nth-child(3) { right: 8%; animation-delay: -.4s; }
+.stage:not([data-motion="idle"]) .dust { opacity: 1; }
+.stage:not([data-motion="idle"]) .dust span { animation: puff .6s ease-out infinite; }
+.stage[data-motion="forward"] .dust { translate: 0 30%; }
+.stage[data-motion="reverse"] .dust { translate: 0 -120%; z-index: -1; }
+@keyframes puff {
+  from { transform: scale(.3); opacity: .9; }
+  to { transform: translateY(40%) scale(1.15); opacity: 0; }
+}
+
+/* Speed streaks rush past while driving and tilt against turns. */
+.streaks {
+  position: absolute;
+  inset: -10% 0 0;
+  opacity: 0;
+  transform: rotate(calc(var(--dx) * -18deg));
+  transition: opacity .2s, transform .2s;
+}
+.streaks span {
+  position: absolute;
+  top: 0;
+  width: .3rem;
+  height: 28%;
+  border-radius: 1rem;
+  background: linear-gradient(transparent, #fff);
+}
+.streaks span:nth-child(1) { left: 8%; }
+.streaks span:nth-child(2) { left: 17%; animation-delay: -.25s; height: 20%; }
+.streaks span:nth-child(3) { left: 25%; animation-delay: -.1s; }
+.streaks span:nth-child(4) { right: 25%; animation-delay: -.3s; }
+.streaks span:nth-child(5) { right: 17%; animation-delay: -.15s; height: 20%; }
+.streaks span:nth-child(6) { right: 8%; animation-delay: -.4s; }
+.stage:not([data-motion="idle"]) .streaks { opacity: .95; }
+.stage:not([data-motion="idle"]) .streaks span { animation: streak .45s linear infinite; }
+.stage[data-motion="reverse"] .streaks span { animation-direction: reverse; }
+@keyframes streak {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(420%); }
+}
+
+/* What ELXIE says; only the line for the current motion is shown. */
+/* Beside ELXIE on the horizon, leaving the sky for the readings. */
+.bubble {
+  position: absolute;
+  bottom: 12%;
+  left: .5rem;
+  max-width: 30%;
+  padding: .3rem .6rem;
+  border-radius: 1rem 1rem .25rem 1rem;
+  background: #fff;
+  color: #6f260b;
+  font: 600 clamp(.7rem, min(3.6cqw, 9cqh), 1rem)/1.15 var(--elxie-font-display);
+  box-shadow: 0 3px 0 #f19218, 0 6px 10px #ab520033;
+}
+.bubble span { display: none; }
+.stage:not([data-live]) [data-say="offline"],
+.stage[data-live][data-motion="idle"] [data-say="idle"],
+.stage[data-live][data-motion="forward"] [data-say="forward"],
+.stage[data-live][data-motion="reverse"] [data-say="reverse"],
+.stage[data-live][data-motion="turn"] [data-say="turn"] { display: inline; }
+.stage[data-live]:not([data-motion="idle"]) .bubble { animation: pop .3s cubic-bezier(.2, .8, .3, 1.5); }
+@keyframes pop { from { scale: .6; } }
+.stage:not([data-live]) .robot { filter: saturate(.8) brightness(1) drop-shadow(0 .4rem .3rem #ae5b0033); }
+
+@media (prefers-reduced-motion: reduce) {
+  .stage *, .stage { animation: none !important; }
+  .rider, .road { transition: none; }
+}

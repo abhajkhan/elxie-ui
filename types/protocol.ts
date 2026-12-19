@@ -1,6 +1,7 @@
+import type { Profile, ProfileList, Registration } from "@/lib/robot/RobotLink";
 /**
  * Protocol v1 Type Definitions for Elxie Robot System
- * Source of Truth: docs/Communication_JSON_Contract.md & docs/New_Architecture_and_System_Design.md
+ * Source of Truth: docs/firmware/Communication_JSON_Contract.md & docs/firmware/New Architecture and System Design.md
  */
 
 export const PROTOCOL_VERSION = 1;
@@ -139,6 +140,8 @@ export type PingPayload = Record<string, never>;
 export type PingMessage = ProtocolEnvelope<"ping", PingPayload>;
 
 export type OutboundProtocolMessage =
+  | ProtocolEnvelope<"profile_list_request", Record<string, never>>
+  | ProtocolEnvelope<"profile_register", Profile>
   | HelloMessage
   | DeviceInfoRequestMessage
   | InputMessage
@@ -160,6 +163,7 @@ export type HelloAckPayload = {
 export type HelloAckMessage = ProtocolEnvelope<"hello_ack", HelloAckPayload>;
 
 export type DeviceCapabilities = {
+  profiles?: boolean;
   ble: boolean;
   espNow: boolean;
   oled: boolean;
@@ -425,6 +429,10 @@ export type GameOverMessage = {
 };
 
 export type InboundProtocolMessage =
+  | ProtocolEnvelope<"profile_list", ProfileList>
+  | ProtocolEnvelope<"profile_registered", Registration>
+  | ProtocolEnvelope<"card_event", { kind: string; cardId: string }>
+  | ProtocolEnvelope<"robot_status", { activeCardId: string | null }>
   | HelloAckMessage
   | DeviceInfoMessage
   | AckMessage

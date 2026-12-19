@@ -31,7 +31,6 @@ import {
   submitAndPersistLevelResult,
 } from "@/lib/progressStore";
 import type {
-  DirectionInvertGameState,
   DirectionInvertLiveProgress,
   DirectionRule,
   ObjectiveStatus,
@@ -49,8 +48,12 @@ const NORMAL_ACTIONS: Record<DirectionRule["playerInput"], DirectionRule["robotA
 
 export default function DirectionInvertChallengePage() {
   const params = useParams<{ mode: string; level: string }>();
-  const router = useRouter();
   const currentLevelId = Math.max(1, parseInt(params.level || "1", 10));
+  return <DirectionInvertLevel key={currentLevelId} currentLevelId={currentLevelId} />;
+}
+
+function DirectionInvertLevel({ currentLevelId }: { currentLevelId: number }) {
+  const router = useRouter();
 
   const levelConfig = getLevelConfig(currentLevelId);
 
@@ -61,9 +64,6 @@ export default function DirectionInvertChallengePage() {
     openModal: openBleModal,
     stop,
   } = useBleContext();
-
-  const [gameStateMode, setGameStateMode] =
-    useState<DirectionInvertGameState>("INSTRUCTIONS");
 
   // Live objective thresholds received directly from firmware game_started response
   const [liveThresholds, setLiveThresholds] = useState<LevelThresholds | null>(null);
@@ -177,12 +177,6 @@ function sanitizeProgress(
   const isUnlocked = isLevelUnlocked(currentLevelId, levelProgressMap, 6);
   const resultHandledRef = useRef(false);
 
-  // Clear live targets and progress when switching level
-  useEffect(() => {
-    setLiveThresholds(null);
-    setLiveProgress(null);
-  }, [currentLevelId]);
-
   // Sync progress with backend in background
   useEffect(() => {
     let mounted = true;
@@ -217,11 +211,6 @@ function sanitizeProgress(
           : rawScore;
       const computedStars = res.stars ?? calculateStars(normalizedScore);
 
-      setFinalResult({
-        score: normalizedScore,
-        stars: computedStars,
-      });
-
       try {
         const persistRes = await submitAndPersistLevelResult(
           "inverted-drive",
@@ -236,7 +225,7 @@ function sanitizeProgress(
         console.warn("[DIRECTION INVERT] Failed to persist level result:", err);
       }
 
-      setGameStateMode("RESULT");
+      setFinalResult({ score: normalizedScore, stars: computedStars });
     },
     [currentLevelId],
   );
@@ -247,28 +236,21 @@ function sanitizeProgress(
     onResult: handleResult,
   });
 
-  // Sync session state to UI mode
-  useEffect(() => {
-    if (gameSession.status === "playing") {
-      setGameStateMode("RUNNING");
-    } else if (
-      (gameSession.status === "idle" || gameSession.status === "error") &&
-      gameStateMode === "RUNNING"
-    ) {
-      // Session ended without a result (aborted, timed out, robot disconnected).
-      // Back to the briefing, where the session error is shown.
-      setGameStateMode("INSTRUCTIONS");
-    }
-  }, [gameSession.status, gameStateMode]);
+  // Running mode comes from the session; level keys reset local state on navigation.
+  const gameStateMode = gameSession.status === "playing"
+    ? "RUNNING" : finalResult ? "RESULT" : "INSTRUCTIONS";
 
-  // Listen for per-objective game_state messages from firmware
-  useEffect(() => {
+  // Adjust accumulated telemetry only when a new context value arrives. This
+  // avoids committing a stale frame and then copying props into state in effects.
+  const [previousGameState, setPreviousGameState] = useState<typeof serverGameState>(null);
+  if (serverGameState !== previousGameState) {
+    setPreviousGameState(serverGameState);
     if (
       serverGameState &&
       serverGameState.game === "inverted_drive" &&
       (serverGameState.level === undefined || serverGameState.level === currentLevelId)
     ) {
-      if (serverGameState.task) {
+      if (serverGameState.task && serverGameState.task >= 1 && serverGameState.task <= 3) {
         const taskId = serverGameState.task as 1 | 2 | 3;
         const newStatus: ObjectiveStatus =
           serverGameState.status === "passed"
@@ -282,10 +264,12 @@ function sanitizeProgress(
         }));
       }
     }
-  }, [serverGameState, currentLevelId]);
+  }
 
-  // Synchronize live objective thresholds from authoritative firmware game_started response
-  useEffect(() => {
+  const [previousMessage, setPreviousMessage] = useState<typeof lastMessage>(null);
+  if (lastMessage !== previousMessage) {
+    setPreviousMessage(lastMessage);
+    // Firmware remains authoritative for targets and live counters.
     if (
       lastMessage &&
       lastMessage.type === "response" &&
@@ -301,15 +285,10 @@ function sanitizeProgress(
         setLiveThresholds(payload.targets);
       }
     }
-  }, [lastMessage, currentLevelId]);
-
-  // Synchronize live objective counters from firmware telemetry, feedback, or game_state
-  useEffect(() => {
-    if (!lastMessage) return;
 
     // 1. game_feedback response carrying live progress payload
     if (
-      lastMessage.type === "response" &&
+      lastMessage?.type === "response" &&
       lastMessage.response === "game_feedback"
     ) {
       const msg = lastMessage as Record<string, unknown>;
@@ -336,8 +315,8 @@ function sanitizeProgress(
 
     // 2. game_state or telemetry messages with progress payload
     if (
-      lastMessage.type === "game_state" ||
-      lastMessage.type === "telemetry"
+      lastMessage?.type === "game_state" ||
+      lastMessage?.type === "telemetry"
     ) {
       const msg = lastMessage as Record<string, unknown>;
       const payload = (msg.payload ?? msg) as Record<string, unknown>;
@@ -353,30 +332,7 @@ function sanitizeProgress(
         }
       }
     }
-  }, [lastMessage, currentLevelId]);
-
-  useEffect(() => {
-    if (
-      lastMessage &&
-      lastMessage.type === "game_state" &&
-      lastMessage.payload.game === "inverted_drive"
-    ) {
-      const { task, status } = lastMessage.payload;
-      if (task) {
-        const taskId = task as 1 | 2 | 3;
-        const newStatus: ObjectiveStatus =
-          status === "passed"
-            ? "passed"
-            : status === "failed"
-            ? "failed"
-            : "pending";
-        setObjectiveStatuses((prev) => ({
-          ...prev,
-          [taskId]: newStatus,
-        }));
-      }
-    }
-  }, [lastMessage]);
+  }
 
   const handleStartMission = async () => {
     if (bleStatus !== "connected") {
@@ -397,7 +353,6 @@ function sanitizeProgress(
     setLiveProgress(null);
     await stop();
     await gameSession.abort();
-    setGameStateMode("INSTRUCTIONS");
   };
 
   const handleNextLevel = () => {
@@ -406,7 +361,6 @@ function sanitizeProgress(
     setLiveProgress(null);
     if (currentLevelId < 6) {
       router.push(`/playground/inverted-drive/challenges/${currentLevelId + 1}`);
-      setGameStateMode("INSTRUCTIONS");
       setObjectiveStatuses({ 1: "pending", 2: "pending", 3: "pending" });
       setFinalResult(null);
     } else {
@@ -418,7 +372,6 @@ function sanitizeProgress(
     resultHandledRef.current = false;
     setLiveThresholds(null);
     setLiveProgress(null);
-    setGameStateMode("INSTRUCTIONS");
     setObjectiveStatuses({ 1: "pending", 2: "pending", 3: "pending" });
     setFinalResult(null);
     await handleStartMission();
@@ -426,7 +379,7 @@ function sanitizeProgress(
 
   if (!isUnlocked) {
     return (
-      <main className="min-h-screen bg-background pb-12 pt-20">
+      <main className="elxie-game-runtime min-h-0 bg-background pb-12 pt-0">
         <SubPageHeader
           title={`Direction Invert · Level ${currentLevelId}`}
           subtitle="Level Locked"
@@ -524,7 +477,7 @@ function sanitizeProgress(
   const bestStars = levelProgressMap[currentLevelId]?.stars ?? 0;
 
   return (
-    <main className="min-h-screen bg-background pt-20">
+    <main className="elxie-game-runtime min-h-0 bg-background pt-0">
       <SubPageHeader
         title={`Direction Invert · Level ${currentLevelId}`}
         subtitle={levelConfig.title}

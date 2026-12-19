@@ -1,4 +1,5 @@
 .env*
+!.env.example
 .vscode/
 
 # dependencies
@@ -41,3 +42,18 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+
+# Generated from public/brand/elxie-mascot.webp
+/public/brand/elxie-*.png
+/public/favicon.ico
+
+# Local credentials and scratch output
+secrets.json
+*.key
+id_rsa
+id_ed25519
+*.tmp
+*.log
+*.swp
+*.swo
+*~

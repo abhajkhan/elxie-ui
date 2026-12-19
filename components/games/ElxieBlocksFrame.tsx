@@ -42,7 +42,7 @@ export default function ElxieBlocksFrame() {
       if (event.origin !== window.location.origin || event.source !== iframeRef.current?.contentWindow) return;
 
       if (event.data?.type === "elxie-blocks:exit") {
-        router.push("/playground");
+        router.push(new URLSearchParams(window.location.search).get("from") === "programs" ? "/programs" : "/playground");
         return;
       }
       if (event.data?.type !== "elxie-blocks:ready") return;

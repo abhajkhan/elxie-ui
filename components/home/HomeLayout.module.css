@@ -1,0 +1,39 @@
+/* Keep the scenery behind Home without changing the dashboard's dimensions. */
+.home { isolation: isolate; }
+.home::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0 0 calc(var(--elxie-nav-height) + var(--elxie-safe-bottom));
+  pointer-events: none;
+  background:
+    url("/brand/play/home-sky.svg") center top / 100% 100% no-repeat,
+    radial-gradient(ellipse 35% 22% at 4% 107%, #98e6d4 99%, transparent 100%),
+    radial-gradient(ellipse 46% 24% at 16% 114%, #caefba 99%, transparent 100%),
+    radial-gradient(ellipse 34% 22% at 102% 103%, #d7c7ff 99%, transparent 100%),
+    radial-gradient(ellipse 46% 21% at 91% 110%, #ffd2db 99%, transparent 100%),
+    linear-gradient(#b0e7ff, #e5f7ff 39%, #fffaf1 73%, #ffebc4);
+}
+@media (orientation: portrait) {
+  .home::before { background-size: 165% 58%, auto, auto, auto, auto, auto; }
+}
+
+/* Center the two visible panels together, including the gap between them. */
+@media (min-width: 60rem) and (orientation: landscape) {
+  .home {
+    --gap: 3vw;
+    --half: calc((100% - var(--gap)) / 2);
+    --activity-width: min(var(--half), clamp(24rem, 100svh - 17rem, 36rem));
+    display: grid;
+    grid-template-columns: calc(var(--half) * .8) var(--activity-width);
+    justify-content: center;
+    align-items: center;
+    gap: var(--gap);
+    width: 96%;
+    min-height: calc(var(--elxie-content-height) - .75rem);
+    margin-inline: auto;
+    padding-block: clamp(.25rem, 10svh - 4rem, 1rem) clamp(.75rem, 12svh - 4rem, 2rem);
+  }
+  .home .activities { padding: 0; }
+  .home .content { max-width: none; }
+}

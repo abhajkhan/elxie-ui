@@ -11,6 +11,7 @@ import {
   normalizeGameSlug,
   normalizeStars,
 } from "@/lib/colourQuest";
+import { isProgressResult } from "@/lib/progressValidation";
 import type { LevelProgress } from "@/types/colourQuest";
 
 export async function POST(request: Request) {
@@ -24,7 +25,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== "object" || typeof body.game !== "string") {
+      return NextResponse.json({ success: false, error: "Invalid payload parameters" }, { status: 400 });
+    }
     const rawGame = body.game;
     const gameDef = getGameDefinition(rawGame);
     const game = normalizeGameSlug(rawGame);
@@ -33,16 +37,7 @@ export async function POST(request: Request) {
     const levels = gameDef?.levels ?? [];
     const totalLevels = levels.length;
 
-    if (
-      !gameDef ||
-      typeof level !== "number" ||
-      level < 1 ||
-      level > totalLevels ||
-      typeof score !== "number" ||
-      !Number.isFinite(score) ||
-      score < 0 ||
-      (stars !== undefined && (!Number.isInteger(stars) || stars < 0 || stars > 3))
-    ) {
+    if (!gameDef || !isProgressResult(level, score, stars, totalLevels)) {
       console.error("[PROGRESS SUBMIT] Validation failed for payload:", { game, level, score });
       return NextResponse.json(
         { success: false, error: "Invalid payload parameters" },
@@ -90,11 +85,8 @@ export async function POST(request: Request) {
     await collection.updateOne(
       { userId: user.id, game, level },
       {
-        $set: {
-          bestScore: newBestScore,
-          stars: newBestStars,
-          updatedAt: new Date(),
-        },
+        $max: { bestScore: newBestScore, stars: newBestStars },
+        $set: { updatedAt: new Date() },
         $inc: { attempts: 1 },
         $setOnInsert: { createdAt: new Date() },
       },
@@ -143,13 +135,13 @@ export async function POST(request: Request) {
       level,
       score,
       awardedStars,
-      bestScore: newBestScore,
-      bestStars: newBestStars,
+      bestScore: updatedDbMap[level]?.bestScore ?? newBestScore,
+      bestStars: updatedDbMap[level]?.stars ?? newBestStars,
       completedLevels: progressInfo.completedLevels,
       totalLevels: progressInfo.totalLevels,
       progressPercentage: progressInfo.progressPercentage,
       levels: levelsMap,
-    });
+    }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     console.error("[PROGRESS SUBMIT ERROR]", error);
     return NextResponse.json(

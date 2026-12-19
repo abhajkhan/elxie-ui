@@ -24,6 +24,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const rawGame = searchParams.get("game") || "color-quest";
     const gameDef = getGameDefinition(rawGame);
+    if (!gameDef) return NextResponse.json({ success: false, error: "Unknown game" }, { status: 400, headers: { "Cache-Control": "no-store" } });
     const game = normalizeGameSlug(rawGame);
 
     const levels = gameDef?.levels ?? [];
@@ -55,7 +56,8 @@ export async function GET(request: Request) {
         }
       }
     } catch (dbErr) {
-      console.warn("[PROGRESS API] MongoDB read error/skipped:", dbErr);
+      console.warn("[PROGRESS API] MongoDB read failed:", dbErr);
+      return NextResponse.json({ success: false, error: "Progress temporarily unavailable" }, { status: 503, headers: { "Cache-Control": "no-store" } });
     }
 
     // Authoritative unlock computation
@@ -84,7 +86,7 @@ export async function GET(request: Request) {
       totalLevels: progressInfo.totalLevels,
       progressPercentage: progressInfo.progressPercentage,
       levels: levelsMap,
-    });
+    }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     console.error("[PROGRESS GET ERROR]", error);
     return NextResponse.json(

@@ -1,28 +1,26 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Fredoka, Nunito } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import "./globals.css";
+import "./elxie-design.css";
+import "./mobile-shell.css";
+import "./core-screens.css";
+import "./game-screens.css";
+import "./star-cursor.css";
 import { BleProvider } from "@/context/BleContext";
+import LoginSession from "@/components/LoginSession";
 import AppShell from "@/components/AppShell";
 import UserSync from "@/components/UserSync";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
+import StarTrail from "@/components/StarTrail";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const display = Fredoka({ subsets: ["latin"], variable: "--font-elxie-display", display: "swap" });
+const bodyFont = Nunito({ subsets: ["latin"], variable: "--font-elxie-body", display: "swap" });
 
 export const viewport: Viewport = {
-  themeColor: "#080b14",
+  themeColor: "#F7F3EA",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   // Draw edge to edge on notched iPhones so env(safe-area-inset-*) is non-zero
   // and fixed bars can pad themselves clear of the home indicator / toolbar.
   viewportFit: "cover",
@@ -33,12 +31,12 @@ export const metadata: Metadata = {
   description: "ELXIE Robot Controller",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
     title: "ELXIE",
   },
   icons: {
-    icon: "/icon-192.png",
-    apple: "/apple-icon.png",
+    icon: [{ url: "/favicon.ico", sizes: "16x16 32x32", type: "image/x-icon" }, { url: "/brand/elxie-favicon-32.png", sizes: "32x32", type: "image/png" }],
+    apple: "/brand/elxie-apple.png",
   },
 };
 
@@ -46,16 +44,22 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${display.variable} ${bodyFont.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
-        <ClerkProvider>
-          <UserSync />
-          <BleProvider>
-            <AppShell>{children}</AppShell>
-          </BleProvider>
+        <ClerkProvider localization={{
+          signIn: { start: { title: "Log in", subtitle: "Welcome back to ELXIE.", actionLink: "Create a parent account" } },
+          signUp: { start: { title: "Create a parent account", subtitle: "Use your details. Your children won’t need a login.", actionLink: "Log in" } },
+        }}>
+          <LoginSession>
+            <UserSync />
+            <BleProvider>
+              <AppShell>{children}</AppShell>
+            </BleProvider>
+          </LoginSession>
         </ClerkProvider>
         <ServiceWorkerRegister />
+        <StarTrail />
       </body>
     </html>
   );

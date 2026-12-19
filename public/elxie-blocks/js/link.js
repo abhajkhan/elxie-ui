@@ -75,12 +75,12 @@
       if (!('serial' in navigator)) throw new Error('USB needs Chrome or Edge on a computer.');
       const port = await navigator.serial.requestPort();
       await port.open({ baudRate: 115200 });
-      try { await port.setSignals({ dataTerminalReady: false, requestToSend: false }); } catch (e) { /* not all ports */ }
+      try { await port.setSignals({ dataTerminalReady: false, requestToSend: false }); } catch { /* not all ports */ }
       const parser = new Parser((t, p) => this._onMsg(t, p), (l) => this.emit('log', l));
       const writer = port.writable.getWriter();
       const reader = port.readable.getReader();
-      this.t = { kind: 'USB', write: (b) => writer.write(b), close: async () => { try { await reader.cancel(); } catch (e) {} writer.releaseLock(); await port.close(); } };
-      (async () => { try { for (;;) { const { value, done } = await reader.read(); if (done) break; parser.feed(value); } } catch (e) {} this._lost(); })();
+      this.t = { kind: 'USB', write: (b) => writer.write(b), close: async () => { try { await reader.cancel(); } catch {} writer.releaseLock(); await port.close(); } };
+      (async () => { try { for (;;) { const { value, done } = await reader.read(); if (done) break; parser.feed(value); } } catch {} this._lost(); })();
       await new Promise((r) => setTimeout(r, 300));
       return this._hello();
     }
@@ -89,7 +89,7 @@
       const dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [SVC] }, { namePrefix: 'ELXIE' }, { namePrefix: 'Elxie' }], optionalServices: [SVC] });
       const gatt = await dev.gatt.connect();
       let svc;
-      try { svc = await gatt.getPrimaryService(SVC); } catch (e) { gatt.disconnect(); throw new Error('This Elxie does not have the Blocks firmware yet.'); }
+      try { svc = await gatt.getPrimaryService(SVC); } catch { gatt.disconnect(); throw new Error('This Elxie does not have the Blocks firmware yet.'); }
       const rx = await svc.getCharacteristic(RXU), tx = await svc.getCharacteristic(TXU);
       const parser = new Parser((t, p) => this._onMsg(t, p), (l) => this.emit('log', l));
       tx.addEventListener('characteristicvaluechanged', (e) => parser.feed(new Uint8Array(e.target.value.buffer)));

@@ -139,7 +139,7 @@ The system is built around a protocol-driven architecture. The frontend communic
 - `lib/`: challenge algorithms, persistence, and protocol helpers
 - `types/`: shared protocol types for robot communication and telemetry
 - `public/`: static assets and app metadata
-- `docs/`: supporting project documentation
+- [Documentation index](docs/README.md) for planning, gameplay, UI, firmware, testing and release
 
 ## Getting Started
 
