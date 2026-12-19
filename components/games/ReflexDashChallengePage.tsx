@@ -177,21 +177,27 @@ export default function ReflexDashChallengePage() {
     };
   }, [game]);
 
-  // Sync color mapping from game_started payload if provided by robot
-  useEffect(() => {
+  // Accumulate only new robot messages, without an extra effect/render cycle.
+  const [previousMessage, setPreviousMessage] = useState<typeof lastMessage>(null);
+  if (lastMessage !== previousMessage) {
+    setPreviousMessage(lastMessage);
     if (lastMessage && lastMessage.type === "response" && lastMessage.response === "game_started") {
       const payload = lastMessage.payload as {
         gameId?: string;
+        level?: number;
         mapping?: { go: string[]; stop: string[] };
       };
-      if (payload.mapping?.go && payload.mapping?.stop) {
+      if (payload.gameId === "reflex_dash" &&
+          (payload.level === undefined || payload.level === levelId) &&
+          payload.mapping?.go && payload.mapping?.stop) {
         setColorMapping(payload.mapping);
       }
     }
-  }, [lastMessage]);
+  }
 
-  // Sync active cue from BLE signal_change events
-  useEffect(() => {
+  const [previousSignal, setPreviousSignal] = useState<typeof signalChangeEvent>(null);
+  if (signalChangeEvent !== previousSignal) {
+    setPreviousSignal(signalChangeEvent);
     if (signalChangeEvent && signalChangeEvent.gameId === "reflex_dash") {
       setCurrentCue({
         signal: signalChangeEvent.signal,
@@ -200,7 +206,7 @@ export default function ReflexDashChallengePage() {
         phaseIndex: signalChangeEvent.phaseIndex,
       });
     }
-  }, [signalChangeEvent]);
+  }
 
   const isUnlocked = isLevelUnlocked(levelId, userProgressMap);
 

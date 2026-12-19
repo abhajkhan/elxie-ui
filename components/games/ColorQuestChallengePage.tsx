@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { ElxieRobot } from "@/components/ui/ElxieRobot";
 import SubPageHeader from "@/components/SubPageHeader";
 import ResultModal from "@/components/ResultModal";
 import { useBleContext } from "@/context/BleContext";
@@ -230,7 +231,7 @@ export default function ColorQuestChallengePage() {
 
           <div className="mt-4 flex flex-col items-start space-y-2 text-sm text-left bg-black/20 rounded-xl p-4 w-full border border-white/5">
             <p className="text-white/80">
-              <span className="inline-block w-6 text-center mr-2 text-lg">🤖</span>
+              <ElxieRobot size={24} className="mr-2" />
               <strong>Watch</strong> the colourful LEDs light up on your robot!
             </p>
             <p className="text-white/80">

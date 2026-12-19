@@ -1,0 +1,141 @@
+main.page {
+  --sky: #9adeff;
+  --mist: #e2f7ff;
+  --ledge: #84c7ea;
+  --ink: #175986;
+  margin-top: -.75rem;
+  min-height: var(--elxie-content-height);
+  padding-block: .875rem 5rem;
+  background:
+    url("/brand/play/chapter-hills.svg") center bottom / 100% 9rem no-repeat,
+    radial-gradient(circle, #ffffff80 1.5px, transparent 2px) center / 1.75rem 1.75rem,
+    linear-gradient(var(--sky), var(--mist) 23rem, #def9ee);
+}
+.page[data-chapter="2"] {
+  --sky: #ffb8d0;
+  --mist: #ffedf3;
+  --ledge: #ee9ab5;
+  --ink: #963055;
+}
+.page[data-chapter="3"] {
+  --sky: #ffcf76;
+  --mist: #fff5d5;
+  --ledge: #efb35e;
+  --ink: #854209;
+}
+.page[data-chapter="4"] {
+  --sky: #bcb7ff;
+  --mist: #efecff;
+  --ledge: #afa2e9;
+  --ink: #503b94;
+}
+.content { max-width: 30rem; margin-inline: auto; }
+.nav, .nav a, .heading, .meta, .meta strong {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+}
+.nav { justify-content: space-between; margin-bottom: 1rem; }
+.nav a {
+  min-height: var(--elxie-touch);
+  padding: .5rem .75rem;
+  background: #ffffffda;
+  border-radius: 2rem;
+  box-shadow: 0 3px var(--ledge);
+  color: var(--ink);
+  font-size: .875rem;
+  font-weight: 800;
+}
+header.banner {
+  border: 3px solid white;
+  padding: 1rem;
+  gap: 1rem;
+}
+.banner h1 {
+  font-size: clamp(1.6rem, 6.5vw, 2.25rem);
+  line-height: 1.05;
+  text-wrap: balance;
+  margin-block: .3rem;
+}
+.banner p { line-height: 1.35; }
+.heading {
+  margin: 1.75rem 0 .875rem;
+  gap: .625rem;
+  font-size: 1.25rem;
+}
+.heading span, .meta span {
+  padding: .125rem .625rem;
+  border-radius: 1rem;
+  color: white;
+  background: var(--ink);
+  font: 800 .875rem/1.35 var(--elxie-font-body);
+}
+.heading::after {
+  content: "";
+  flex: 1;
+  border-top: 3px dashed var(--ledge);
+}
+.list {
+  display: grid;
+  gap: 1.125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mission {
+  display: grid;
+  grid-template-columns: 34% minmax(0, 1fr) 2rem;
+  align-items: center;
+  gap: .875rem;
+  padding: .75rem;
+  background: white;
+  border-radius: 1.375rem;
+  box-shadow: 0 5px var(--ledge), 0 8px 12px #20406115;
+  touch-action: manipulation;
+}
+.mission:hover { outline: 2px solid var(--ink); }
+.mission:active { transform: translateY(3px); box-shadow: 0 2px var(--ledge); }
+.picture {
+  border-radius: 1rem;
+  overflow: hidden;
+  background: var(--tint);
+  box-shadow: 0 0 0 2px var(--mist);
+}
+.picture svg { display: block; height: auto; }
+.details h3 {
+  font-size: 1.175rem;
+  line-height: 1.15;
+  margin-block: .3rem .125rem;
+  overflow-wrap: anywhere;
+}
+.details p { color: var(--elxie-muted); font-size: .875rem; font-weight: 700; }
+.arrow {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: var(--mist);
+  border-radius: 50%;
+  color: var(--ink);
+  box-shadow: 0 3px var(--ledge);
+}
+.mission[data-challenge] {
+  --ledge: #eea532;
+  --ink: #804007;
+  --mist: white;
+  background: linear-gradient(115deg, #fff8d7, #ffe592);
+}
+.meta { flex-wrap: wrap; }
+.meta strong { color: var(--ink); font-size: .8rem; gap: .25rem; }
+@media (max-width: 23rem) {
+  .nav a { padding-inline: .5rem; font-size: .8125rem; }
+  .mission { gap: .5rem; padding: .625rem; grid-template-columns: 30% minmax(0, 1fr) 1.75rem; }
+  header.banner { padding: .75rem; gap: .75rem; }
+}
+@media (min-width: 50rem) {
+  .content { max-width: 56rem; }
+  .list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mission { height: 100%; }
+  header.banner { padding-inline: 2rem; }
+  .banner > span { width: 10rem; }
+  .banner p { font-size: 1rem; }
+}

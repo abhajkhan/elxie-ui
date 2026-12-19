@@ -56,6 +56,7 @@ declare global {
   }
 }
 
+import { LineReader } from "./lineReader";
 import {
   BLE_DEVICE_NAME,
   BLE_RX_CHARACTERISTIC_UUID,
@@ -98,6 +99,12 @@ function delay(ms: number): Promise<void> {
  * Responsible ONLY for Web Bluetooth GATT connection, UTF-8 data encoding/decoding,
  * write queueing, and newline message framing.
  */
+type TransportOptions = {
+  maxResponseFrameBytes?: number;
+  appWriteChunkSize?: number;
+  skipVm?: boolean;
+};
+
 export class BleTransport {
   private device: BluetoothDevice | null = null;
   private rxCharacteristic: BluetoothRemoteGATTCharacteristic | null = null;
@@ -113,6 +120,11 @@ export class BleTransport {
   private messageSubscribers: Set<MessageCallback> = new Set();
   private connectionSubscribers: Set<ConnectionCallback> = new Set();
   private vmSubscribers: Set<VmDataCallback> = new Set();
+  private readonly lineReader?: LineReader;
+
+  constructor(private readonly options: TransportOptions = {}) {
+    if (options.maxResponseFrameBytes) this.lineReader = new LineReader(options.maxResponseFrameBytes);
+  }
 
   /**
    * Returns true if connected to the BLE GATT server.
@@ -147,7 +159,7 @@ export class BleTransport {
   /**
    * Connect to the Web Bluetooth device matching Nordic UART Service (NUS).
    */
-  async connect(deviceName?: string): Promise<void> {
+  async connect(deviceName?: string, signal?: AbortSignal): Promise<void> {
     console.info("[BLE Transport] Starting Web Bluetooth connection", {
       requestedName: deviceName ?? BLE_DEVICE_NAME,
       serviceUuid: BLE_SERVICE_UUID,
@@ -162,43 +174,43 @@ export class BleTransport {
       return;
     }
 
+    signal?.throwIfAborted();
     this.rxBuffer = "";
+    this.lineReader?.reset();
 
     const targetName = deviceName ?? BLE_DEVICE_NAME;
 
-    this.device = await navigator.bluetooth.requestDevice({
+    const device = await navigator.bluetooth.requestDevice({
       filters: [{ name: targetName }],
-      optionalServices: [BLE_SERVICE_UUID, BLE_VM_SERVICE_UUID],
+      optionalServices: this.options.skipVm ? [BLE_SERVICE_UUID] : [BLE_SERVICE_UUID, BLE_VM_SERVICE_UUID],
     });
 
-    console.info("[BLE Transport] Device selected", { name: this.device.name });
+    signal?.throwIfAborted();
+    this.device = device;
+    console.info("[BLE Transport] Device selected", { name: device.name });
 
-    if (!this.device.gatt) {
+    if (!device.gatt) {
       throw new Error("Bluetooth GATT server is unavailable.");
     }
 
-    const server = await this.device.gatt.connect();
+    const server = await device.gatt.connect();
+    if (signal?.aborted) {
+      server.disconnect();
+      signal.throwIfAborted();
+    }
     console.info("[BLE Transport] GATT server connected", { connected: server.connected });
 
     const service = await server.getPrimaryService(BLE_SERVICE_UUID);
-
-    this.rxCharacteristic = await service.getCharacteristic(
-      BLE_RX_CHARACTERISTIC_UUID,
-    );
-
-    this.txCharacteristic = await service.getCharacteristic(
-      BLE_TX_CHARACTERISTIC_UUID,
-    );
-
-    await this.txCharacteristic.startNotifications();
+    const rx = await service.getCharacteristic(BLE_RX_CHARACTERISTIC_UUID);
+    const tx = await service.getCharacteristic(BLE_TX_CHARACTERISTIC_UUID);
+    await tx.startNotifications();
+    signal?.throwIfAborted();
+    this.rxCharacteristic = rx;
+    this.txCharacteristic = tx;
+    this.txCharacteristic.addEventListener("characteristicvaluechanged", this.handleNotification);
     console.info("[BLE Transport] TX notifications started");
 
-    this.txCharacteristic.addEventListener(
-      "characteristicvaluechanged",
-      this.handleNotification,
-    );
-
-    await this.attachVmService(server);
+    if (!this.options.skipVm) await this.attachVmService(server);
 
     this.device.addEventListener(
       "gattserverdisconnected",
@@ -357,9 +369,11 @@ export class BleTransport {
 
         try {
           console.debug("[BLE Transport] Writing characteristic", { channel: item.channel, bytes: item.data.byteLength });
-          if (item.channel === "vm") {
-            for (let offset = 0; offset < item.data.length; offset += BLE_VM_CHUNK_SIZE) {
-              await characteristic.writeValue(item.data.slice(offset, offset + BLE_VM_CHUNK_SIZE));
+          const chunkSize = item.channel === "vm" ? BLE_VM_CHUNK_SIZE : this.options.appWriteChunkSize;
+          if (chunkSize) {
+            for (let offset = 0; offset < item.data.length; offset += chunkSize) {
+              if (!this.isConnected()) throw new Error("BLE transport is not connected.");
+              await characteristic.writeValue(item.data.slice(offset, offset + chunkSize));
             }
           } else {
             await characteristic.writeValue(item.data.buffer as ArrayBuffer);
@@ -385,6 +399,11 @@ export class BleTransport {
 
     if (!characteristic?.value) return;
 
+    if (this.lineReader) {
+      this.lineReader.push(characteristic.value, this.emitLine);
+      return;
+    }
+
     const chunk = new TextDecoder().decode(characteristic.value);
     this.rxBuffer += chunk;
 
@@ -393,21 +412,21 @@ export class BleTransport {
       // Keep trailing incomplete fragment in rxBuffer
       this.rxBuffer = lines.pop() ?? "";
 
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (!trimmed) continue;
-        if (!trimmed.includes('"telemetry"')) {
-          console.info("[BLE Transport] Complete line received", trimmed);
-        }
+      lines.forEach(this.emitLine);
+    }
+  };
 
-        // Emit raw string to subscribers (no JSON parsing in transport)
-        for (const subscriber of this.messageSubscribers) {
-          try {
-            subscriber(trimmed);
-          } catch (err) {
-            console.error("[BLE Transport] Error in message subscriber:", err);
-          }
-        }
+  private emitLine = (line: string): void => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    if (!trimmed.includes('"telemetry"')) {
+      console.info("[BLE Transport] Complete line received", trimmed);
+    }
+    for (const subscriber of this.messageSubscribers) {
+      try {
+        subscriber(trimmed);
+      } catch (err) {
+        console.error("[BLE Transport] Error in message subscriber:", err);
       }
     }
   };
@@ -484,6 +503,7 @@ export class BleTransport {
     this.vmTxCharacteristic = null;
     this.device = null;
     this.rxBuffer = "";
+    this.lineReader?.reset();
 
     const disconnectError = new Error("BLE transport disconnected.");
     for (const write of this.writeQueue) {

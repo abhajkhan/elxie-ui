@@ -1,0 +1,230 @@
+{
+  "contract": "sync.fixture.v1",
+  "version": "0.1.0",
+  "frames": [
+    {
+      "step": "Handshake",
+      "request": {
+        "v": 1,
+        "type": "cmd",
+        "id": "h1",
+        "name": "device.hello",
+        "data": {
+          "client": {
+            "name": "elxie-ui",
+            "version": "0.1.0"
+          },
+          "protocol": {
+            "major": 1,
+            "minor": 0
+          }
+        }
+      },
+      "response": {
+        "v": 1,
+        "type": "res",
+        "id": "h1",
+        "ok": true,
+        "data": {
+          "protocol": {
+            "major": 1,
+            "minor": 0
+          },
+          "firmware": "fixture-sync-1",
+          "capabilities": [
+            "sync.fixture.v1"
+          ]
+        }
+      }
+    },
+    {
+      "step": "Begin",
+      "request": {
+        "v": 1,
+        "type": "query",
+        "id": "b1",
+        "name": "sync.fixture.begin",
+        "data": {}
+      },
+      "response": {
+        "v": 1,
+        "type": "res",
+        "id": "b1",
+        "ok": true,
+        "data": {
+          "robotId": "4242001",
+          "generation": "1",
+          "revision": "9007199254740993",
+          "transferId": "4294967297",
+          "pageCount": 2,
+          "activeProfileId": "101"
+        }
+      }
+    },
+    {
+      "step": "Maya",
+      "request": {
+        "v": 1,
+        "type": "query",
+        "id": "p0",
+        "name": "sync.fixture.page",
+        "data": {
+          "transferId": "4294967297",
+          "index": 0
+        }
+      },
+      "response": {
+        "v": 1,
+        "type": "res",
+        "id": "p0",
+        "ok": true,
+        "data": {
+          "robotId": "4242001",
+          "generation": "1",
+          "revision": "9007199254740993",
+          "transferId": "4294967297",
+          "index": 0,
+          "profile": {
+            "id": "101",
+            "stars": 1,
+            "petScore": 17
+          }
+        }
+      }
+    },
+    {
+      "step": "Arun",
+      "request": {
+        "v": 1,
+        "type": "query",
+        "id": "p1",
+        "name": "sync.fixture.page",
+        "data": {
+          "transferId": "4294967297",
+          "index": 1
+        }
+      },
+      "response": {
+        "v": 1,
+        "type": "res",
+        "id": "p1",
+        "ok": true,
+        "data": {
+          "robotId": "4242001",
+          "generation": "1",
+          "revision": "9007199254740993",
+          "transferId": "4294967297",
+          "index": 1,
+          "profile": {
+            "id": "202",
+            "stars": 3,
+            "petScore": 63
+          }
+        }
+      }
+    },
+    {
+      "step": "Local receipt after IndexedDB commit",
+      "request": {
+        "v": 1,
+        "type": "cmd",
+        "id": "a1",
+        "name": "sync.fixture.ackLocal",
+        "data": {
+          "transferId": "4294967297"
+        }
+      },
+      "response": {
+        "v": 1,
+        "type": "res",
+        "id": "a1",
+        "ok": true,
+        "data": {
+          "robotId": "4242001",
+          "generation": "1",
+          "revision": "9007199254740993",
+          "transferId": "4294967297",
+          "accepted": true
+        }
+      }
+    },
+    {
+      "step": "Old transfer after 30 seconds of inactivity",
+      "request": {
+        "v": 1,
+        "type": "query",
+        "id": "p2",
+        "name": "sync.fixture.page",
+        "data": {
+          "transferId": "4294967297",
+          "index": 0
+        }
+      },
+      "response": {
+        "v": 1,
+        "type": "res",
+        "id": "p2",
+        "ok": false,
+        "error": {
+          "code": "SESSION_EXPIRED",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "step": "Begin after USB fixture-maya-2 update",
+      "request": {
+        "v": 1,
+        "type": "query",
+        "id": "b2",
+        "name": "sync.fixture.begin",
+        "data": {}
+      },
+      "response": {
+        "v": 1,
+        "type": "res",
+        "id": "b2",
+        "ok": true,
+        "data": {
+          "robotId": "4242001",
+          "generation": "1",
+          "revision": "9007199254740994",
+          "transferId": "8589934593",
+          "pageCount": 2,
+          "activeProfileId": "101"
+        }
+      }
+    },
+    {
+      "step": "Updated Maya",
+      "request": {
+        "v": 1,
+        "type": "query",
+        "id": "p3",
+        "name": "sync.fixture.page",
+        "data": {
+          "transferId": "8589934593",
+          "index": 0
+        }
+      },
+      "response": {
+        "v": 1,
+        "type": "res",
+        "id": "p3",
+        "ok": true,
+        "data": {
+          "robotId": "4242001",
+          "generation": "1",
+          "revision": "9007199254740994",
+          "transferId": "8589934593",
+          "index": 0,
+          "profile": {
+            "id": "101",
+            "stars": 2,
+            "petScore": 17
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,21 +1,54 @@
 "use client";
-import { useAuth } from "@clerk/nextjs";
+
 import { usePathname } from "next/navigation";
-import AppHeader from "@/components/AppHeader";
-import BluetoothConnectionGate from "@/components/BluetoothConnectionGate";
-import BottomNav from "@/components/BottomNav";
 import { getShellMode } from "@/lib/ui/shellRoutes";
+import { useAuth } from "@clerk/nextjs";
+import FamilySetup from "./FamilySetup";
+import { SettingsAccess } from "./SettingsAccess";
+import dynamic from "next/dynamic";
+import { DeveloperLauncher } from "./DeveloperSlots";
+import RobotCard from "./home/RobotCard";
+import layout from "./home/HomeLayout.module.css";
+import AppChrome from "./AppChrome";
+
+const DeveloperTools = process.env.NODE_ENV === "development"
+  ? dynamic(() => import("./DeveloperControls").then(module => module.DeveloperTools))
+  : null;
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
+  const { sessionId } = useAuth();
+  const path = usePathname();
+  if (getShellMode(path) === "standalone" && !path.startsWith("/settings/")) return <>{children}</>;
+  const content = <SettingsAccess key={sessionId}><ShellContent>{children}</ShellContent></SettingsAccess>;
+  return DeveloperTools && sessionId
+    ? <DeveloperTools key={sessionId}>{content}</DeveloperTools>
+    : content;
+}
+
+function ShellContent({ children }: { children: React.ReactNode }) {
+  const { userId } = useAuth();
   const pathname = usePathname();
-  const { isSignedIn } = useAuth();
-  const mode = getShellMode(pathname);
-  if (mode === "standalone") return <>{children}</>;
-  const liveGame = /^\/playground\/[^/]+\/challenges\/[^/]+\/?$/.test(pathname);
-  const lightPage = pathname === "/" || pathname === "/settings" || pathname === "/rc-mode" || (pathname.startsWith("/playground") && !liveGame);
-  return <div className={lightPage ? "elxie-app-shell elxie-theme" : liveGame ? "elxie-app-shell elxie-arena-shell" : "elxie-app-shell"}>
-    {isSignedIn && mode === "root" && <AppHeader />}
-    <div className="elxie-app-content">{children}</div>
-    {isSignedIn && <><BottomNav /><BluetoothConnectionGate /></>}
-  </div>;
+  if (getShellMode(pathname) === "standalone") return <>{children}</>;
+
+  const home = pathname === "/";
+  if (!userId) return home ? null : <AppChrome>{children}</AppChrome>;
+
+  // Keep family and player state across tab changes, but never across sign-ins.
+  return (
+    <FamilySetup parentId={userId} home={home}>
+      {profile => (
+        <AppChrome>
+          {home ? (
+            <main className={layout.home}>
+              <RobotCard>{profile}</RobotCard>
+              <div className={`elxie-page ${layout.activities}`}>
+                <div className={`elxie-content ${layout.content}`}>{children}</div>
+              </div>
+            </main>
+          ) : children}
+          {process.env.NODE_ENV === "development" && <DeveloperLauncher />}
+        </AppChrome>
+      )}
+    </FamilySetup>
+  );
 }

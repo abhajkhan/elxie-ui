@@ -1,16 +1,12 @@
-"use client";
-import { useParams } from "next/navigation";
-import ModeCard from "@/components/ModeCard";
-import { GamePage, GameUnavailable } from "@/components/ui/GamePage";
-import { getGameDefinition } from "@/data/gameCatalog";
-export default function ModeHubPage() {
-  const game = getGameDefinition(useParams<{ mode: string }>().mode);
-  if (!game) return <GamePage title="Unknown game" backHref="/playground"><GameUnavailable title="Game not found" description="Choose another game from the Playground." /></GamePage>;
-  return <GamePage title={game.title} backHref="/playground">
-    <div><h1 className="elxie-title">{game.title}</h1><p className="elxie-caption">{game.description}</p></div>
-    {game.comingSoon ? <GameUnavailable title={game.title} description="This game is still in development." upcoming /> : <>
-      {game.trainingSteps.length > 0 && <ModeCard title="Training" description="Learn how to play." icon="training" accent={game.accent} href={`/playground/${game.slug}/training`} />}
-      {game.levels.length > 0 && <ModeCard title="Challenges" description="Choose a level and test your skills." icon="challenge" accent={game.accent} href={`/playground/${game.slug}/challenges`} />}
-    </>}
-  </GamePage>;
+import { redirect } from "next/navigation";
+import { ChapterPreview } from "@/components/adventure/ChapterPreview";
+import { MissionPreview } from "@/components/adventure/Preview";
+import { findPreview } from "@/data/adventures";
+
+export default async function PreviewPage({ params }: { params: Promise<{ mode: string }> }) {
+  const { mode } = await params;
+  const preview = findPreview(mode);
+  if (!preview) redirect("/playground");
+  if (!preview.mission) return <ChapterPreview chapter={preview.chapter} />;
+  return <MissionPreview chapter={preview.chapter} mission={preview.mission} />;
 }

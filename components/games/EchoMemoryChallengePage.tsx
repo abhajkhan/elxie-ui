@@ -68,17 +68,12 @@ export default function EchoMemoryChallengePage() {
   const [gameState, setGameState] = useState<EchoMemoryGameState>("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [dynamicMapping, setDynamicMapping] = useState<Record<string, string> | null>(null);
-  const [flashIndex, setFlashIndex] = useState<number>(0);
   const [waitTimer, setWaitTimer] = useState<number>(3);
   const [inputStep, setInputStep] = useState<number>(0);
   const [isSubmittingInput, setIsSubmittingInput] = useState<boolean>(false);
   const [stepResults, setStepResults] = useState<StepResult[]>(() =>
     Array.from({ length: levelMeta.sequenceLength }, () => ({ answered: false }))
   );
-  const [stepFeedback, setStepFeedback] = useState<{
-    correct: boolean;
-    stepIndex: number;
-  } | null>(null);
 
   const [currentResult, setCurrentResult] = useState<{
     score: number;
@@ -209,7 +204,6 @@ export default function EchoMemoryChallengePage() {
       return next;
     });
 
-    setStepFeedback({ correct: isCorrect, stepIndex: idx });
     setInputStep(idx + 1);
     setIsSubmittingInput(false);
     setGameState("INPUT");
@@ -262,7 +256,6 @@ export default function EchoMemoryChallengePage() {
         } else if (phaseLower === "flash") {
           clearTimers();
           setGameState("FLASH");
-          setFlashIndex(typeof msg.index === "number" ? msg.index : 0);
         } else if (phaseLower === "wait") {
           console.log("[EchoMemory WAIT]", msg);
           const sec = typeof msg.remainingSec === "number"
@@ -305,9 +298,7 @@ export default function EchoMemoryChallengePage() {
     setStepResults(
       Array.from({ length: levelMeta.sequenceLength }, () => ({ answered: false }))
     );
-    setStepFeedback(null);
     setInputStep(0);
-    setFlashIndex(0);
     session.reset();
     setGameState("starting");
 
@@ -352,7 +343,6 @@ export default function EchoMemoryChallengePage() {
     try {
       setGameState("CHECK");
       setIsSubmittingInput(true);
-      setStepFeedback(null);
 
       if (action === "honk") {
         await honk();

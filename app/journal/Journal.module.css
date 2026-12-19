@@ -1,0 +1,234 @@
+.journal {
+  display: grid;
+  gap: 1.375rem;
+  grid-template-columns: minmax(0, 1fr);
+  container-type: inline-size;
+}
+.journal h1 { font-size: clamp(1.625rem, 7.5cqw, 2.5rem); font-weight: 700; }
+.cover, .page {
+  border: 3px solid white;
+  border-radius: 1.625rem;
+  box-shadow: 0 5px var(--edge), 0 10px 16px #1d47762b;
+}
+.cover {
+  --edge: #d96008;
+  display: grid;
+  gap: 1rem;
+  padding: 1rem .75rem;
+  color: #542707;
+  background:
+    repeating-conic-gradient(from 12deg at 87% 35%, #ffffff21 0deg 10deg, transparent 10deg 22deg),
+    linear-gradient(#ffdf48, #ffb11a 65%, #ff8126);
+}
+.owner {
+  display: flex;
+  gap: .5rem;
+  align-items: center;
+}
+.owner h2 { font-size: clamp(1.125rem, 5.2cqw, 1.5rem); }
+.owner p { font-size: .9rem; font-weight: 800; line-height: 1.3; margin-top: .25rem; }
+.sticker {
+  flex: none;
+  width: 18%;
+  padding: .2rem;
+  rotate: -8deg;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 3px #bf530955;
+}
+.sticker img { width: 100%; height: auto; }
+.mascot { margin-left: auto; width: 25%; height: auto; rotate: 8deg; }
+.tallies {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.tallies span, .count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  border-radius: 999px;
+  padding: .375rem .75rem;
+  background: white;
+  color: var(--elxie-ink);
+  box-shadow: 0 3px #54270730;
+  font-size: clamp(.8125rem, 3.8cqw, 1rem);
+  font-weight: 800;
+}
+.tallies svg { width: 1.125rem; height: auto; color: #b95000; fill: #ffd338; }
+
+/* Each side of the Adventure painting contains two seasons. */
+.page {
+  --ink: #064eb9;
+  --bright: #108cff;
+  --edge: #0957bf;
+  --position: left top;
+  background: #cff59c url("/brand/adventure-seasons.webp") var(--position) / 201% auto no-repeat;
+}
+.page[data-page="2"] {
+  --ink: #b41546;
+  --bright: #ff4163;
+  --edge: #ca164a;
+  --position: left 74%;
+}
+.page[data-page="3"] {
+  --ink: #a33903;
+  --bright: #ff7512;
+  --edge: #c84b04;
+  --position: right 13%;
+  background-color: #ffdf91;
+}
+.page[data-page="4"] {
+  --ink: #5921ae;
+  --bright: #9956ff;
+  --edge: #642acc;
+  --position: right 82%;
+  background-color: #d9f4ff;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .75rem;
+  border-radius: 1.375rem 1.375rem 0 0;
+  background: linear-gradient(var(--bright) -45%, var(--ink));
+  border-bottom: 3px solid white;
+  color: white;
+  text-shadow: 0 2px #14204e40;
+}
+.heading h2 { font-size: clamp(1.125rem, 5.2cqw, 1.5rem); }
+.heading p { font-size: .8125rem; font-weight: 800; }
+.number, .go {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.375rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 3px #13244840;
+}
+.number {
+  background: #ffdf4a;
+  border: 2px solid white;
+  color: #663305;
+  text-shadow: none;
+  rotate: -8deg;
+  font: 600 1.25rem/1 var(--elxie-font-display);
+}
+.go { margin-left: auto; width: 2rem; }
+.go svg { width: 65%; height: auto; }
+
+.stamps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .875rem .75rem;
+  padding: 1.25rem 6% .5rem;
+}
+.stamps > a {
+  border: 2px dashed var(--ink);
+  background: #fffef8;
+  box-shadow: 0 0 0 3px white, 0 6px var(--edge), 0 9px 10px #172b4030;
+  overflow-wrap: anywhere;
+}
+.stamps > a:nth-child(odd) { rotate: -1.5deg; }
+.stamps > a:nth-child(even) { rotate: 1.5deg; }
+.stamps > a > span:first-child {
+  padding: .15rem .625rem;
+  background: var(--ink);
+  border-radius: 1rem;
+  color: white;
+}
+.stamps > a:is(:hover, :focus-visible) { background: #fff4c5; rotate: 0deg; }
+.stamps > a:active { transform: scale(.96); }
+.bonusArt, .friends {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+}
+.bonusArt { position: relative; }
+.bonusArt img { width: min(82%, 6rem); height: auto; }
+.bonusArt svg { position: absolute; top: 5%; right: 4%; fill: #ffda26; color: white; }
+.friends { gap: 3%; padding: .75rem 0 .625rem; }
+.friends img {
+  width: min(18%, 4.25rem);
+  height: auto;
+  rotate: -10deg;
+  filter: drop-shadow(0 3px 1px #22355952);
+}
+.friends img:last-child { rotate: 10deg; }
+.count { border: 2px solid var(--ink); color: var(--ink); }
+@container (max-width: 19rem) {
+  .tallies span { padding-inline: .5rem; gap: .25rem; }
+  .tallies { gap: .375rem; }
+}
+@container (min-width: 22rem) {
+  .page:not([data-page="1"]) .stamps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding-inline: 4%;
+  }
+  .page[data-page="4"] .bonusArt { grid-column: span 2; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .friends img { animation: peek 3s ease-in-out infinite; }
+  .friends img:last-child { animation-delay: -1.5s; }
+  @keyframes peek { 50% { transform: translateY(-4px) rotate(6deg); } }
+}
+
+.stamps > a[data-earned] {
+  background: linear-gradient(#fffbe2, #ffe48a);
+  border-style: solid;
+  outline: 2px dashed #c97913;
+  outline-offset: -6px;
+}
+.stamps > a[data-earned]:focus-visible {
+  outline: 3px solid var(--elxie-ink);
+  outline-offset: 3px;
+}
+.stamps > a[data-locked] { background: #f5f8fc; border-color: #8b99aa; }
+.stamps > a[data-locked] > span:first-child { background: #526580; }
+
+/* Desktop: a wide cover banner, then the chapter pages in two rows.
+   Each page gets the columns that fill exactly two rows of stamps, so the pages in
+   a row share a height: 4 → 2×2, 6 → 3×2, 5 + art → 3×2, 7 + art → 4×2. */
+@media (min-width: 60rem) and (orientation: landscape) {
+  .journal {
+    max-width: 84rem;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 1.75rem 1.5rem;
+  }
+  .journal > h1, .cover { grid-column: 1 / -1; }
+  .cover {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1rem 1.5rem;
+  }
+  .owner { gap: 1.25rem; }
+  .owner h2 { font-size: 1.75rem; }
+  .owner p { font-size: 1rem; }
+  .sticker { width: 5.5rem; }
+  .mascot { width: 7rem; }
+  .tallies { flex-direction: column; align-items: stretch; }
+  .tallies span { font-size: 1.0625rem; padding: .5rem 1.125rem; }
+
+  .page {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+  }
+  .page[data-page="1"], .page[data-page="3"] { grid-column: span 5; }
+  .page[data-page="2"], .page[data-page="4"] { grid-column: span 7; }
+  .page .stamps {
+    align-content: center;
+    gap: 1.125rem 1rem;
+    padding: 1.5rem 5% .75rem;
+  }
+  .page[data-page="1"] .stamps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .page[data-page="2"] .stamps, .page[data-page="3"] .stamps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .page[data-page="4"] .stamps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .page[data-page="4"] .bonusArt { grid-column: auto; }
+}

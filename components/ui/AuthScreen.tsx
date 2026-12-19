@@ -1,27 +1,42 @@
 import type { ReactNode } from "react";
-import { ElxieRobot } from "./ElxieRobot";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import styles from "./AuthScreen.module.css";
 
 export const authAppearance = {
+  variables: {
+    colorPrimary: "#172B40",
+    colorForeground: "#172B40",
+    colorMutedForeground: "#536171",
+    colorBackground: "#F7F3EA",
+    colorInput: "#FFFFFF",
+    fontFamily: "var(--elxie-font-body)",
+    borderRadius: "14px",
+  },
   elements: {
-    rootBox: "w-full max-w-sm",
-    cardBox: "w-full max-w-sm shadow-none",
-    card: "w-full rounded-3xl border border-[#E6DFD0] bg-white shadow-none",
-    headerTitle: "text-[#172B40] font-bold",
-    headerSubtitle: "text-[#536171]",
-    socialButtonsBlockButton: "min-h-12 rounded-xl border-[#817B70] bg-white text-[#172B40]",
-    formButtonPrimary: "min-h-12 rounded-xl bg-[#172B40] text-white font-bold hover:bg-[#276D65]",
-    footerActionLink: "text-[#276D65] underline",
-    formFieldInput: "min-h-12 rounded-xl border-[#817B70] bg-white text-[#172B40]",
-    identityPreviewText: "text-[#172B40]",
-    identityPreviewEditButtonIcon: "text-[#276D65]",
+    rootBox: { width: "100%" },
+    cardBox: { width: "100%", boxShadow: "none" },
+    card: { padding: "1.25rem 0.625rem", boxShadow: "none" },
+    headerTitle: { fontFamily: "var(--elxie-font-display)", fontSize: "1.625rem", fontWeight: 600 },
+    headerSubtitle: { fontSize: "1rem" },
+    formFieldLabel: { fontSize: "0.875rem", fontWeight: 800 },
+    formFieldInput: { minHeight: "3rem", fontSize: "1rem", border: "1.5px solid #E6DFD0" },
+    socialButtonsBlockButton: { minHeight: "3rem", background: "white" },
+    formButtonPrimary: { minHeight: "3rem", fontSize: "1rem", fontWeight: 800 },
+    footer: { background: "transparent", paddingInline: 0 },
+    footerActionLink: { color: "#276D65", fontWeight: 800 },
   },
 };
 
-export function AuthScreen({ description, children }: { description: string; children: ReactNode }) {
-  return <main className="elxie-theme elxie-screen elxie-auth">
-    <div className="elxie-content elxie-stack">
-      <div className="elxie-auth-heading"><ElxieRobot size={112} floating /><h1 className="elxie-title">ELXIE</h1><p className="elxie-caption">{description}</p></div>
-      <div className="elxie-auth-form">{children}</div>
-    </div>
-  </main>;
+export function AuthScreen({ children }: { children: ReactNode }) {
+  return (
+    <main className={`elxie-theme ${styles.screen}`}>
+      <div className={styles.form}>
+        <Link className={styles.back} href="/welcome">
+          <ArrowLeft size={20} aria-hidden="true" /> Back
+        </Link>
+        {children}
+      </div>
+    </main>
+  );
 }

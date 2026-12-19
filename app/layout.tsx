@@ -6,10 +6,13 @@ import "./elxie-design.css";
 import "./mobile-shell.css";
 import "./core-screens.css";
 import "./game-screens.css";
+import "./star-cursor.css";
 import { BleProvider } from "@/context/BleContext";
+import LoginSession from "@/components/LoginSession";
 import AppShell from "@/components/AppShell";
 import UserSync from "@/components/UserSync";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
+import StarTrail from "@/components/StarTrail";
 
 const display = Fredoka({ subsets: ["latin"], variable: "--font-elxie-display", display: "swap" });
 const bodyFont = Nunito({ subsets: ["latin"], variable: "--font-elxie-body", display: "swap" });
@@ -44,13 +47,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${display.variable} ${bodyFont.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
-        <ClerkProvider>
-          <UserSync />
-          <BleProvider>
-            <AppShell>{children}</AppShell>
-          </BleProvider>
+        <ClerkProvider localization={{
+          signIn: { start: { title: "Log in", subtitle: "Welcome back to ELXIE.", actionLink: "Create a parent account" } },
+          signUp: { start: { title: "Create a parent account", subtitle: "Use your details. Your children won’t need a login.", actionLink: "Log in" } },
+        }}>
+          <LoginSession>
+            <UserSync />
+            <BleProvider>
+              <AppShell>{children}</AppShell>
+            </BleProvider>
+          </LoginSession>
         </ClerkProvider>
         <ServiceWorkerRegister />
+        <StarTrail />
       </body>
     </html>
   );

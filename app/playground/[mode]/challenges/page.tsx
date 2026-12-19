@@ -1,38 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useParams } from "next/navigation";
 import LevelCard from "@/components/LevelCard";
 import { GamePage, GameUnavailable } from "@/components/ui/GamePage";
 import { getGameDefinition } from "@/data/gameCatalog";
-import { fetchAndSyncProgress, readLocalProgress } from "@/lib/progressStore";
-import type { LevelProgress } from "@/types/colourQuest";
+import { fetchAndSyncProgress } from "@/lib/progressStore";
+import { useLocalProgress } from "@/lib/useLocalProgress";
 
 export default function ChallengesPage() {
   const params = useParams<{ mode: string }>();
   const game = getGameDefinition(params.mode);
 
-  // Initialize with empty record for SSR hydration consistency
-  const [userProgress, setUserProgress] = useState<Record<number, LevelProgress>>({});
+  const userProgress = useLocalProgress(game?.slug ?? params.mode);
 
   useEffect(() => {
-    if (!game) return;
-
-    // 1. Instantly populate state from local storage cache on client mount
-    const localProgress = readLocalProgress(game.slug);
-    setUserProgress(localProgress);
-
-    // 2. Sync with server in background
-    if (!game.progressSupported) return;
-    let mounted = true;
-    fetchAndSyncProgress(game.slug)
-      .then((data) => {
-        if (mounted && data.levels) setUserProgress(data.levels);
-      })
+    if (!game?.progressSupported) return;
+    // Sync writes through the store and notifies progress subscribers.
+    void fetchAndSyncProgress(game.slug)
       .catch((error) => console.warn("[CHALLENGES] Progress sync error:", error));
-    return () => {
-      mounted = false;
-    };
   }, [game]);
 
   if (!game) return <GamePage title="Unknown game" backHref="/playground"><GameUnavailable title="Game not found" description="Choose another game from the Playground." /></GamePage>;

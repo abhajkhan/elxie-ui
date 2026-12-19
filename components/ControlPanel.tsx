@@ -43,7 +43,11 @@ import ColorWheelModal from "@/components/ColorWheelModal";
 import { useBleControls } from "@/context/BleContext";
 import { JoyStickDir } from "@/types/protocol";
 import { ElxieRobot } from "@/components/ui/ElxieRobot";
-import { Button, Card, StatusPill } from "@/components/ui/primitives";
+import { RideStage, setRideMotion } from "@/components/ride/RideStage";
+import ride from "@/components/ride/RideControls.module.css";
+import { useMockRide } from "@/components/ride/useMockRide";
+import { useRidePreview } from "@/components/DeveloperSlots";
+import { Card, StatusPill } from "@/components/ui/primitives";
 
 type ControlPanelMode = "free-ride" | "training" | "challenge";
 
@@ -133,13 +137,6 @@ function ObstacleIndicator({
   );
 }
 
-function SensorStatus({ label, detected }: { label: string; detected?: boolean | null }) {
-  return <div className="elxie-sensor-status" data-detected={detected === true || undefined}>
-    <span>{label}</span>
-    <strong>{detected == null ? "Waiting" : detected ? "Obstacle" : "Clear"}</strong>
-  </div>;
-}
-
 export default function ControlPanel({
   mode = "free-ride",
   onInputDirection,
@@ -163,8 +160,18 @@ export default function ControlPanel({
   });
 
   const activeMovementDirection = useRef<JoyStickDir | null>(null);
+  const rideStage = useRef<HTMLDivElement>(null);
 
   const isConnected = status === "connected";
+  // Development preview only (always off in production): controls animate ELXIE on screen and never reach the robot.
+  const ridePreview = useRidePreview();
+  const companion = appearance === "companion";
+  const previewControls = companion && !isConnected && ridePreview.unlocked;
+  const controlsLive = isConnected || previewControls;
+  const steering = useRef(false);
+  const mock = useMockRide(companion && ridePreview.mock, (dx, dy) => {
+    if (!steering.current) setRideMotion(rideStage.current, dx, dy);
+  });
   const isRobotInGame = robotState === "GAME" || telemetry?.state === "GAME";
 
   const heading = telemetry?.direction ?? null;
@@ -204,6 +211,9 @@ export default function ControlPanel({
   }, [alertToast]);
 
   const handleJoystickDirection = ({ dx, dy }: JoystickDirection) => {
+    if (!controlsLive) return;
+    steering.current = Math.abs(dx) >= 0.08 || Math.abs(dy) >= 0.08;
+    setRideMotion(rideStage.current, dx, dy);
     if (!isConnected) return;
 
     const magnitude = performanceMode ? 0.9 : 0.6;
@@ -255,6 +265,8 @@ export default function ControlPanel({
   };
 
   const handleJoystickRelease = () => {
+    steering.current = false;
+    setRideMotion(rideStage.current);
     if (activeMovementDirection.current === null) return;
     activeMovementDirection.current = null;
     if (!isConnected) return;
@@ -265,6 +277,7 @@ export default function ControlPanel({
 
   const sendRgb = (r: number, g: number, b: number) => {
     setLedColor({ r, g, b });
+    if (!isConnected) return;
     void sendLedColor(r, g, b).catch((error: unknown) => {
       console.error("[CONTROL PANEL] LED command failed", error);
     });
@@ -275,6 +288,7 @@ export default function ControlPanel({
   };
 
   const sendHonk = () => {
+    if (!isConnected) return;
     void honk().catch((error: unknown) => {
       console.error("[CONTROL PANEL] Honk command failed", error);
     });
@@ -292,47 +306,60 @@ export default function ControlPanel({
       ["Front left", obstacle?.frontLeft], ["Front right", obstacle?.frontRight],
       ["Rear left", obstacle?.rearLeft], ["Rear right", obstacle?.rearRight],
     ] as const;
-    const hasObstacle = isConnected && sensors.some(([, detected]) => detected === true);
-    const pit = isConnected && telemetry?.pit.detected;
-    const sudden = isConnected && telemetry?.motion.sudden;
-    const frontDistance = isConnected ? telemetry?.distance.front : null;
-    return <section className="elxie-ride" aria-label="Free ride robot controls">
-      <div className="elxie-ride-steering elxie-stack">
-        <Card className="elxie-stack">
-          <div className="elxie-modal-heading">
-            <h2 className="elxie-section-title">Steering</h2>
-            <StatusPill tone={isConnected ? "success" : "neutral"}>{isConnected ? "Live" : "Offline"}</StatusPill>
-          </div>
-          <p className="elxie-caption">{isConnected ? "Hold and drag to move. Release to stop." : "Connect ELXIE before driving."}</p>
-          {(pit || hasObstacle || sudden || alertToast) && <div className="elxie-ride-alert" role="alert"><TriangleAlert size={20} aria-hidden="true" /><span>{pit ? "Pit detected ahead" : hasObstacle ? "Obstacle detected" : sudden ? "Sudden motion detected" : alertToast?.message}</span></div>}
-          {showJoystick && <JoystickController appearance="companion" disabled={!isConnected} onDirectionChange={handleJoystickDirection} onRelease={handleJoystickRelease} />}
-        </Card>
-        {showQuickActions && <Card className="elxie-stack">
-          <h2 className="elxie-section-title">Quick actions</h2>
-          <div className="elxie-ride-actions">
-            <Button variant="outline" disabled={!isConnected} icon={<Palette />} onClick={() => setColorWheelOpen(true)}>Lights</Button>
-            <Button variant="outline" disabled={!isConnected} icon={<Volume2 />} onClick={sendHonk}>Honk</Button>
-          </div>
-          {ledHex && <p className="elxie-caption elxie-row"><span className="elxie-led-swatch" style={{ background: ledHex }} aria-hidden="true" />Selected light: {ledHex.toUpperCase()}</p>}
-          <Button variant={performanceMode ? "secondary" : "outline"} disabled={!isConnected} fullWidth aria-pressed={performanceMode} icon={<PerformanceModeIcon size={20} />} onClick={togglePerfomanceMode}>{performanceMode ? "Performance mode: on" : "Performance mode: off"}</Button>
-        </Card>}
-      </div>
-      <Card className="elxie-ride-sensors elxie-stack">
-        <div className="elxie-modal-heading"><h2 className="elxie-section-title">Robot sensors</h2><Compass size={22} aria-hidden="true" /></div>
-        <div className="elxie-sensor-metrics">
-          <div><span>Heading</span><strong>{isConnected && heading !== null ? Math.round(heading) + "°" : "—"}</strong></div>
-          <div><span>Front distance</span><strong>{frontDistance == null ? "—" : frontDistance + " cm"}</strong></div>
+    // Mock readings (development only) stand in for the robot's while they play.
+    const readingsLive = isConnected || mock !== null;
+    const frontSensors = mock
+      ? [["Front left", mock.frontLeft], ["Front right", mock.frontRight]] as const
+      : sensors.slice(0, 2);
+    const hasObstacle = mock ? mock.frontLeft || mock.frontRight : isConnected && sensors.some(([, detected]) => detected === true);
+    const pit = mock ? mock.pit : isConnected && telemetry?.pit.detected;
+    const sudden = !mock && isConnected && telemetry?.motion.sudden;
+    const headingValue = mock ? mock.heading : isConnected ? heading : null;
+    const frontDistance = mock ? mock.distance : isConnected ? telemetry?.distance.front : null;
+    const preview = !isConnected && (previewControls || mock !== null);
+    const reading = (detected: boolean | undefined) => !readingsLive ? "—" : detected == null ? "Waiting" : detected ? "Obstacle" : "Clear";
+    return <section className={ride.ride} aria-label="Free ride robot controls">
+      <Card className={`elxie-stack ${ride.card}`}>
+        <div className="elxie-modal-heading">
+          <h2 className="elxie-section-title">Steering</h2>
+          <StatusPill tone={isConnected ? "success" : preview ? "info" : "neutral"}>{isConnected ? "Live" : preview ? "Preview" : "Offline"}</StatusPill>
         </div>
-        <div className="elxie-sensor-radar">
-          <span className="elxie-caption">Front</span>
-          <div className="elxie-sensor-grid">
-            {sensors.slice(0, 2).map(([label, detected]) => <SensorStatus key={label} label={label} detected={isConnected ? detected : undefined} />)}
-            <div className="elxie-sensor-robot"><ElxieRobot size={38} style={{ transform: `rotate(${isConnected ? heading ?? 0 : 0}deg)` }} /></div>
-            {sensors.slice(2).map(([label, detected]) => <SensorStatus key={label} label={label} detected={isConnected ? detected : undefined} />)}
+        <div className={ride.body}>
+          <div className={`elxie-stack ${ride.view}`}>
+            <div className={ride.screen}>
+              <RideStage ref={rideStage} live={controlsLive || mock !== null} />
+              <dl className={ride.readings} aria-label="Robot readings">
+                <div><dt>Heading</dt><dd>{headingValue != null ? Math.round(headingValue) + "°" : "—"}</dd></div>
+                <div><dt>Distance</dt><dd>{frontDistance == null ? "—" : frontDistance + " cm"}</dd></div>
+              </dl>
+            </div>
+            {(pit || hasObstacle || sudden || alertToast) && <div className="elxie-ride-alert" role="alert"><TriangleAlert size={20} aria-hidden="true" /><span>{pit ? "Pit detected ahead" : hasObstacle ? "Obstacle detected" : sudden ? "Sudden motion detected" : alertToast?.message}</span></div>}
+            <dl className={ride.sensors} aria-label="Front obstacle sensors">
+              {frontSensors.map(([label, detected]) => <div key={label} data-detected={(readingsLive && detected === true) || undefined}>
+                <dt>{label}</dt><dd>{reading(detected)}</dd>
+              </div>)}
+            </dl>
+            <p className="elxie-caption">{isConnected ? "Drag to drive, let go to stop. Keep ELXIE in sight."
+              : preview ? "Preview: nothing is sent to a robot." : "Connect ELXIE before driving."}</p>
           </div>
-          <span className="elxie-caption">Rear</span>
+          <div className={ride.drive}>
+            {showQuickActions && <div className={ride.actions}>
+              <button type="button" className={`${ride.action} ${ride.lights}`} disabled={!controlsLive} onClick={() => setColorWheelOpen(true)}
+                aria-label={ledHex ? `Lights, ${ledHex.toUpperCase()}` : undefined}>
+                <span className={ride.icon} style={ledHex ? { "--led": ledHex } as React.CSSProperties : undefined} data-led={ledHex ? true : undefined}><Palette aria-hidden="true" /></span>Lights
+              </button>
+              <button type="button" className={`${ride.action} ${ride.honk}`} disabled={!controlsLive} onClick={sendHonk}>
+                <span className={ride.icon}><Volume2 aria-hidden="true" /></span>Honk
+              </button>
+            </div>}
+            {showJoystick && <JoystickController appearance="companion" disabled={!controlsLive} onDirectionChange={handleJoystickDirection} onRelease={handleJoystickRelease} />}
+            {showQuickActions && <div className={ride.actions}>
+              <button type="button" className={`${ride.action} ${ride.turbo}`} disabled={!controlsLive} aria-pressed={performanceMode} aria-label="Turbo, performance mode" onClick={togglePerfomanceMode}>
+                <span className={ride.icon}><PerformanceModeIcon size={22} /></span>Turbo
+              </button>
+            </div>}
+          </div>
         </div>
-        <p className="elxie-caption">Keep ELXIE in sight and drive in a clear area.</p>
       </Card>
       {colorWheelOpen && <ColorWheelModal onClose={() => setColorWheelOpen(false)} sendRgb={sendRgb} />}
     </section>;

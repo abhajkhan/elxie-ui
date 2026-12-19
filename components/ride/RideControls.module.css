@@ -1,0 +1,131 @@
+/* Free ride: one vertical Steering card with ELXIE, front sensors and the joystick flanked by quick actions. */
+.ride { --ink: #073d9b; min-width: 0; }
+.card :global(.elxie-section-title) { font-size: 1.25rem; }
+
+/* Fill the page height: ELXIE's stage takes whatever height the controls leave. */
+.ride { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.ride .card, .ride .body, .ride .view { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.ride .card { gap: .625rem; }
+.ride .body { gap: .625rem; min-width: 0; }
+.ride .view { gap: .625rem; min-width: 0; }
+.screen { position: relative; container-type: size; display: flex; flex-direction: column; flex: 1 1 0; min-height: 6.5rem; }
+.screen > :first-child { flex: 1; height: auto; }
+.ride :global(.elxie-joystick-pad) { width: min(100%, clamp(9.5rem, 25dvh, 16rem)); }
+
+
+/* Heading and distance as large plain text, stacked in the centre of the sky above ELXIE. */
+.readings {
+  position: absolute;
+  inset: 5% 0 auto;
+  display: grid;
+  justify-items: center;
+  gap: 2cqh;
+  margin: 0;
+  text-align: center;
+  color: #6f260b;
+  text-shadow: 0 2px 0 #fff, 0 0 10px #fff;
+  pointer-events: none;
+}
+.readings dt { font-size: clamp(.6rem, min(5cqh, 4cqw), 1.05rem); font-weight: 800; line-height: 1; letter-spacing: .04em; text-transform: uppercase; opacity: .8; }
+.readings dd {
+  margin: 0;
+  font: 600 clamp(1.1rem, min(14cqh, 11cqw), 3.25rem)/1 var(--elxie-font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Front obstacle sensors under the stage. */
+.sensors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .375rem;
+  margin: 0;
+}
+.sensors > div {
+  display: grid;
+  gap: .125rem;
+  align-content: start;
+  min-width: 0;
+  padding: .4rem .2rem;
+  overflow-wrap: normal;
+  border: 2px solid #fff;
+  border-radius: .875rem;
+  background: #e5f7ff;
+  text-align: center;
+  box-shadow: 0 2px 0 #9fdcff;
+}
+.sensors dt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .2rem;
+  color: #3d5872;
+  font-size: .75rem;
+  line-height: 1.15;
+}
+.sensors dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 800;
+  font-size: clamp(.8125rem, 3.6vw, .9375rem);
+  font-variant-numeric: tabular-nums;
+}
+.sensors > [data-detected] { background: var(--elxie-danger-soft); box-shadow: 0 2px 0 var(--elxie-danger); }
+.sensors > [data-detected] dd { color: var(--elxie-danger); }
+
+/* Joystick with small golden action buttons on each side. */
+.drive {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .5rem;
+  min-width: 0;
+}
+.drive > :global(.elxie-joystick) { grid-column: 2; }
+.actions { display: grid; gap: .75rem; justify-items: center; }
+.actions:last-child { grid-column: 3; }
+.action {
+  display: grid;
+  justify-items: center;
+  gap: .2rem;
+  min-width: var(--elxie-touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: .75rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+/* Each button echoes the joystick pad: a gradient disc, white rim and golden halo. */
+.icon {
+  --from: #7d8cff;
+  --to: #2a2a8f;
+  --halo: #ffbf39;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  aspect-ratio: 1;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 28%, #ffffff40, transparent 50%),
+    linear-gradient(160deg, var(--from), var(--to));
+  color: #fff;
+  box-shadow: 0 0 0 3px var(--halo), inset 0 -4px 8px #0000002e, 0 5px 10px #2a2a8f40;
+  transition: transform .12s, box-shadow .2s;
+}
+.icon svg { width: 1.375rem; height: 1.375rem; filter: drop-shadow(0 1px 1px #00000040); }
+.lights .icon { --from: #ff7fb0; --to: #8b3fd6; }
+.honk .icon { --from: #3fe0bd; --to: #1479a8; }
+.turbo .icon { --from: #ffc23d; --to: #e5482a; }
+.icon[data-led] { --halo: var(--led); }
+.action:active:not(:disabled) .icon { transform: translateY(2px) scale(.96); }
+.action[aria-pressed="true"] .icon {
+  --halo: #fff3a6;
+  box-shadow: 0 0 0 3px var(--halo), 0 0 14px 4px #ff8a1fcc, inset 0 -4px 8px #0000002e;
+}
+.action[aria-pressed="true"] { color: #c2410c; }
+.action:focus-visible { outline: none; }
+.action:focus-visible .icon { outline: 3px solid var(--elxie-blue-ink); outline-offset: 3px; }
+.action:disabled { cursor: not-allowed; opacity: .5; }
