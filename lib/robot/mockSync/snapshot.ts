@@ -36,7 +36,7 @@ export interface FixtureCache {
 }
 
 const maxRevision = BigInt("18446744073709551615");
-function isRevision(value: string) {
+export function isUint64(value: unknown): value is string {
   return typeof value === "string" && /^(0|[1-9][0-9]{0,19})$/.test(value) && BigInt(value) <= maxRevision;
 }
 
@@ -47,11 +47,15 @@ export function isOlder(incoming: FixtureSnapshot, saved: FixtureSnapshot) {
   return BigInt(incoming.revision) < BigInt(saved.revision);
 }
 
-export async function pullFixture(source: FixtureSource, cache: FixtureCache): Promise<FixtureSnapshot> {
+export async function pullFixture(
+  source: FixtureSource,
+  cache: FixtureCache,
+  pageReceived?: (index: number) => void,
+): Promise<FixtureSnapshot> {
   const { robotId, generation, revision, transferId, pageCount, activeProfileId } = await source.begin();
-  if (robotId !== source.robotId || !transferId || !isRevision(generation) || !isRevision(revision) ||
+  if (robotId !== source.robotId || !transferId || !isUint64(generation) || !isUint64(revision) ||
       !Number.isInteger(pageCount) || pageCount < 0 || pageCount > 2) {
-    throw new Error("The mock robot returned an invalid sync session.");
+    throw new Error("The fixture robot returned an invalid sync session.");
   }
 
   const profiles: FixtureProfile[] = [];
@@ -63,13 +67,14 @@ export async function pullFixture(source: FixtureSource, cache: FixtureCache): P
         !Number.isInteger(profile.stars) || profile.stars < 0 || profile.stars > 3 ||
         !Number.isInteger(profile.petScore) || profile.petScore < 0 || profile.petScore > 100 ||
         profiles.some(item => item.id === profile.id)) {
-      throw new Error("The mock robot returned an invalid profile page.");
+      throw new Error("The fixture robot returned an invalid profile page.");
     }
     profiles.push(profile);
+    pageReceived?.(index);
   }
 
   if (activeProfileId !== null && !profiles.some(profile => profile.id === activeProfileId)) {
-    throw new Error("The mock robot’s active profile is missing.");
+    throw new Error("The fixture robot’s active profile is missing.");
   }
 
   const snapshot = { robotId, generation, revision, activeProfileId, profiles };
