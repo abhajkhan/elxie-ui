@@ -6,10 +6,9 @@ import { SettingsLock } from "./SettingsAccess";
 import { ArrowLeft, Bluetooth } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
 import { CardChoice, ProfilePicker } from "./ProfileCards";
-import { type Card, type Child, type Family } from "@/lib/family";
+import { cards, type Card, type Child, type Family } from "@/lib/family";
 import { Button, IconButton } from "./ui/primitives";
 import ProfileHome from "./ProfileHome";
-import { activeChild, type ProfileList } from "@/lib/robot/RobotLink";
 import auth from "./ui/AuthScreen.module.css";
 import styles from "./FamilySetup.module.css";
 
@@ -35,7 +34,6 @@ export default function FamilySetup({ parentId, home, children }: {
 }) {
   const ble = useBleConnection();
   const [selectedId, onSelect] = useState<string | null>(null);
-  const [snapshot, setSnapshot] = useState<ProfileList | null>(null);
   const [family, setFamily] = useState<Family>({ children: [] });
   const [step, setStep] = useState<Step>("loading");
   const [attempt, setAttempt] = useState(0);
@@ -48,24 +46,7 @@ export default function FamilySetup({ parentId, home, children }: {
     setCard(family.children.some(child => child.card === "A") ? "B" : "A");
     go("add");
   }
-  const modeKey = "elxie_profile_sim:" + parentId;
-  const [simulate, setSimulate] = useState(false);
-  function changeMode(enabled: boolean, pairRobot = false) {
-    try {
-      if (enabled) localStorage.setItem(modeKey, "on");
-      else localStorage.removeItem(modeKey);
-    } catch {
-      if (enabled) {
-        setError("Browser storage is unavailable.");
-        return;
-      }
-    }
-    if (enabled !== simulate) setSnapshot(null);
-    setSimulate(enabled);
-    setPair(pairRobot);
-    go(existing ? "home" : "add");
-  }
-  const [pair, setPair] = useState(false);
+  const [pair, setPair] = useState<string>();
   const existing = family.children.length > 0;
   const connected = ble.status === "connected" && ble.isHandshakeComplete;
   const connecting = ble.status === "connecting";
@@ -76,13 +57,12 @@ export default function FamilySetup({ parentId, home, children }: {
     requestFamily({ signal: controller.signal }).then(data => {
       if (controller.signal.aborted) return;
       setFamily(data);
-      try { setSimulate(localStorage.getItem(modeKey) === "on"); } catch { /* Storage disabled */ }
       setStep(data.children.length ? "home" : "intro");
     }).catch(() => {
       if (!controller.signal.aborted) setError("Couldn’t load your profiles. Check your connection and try again.");
     });
     return () => controller.abort();
-  }, [attempt, modeKey]);
+  }, [attempt, parentId]);
 
   function go(next: Step) {
     setError("");
@@ -95,13 +75,13 @@ export default function FamilySetup({ parentId, home, children }: {
     try {
       const data = await requestFamily({
         method, headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(method === "PATCH" ? { robotId } : { name, card, robotId: pair ? robotId : undefined }),
+        body: JSON.stringify(method === "PATCH" ? { robotId } : { name, card, robotId: pair === robotId ? pair : undefined }),
       });
-      setSnapshot(null);
       setFamily(data);
+      if (method === "POST") onSelect(data.children.find(child => child.card === card)?.childId ?? null);
       setName("");
-      setPair(false);
-      go(method === "POST" ? "profiles" : "home");
+      setPair(undefined);
+      go("home");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn’t save. Try again.");
     } finally {
@@ -126,7 +106,7 @@ export default function FamilySetup({ parentId, home, children }: {
 
   if (!home) {
     const child = family.children.find(item => item.childId === selectedId)
-      ?? activeChild(family.children, snapshot?.activeCardId ?? null);
+      ?? family.children[0];
     return <ExplorerContext.Provider value={child ?? null}>{children(null)}</ExplorerContext.Provider>;
   }
 
@@ -147,8 +127,8 @@ export default function FamilySetup({ parentId, home, children }: {
       content = <>
         <ol className={styles.steps}>
           <li>Connect ELXIE now or later.</li>
-          <li>Name your child’s profile and choose a card.</li>
-          <li>Tap their card to start playing.</li>
+          <li>Name your child’s profile and choose their physical card.</li>
+          <li>Insert the matching card into ELXIE to select a linked profile.</li>
         </ol>
         <Button onClick={() => go("connect")}>Let’s start</Button>
       </>;
@@ -160,7 +140,8 @@ export default function FamilySetup({ parentId, home, children }: {
         {existing && robotId && family.robotId && family.robotId !== robotId && <p>This will replace the saved robot for your family.</p>}
         <Button disabled={busy} onClick={() => {
           if (existing && robotId) return void save("PATCH");
-          changeMode(false, !!robotId);
+          setPair(robotId);
+          go(existing ? "home" : "add");
         }}>{existing && robotId ? "Use this ELXIE" : "Continue"}</Button>
         <Button disabled={busy} variant="outline" onClick={ble.disconnect}>Disconnect</Button>
       </> : <>
@@ -169,8 +150,7 @@ export default function FamilySetup({ parentId, home, children }: {
         <Button disabled={connecting} icon={<Bluetooth />} onClick={connect}>
           {connecting ? "Connecting…" : error ? "Try again" : "Find ELXIE"}
         </Button>
-        {!existing && <Button disabled={connecting} variant="outline" onClick={() => changeMode(false)}>Connect later</Button>}
-        <Button disabled={connecting} variant="ghost" onClick={() => changeMode(true)}>Use robot simulator</Button>
+        {!existing && <Button disabled={connecting} variant="outline" onClick={() => { setPair(undefined); go("add"); }}>Connect later</Button>}
       </>;
       break;
     case "add":
@@ -180,8 +160,7 @@ export default function FamilySetup({ parentId, home, children }: {
           <input required maxLength={14} autoComplete="off" placeholder="Enter a name" value={name} onChange={event => setName(event.target.value)} />
         </label>
         <CardChoice profiles={family.children} value={card} onChange={setCard} />
-        <p className={styles.registration}>{simulate ? "The simulator will register this card automatically." :
-          "This card will register when a compatible ELXIE connects."}</p>
+        <p className={styles.registration}>Save the profile for the {cards[card]} card. ELXIE must confirm the physical card link before it can use this profile.</p>
         <Button className={styles.saveProfile} type="submit" disabled={busy || !name.trim()}>{busy ? "Saving…" : "Save profile"}</Button>
       </form>;
       break;
@@ -191,8 +170,7 @@ export default function FamilySetup({ parentId, home, children }: {
     case "home":
       return children(<>
         {error && <p role="alert">{error}</p>}
-        {existing ? <ProfileHome key={simulate ? "sim" : "live"} parentId={parentId} family={family} simulate={simulate}
-          snapshot={snapshot} setSnapshot={setSnapshot}
+        {existing ? <ProfileHome family={family} onConnect={() => go("connect")}
           selectedId={selectedId} onSwitch={() => go("profiles")}
           onAdd={addChild} />
           : <div className="elxie-modal-heading"><Button variant="outline" onClick={() => { go("loading"); setAttempt(attempt + 1); }}>Reload profiles</Button><SettingsLock /></div>}

@@ -1,120 +1,108 @@
 "use client";
 
-import { Animal } from "./ProfileCards";
-import styles from "./FamilySetup.module.css";
-import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
-import { Plus, Users } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Bluetooth, Plus, Users } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
-import { cards, type Family } from "@/lib/family";
-import { activeChild, cardIds, syncProfiles, type ProfileList } from "@/lib/robot/RobotLink";
-import { SimRobot } from "@/lib/robot/sim/SimRobot";
-import { SimRobotLink } from "@/lib/robot/sim/SimRobotLink";
+import { cards, type Child, type Family } from "@/lib/family";
+import { activeChild, hasProfile, type ProfileList, type RobotLink } from "@/lib/robot/RobotLink";
+import { Animal } from "./ProfileCards";
 import { SettingsLock } from "./SettingsAccess";
 import { Button, Card, IconButton } from "./ui/primitives";
+import styles from "./FamilySetup.module.css";
 
 type Props = {
-  parentId: string;
   family: Family;
-  snapshot: ProfileList | null;
-  setSnapshot: Dispatch<SetStateAction<ProfileList | null>>;
-  simulate: boolean;
-  onAdd: () => void;
   selectedId: string | null;
   onSwitch: () => void;
+  onAdd: () => void;
+  onConnect: () => void;
 };
 
-export default function ProfileHome({ parentId, family, snapshot, setSnapshot, simulate, onAdd, selectedId, onSwitch }: Props) {
+export default function ProfileHome({ family, selectedId, onSwitch, onAdd, onConnect }: Props) {
   const ble = useBleConnection();
   const paired = !!family.robotId && ble.deviceInfo?.deviceId === family.robotId;
-  const live = paired ? ble.profileLink : null;
-  const [error, setError] = useState("");
+  const link = paired && ble.isHandshakeComplete ? ble.profileLink : null;
+  const child = family.children.find(item => item.childId === selectedId) ?? family.children[0];
+  const cardName = cards[child.card];
+
+  return <section className="elxie-stack" aria-label="Child profile">
+    <div className={styles.explorer}>
+      <Animal card={child.card} />
+      <div className="min-w-0">
+        <span className="elxie-caption">Explorer · {cardName}</span>
+        <h1 className="elxie-section-title">{child.name}</h1>
+      </div>
+      <IconButton label="Switch profiles" title="Switch profiles" icon={<Users />} onClick={onSwitch} />
+      <SettingsLock />
+    </div>
+    {link ? <CardStatus link={link} child={child} family={family} /> :
+      <Card tone="amber" className="elxie-stack">
+        <p role="status">{paired && ble.isHandshakeComplete
+          ? `Card status unavailable. This ELXIE doesn’t support checking the ${cardName} card.`
+          : `Connect your ELXIE to check the ${cardName} card.`}</p>
+        {(!paired || !ble.isHandshakeComplete) &&
+          <Button variant="outline" icon={<Bluetooth />} onClick={onConnect}>Connect ELXIE</Button>}
+      </Card>}
+    {family.children.length === 1 && <Button variant="outline" icon={<Plus />} onClick={onAdd}>Add a second child</Button>}
+  </section>;
+}
+
+function CardStatus({ link, child, family }: { link: RobotLink; child: Child; family: Family }) {
   const [attempt, setAttempt] = useState(0);
-  const key = "elxie_last_card:" + parentId + ":" + family.robotId;
+  const [result, setResult] = useState<{ link: RobotLink; attempt: number; profiles: ProfileList | null }>();
+  const current = result?.link === link && result.attempt === attempt ? result : undefined;
 
   useEffect(() => {
     let disposed = false;
     let running = false;
     let queued = false;
-    let unsubscribe: (() => void) | undefined;
 
-    function cachedProfile(): ProfileList {
-      let cached = null;
-      try {
-        if (!simulate && family.robotId) cached = localStorage.getItem(key);
-      } catch { /* Browser storage is optional for live profiles. */ }
-      return { profiles: [], activeCardId: cached, activeCardSource: cached ? "restored" : "default" };
-    }
-
-    function failed(message: string) {
+    async function refresh() {
       if (disposed) return;
-      const fallback = cachedProfile();
-      setSnapshot(previous => previous ?? fallback);
-      setError(message);
-    }
-
-    async function start() {
-      if (disposed) return;
-      const simulator = simulate ? new SimRobotLink(new SimRobot(localStorage, parentId)) : null;
-      const link = simulator ?? live;
-      if (!link) {
-        setSnapshot(cachedProfile());
+      if (running) {
+        queued = true;
         return;
       }
 
-      async function refresh() {
-        if (!link || disposed) return;
-        if (running) { queued = true; return; }
-        running = true;
-        try {
-          const state = await syncProfiles(link, family.children);
-          if (disposed) return;
-          setSnapshot(state);
-          setError("");
-          if (!simulate) {
-            try {
-              if (state.activeCardId) localStorage.setItem(key, state.activeCardId);
-              else localStorage.removeItem(key);
-            } catch { /* Live state still works */ }
-          }
-        } catch {
-          failed("Couldn’t sync the profile cards. Your profiles are saved.");
-        } finally {
-          running = false;
-          if (queued) { queued = false; void refresh(); }
+      running = true;
+      try {
+        const profiles = await link.listProfiles();
+        if (!disposed) setResult({ link, attempt, profiles });
+      } catch {
+        if (!disposed) setResult({ link, attempt, profiles: null });
+      } finally {
+        running = false;
+        if (queued) {
+          queued = false;
+          void refresh();
         }
       }
-
-      unsubscribe = link.onProfileChange(refresh);
-      await refresh();
     }
 
-    void Promise.resolve().then(start).catch(() => {
-      failed("The simulator needs browser storage.");
-    });
-    return () => { disposed = true; unsubscribe?.(); };
-  }, [attempt, family, key, live, parentId, setSnapshot, simulate]);
+    const unsubscribe = link.onProfileChange(refresh);
+    void refresh();
+    return () => { disposed = true; unsubscribe(); };
+  }, [attempt, link]);
 
-  const robotChild = activeChild(family.children, snapshot?.activeCardId ?? null);
-  const child = family.children.find(item => item.childId === selectedId) ?? robotChild;
-  const registered = snapshot?.profiles.some(p => p.cardId === cardIds[child.card]);
-  return <section className="elxie-stack" aria-label="Child profile">
-    {snapshot && <>
-      <div className={styles.explorer} aria-live="polite">
-        <Animal card={child.card} />
-        <div className="min-w-0">
-          <span className="elxie-caption">Explorer · {cards[child.card]}</span>
-          <h1 className="elxie-section-title">{child.name}</h1>
-        </div>
-        <IconButton label="Switch profiles" title="Switch profiles" icon={<Users />} onClick={onSwitch} />
-        <SettingsLock />
-      </div>
-      {registered && snapshot.activeCardId && snapshot.activeCardId !== cardIds[child.card] &&
-        <Card tone="amber" role="status">{simulate ? "The simulator" : "ELXIE"} has the {cards[robotChild.card]} card. Insert the {cards[child.card]} card to play as {child.name}.</Card>}
-      {family.children.length === 1 && <Button variant="outline" icon={<Plus />} onClick={onAdd}>Add a second child</Button>}
-    </>}
-    {!snapshot && !error && <p role="status">Opening profile…</p>}
-    {error && <div role="alert" className="elxie-stack"><p>{error}</p>
-      <Button variant="outline" onClick={() => { setError(""); setAttempt(attempt + 1); }}>Retry card sync</Button>
-    </div>}
-  </section>;
+  const cardName = cards[child.card];
+  if (!current) return <p role="status">Checking the {cardName} card…</p>;
+  const state = current.profiles;
+  if (!state) return <Card tone="amber" className="elxie-stack">
+    <p role="alert">Couldn’t check the {cardName} card.</p>
+    <Button variant="outline" onClick={() => setAttempt(value => value + 1)}>Check card again</Button>
+  </Card>;
+
+  if (!hasProfile(state, child.card)) return <Card tone="amber" className="elxie-stack">
+    <p role="status">{cardName} card link pending. Insert the matching card into ELXIE and check again.</p>
+    <Button variant="outline" onClick={() => setAttempt(value => value + 1)}>Check card again</Button>
+  </Card>;
+
+  const match = activeChild(family.children, state.activeCardId);
+  const robotChild = match && hasProfile(state, match.card) ? match : undefined;
+  if (robotChild?.childId === child.childId) return <p role="status">{cardName} card recognized · Active on ELXIE</p>;
+
+  return <Card tone="amber" role="status">
+    {robotChild ? `${robotChild.name} is active on ELXIE.` : "ELXIE’s active profile is unknown."}
+    {" "}Insert the {cardName} card to play as {child.name}.
+  </Card>;
 }

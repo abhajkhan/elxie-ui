@@ -21,14 +21,19 @@ export function profileFor(card: Card): Profile {
 }
 
 export function activeChild(children: Child[], id: string | null) {
-  return children.find(child => cardIds[child.card] === id) ?? children[0];
+  return children.find(child => cardIds[child.card] === id);
+}
+
+export function hasProfile(state: ProfileList, card: Card) {
+  const profile = profileFor(card);
+  return state.profiles.some(p => p.cardId === profile.cardId && p.slot === profile.slot);
 }
 
 export async function syncProfiles(link: RobotLink, children: Child[]) {
   let state = await link.listProfiles();
   for (const child of children) {
     const profile = profileFor(child.card);
-    if (state.profiles.some(p => p.cardId === profile.cardId && p.slot === profile.slot)) continue;
+    if (hasProfile(state, child.card)) continue;
     if (state.profiles.some(p => p.cardId === profile.cardId || p.slot === profile.slot)) {
       throw new Error("This ELXIE already has a different card in that slot.");
     }
@@ -37,7 +42,7 @@ export async function syncProfiles(link: RobotLink, children: Child[]) {
       throw new Error("ELXIE couldn’t register the card.");
     }
     state = await link.listProfiles();
-    if (!state.profiles.some(p => p.cardId === profile.cardId && p.slot === profile.slot)) {
+    if (!hasProfile(state, child.card)) {
       throw new Error("ELXIE hasn’t confirmed the card yet.");
     }
   }

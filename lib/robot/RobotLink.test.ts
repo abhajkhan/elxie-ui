@@ -49,7 +49,8 @@ test("card events survive restart and sign-in and stay isolated by parent", asyn
   assert.equal(activeChild(children, restored.activeCardId), children[1]);
   const other = new SimRobotLink(new SimRobot(storage, "q"));
   assert.equal((await syncProfiles(other, children)).activeCardId, cardIds.A);
-  assert.equal(activeChild(children.slice(0, 1), restored.activeCardId), children[0]);
+  assert.equal(activeChild(children.slice(0, 1), restored.activeCardId), undefined);
+  assert.equal(activeChild(children, null), undefined);
 });
 
 test("invalid slots, conflicting assignments and rejected registrations cannot confirm a card", async () => {
