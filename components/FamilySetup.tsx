@@ -110,7 +110,7 @@ export default function FamilySetup({ parentId, home, children }: {
     return <ExplorerContext.Provider value={child ?? null}>{children(null)}</ExplorerContext.Provider>;
   }
 
-  const back = step === "connect" ? (existing ? "home" : "intro")
+  const back = step === "connect" ? (existing ? "profiles" : "intro")
     : step === "add" ? (existing ? "profiles" : "connect") : null;
   const progress = ["intro", "connect", "add"].indexOf(step);
   const face = step === "connect" ? (connected ? "excited" : connecting ? "thinking" : error ? "confused" : "curious")
@@ -166,11 +166,12 @@ export default function FamilySetup({ parentId, home, children }: {
       break;
     case "profiles":
       return <ProfilePicker profiles={family.children} onBack={() => go("home")}
-        onPick={id => { onSelect(id); go("home"); }} onAdd={addChild} />;
+        onPick={id => { onSelect(id); go("home"); }} onAdd={addChild}
+        onConnect={!robotId || robotId !== family.robotId ? () => go("connect") : undefined} />;
     case "home":
       return children(<>
         {error && <p role="alert">{error}</p>}
-        {existing ? <ProfileHome family={family} onConnect={() => go("connect")}
+        {existing ? <ProfileHome family={family}
           selectedId={selectedId} onSwitch={() => go("profiles")}
           onAdd={addChild} />
           : <div className="elxie-modal-heading"><Button variant="outline" onClick={() => { go("loading"); setAttempt(attempt + 1); }}>Reload profiles</Button><SettingsLock /></div>}

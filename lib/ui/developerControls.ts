@@ -33,7 +33,7 @@ export type MockRide = {
   distance: number;
   frontLeft: boolean;
   frontRight: boolean;
-  pit: boolean;
+  suddenMotion: boolean;
   /** Pretend joystick position for ELXIE's stage, as from the joystick: dy > 0 is forward. */
   dx: number;
   dy: number;
@@ -46,7 +46,8 @@ const MOCK_LOOP = MOCK_DRIVE.reduce((total, [ms]) => total + ms, 0);
 /** Development-only pretend robot readings, `ms` after the mock started. Never sent to or stored for a robot. */
 export function mockRideAt(ms: number): MockRide {
   const t = Math.max(0, ms);
-  let into = t % MOCK_LOOP;
+  const loopTime = t % MOCK_LOOP;
+  let into = loopTime;
   const [, dx, dy] = MOCK_DRIVE.find(([duration]) => (into -= duration) < 0) ?? MOCK_DRIVE[0];
   const distance = Math.round(45 + 35 * Math.sin(t / 1600));
   const near = distance < 22;
@@ -56,7 +57,7 @@ export function mockRideAt(ms: number): MockRide {
     distance,
     frontLeft: near && leftSide,
     frontRight: near && !leftSide,
-    pit: t % 20000 >= 16000 && t % 20000 < 17500,
+    suddenMotion: loopTime >= 3000 && loopTime < 6000,
     dx,
     dy,
   };

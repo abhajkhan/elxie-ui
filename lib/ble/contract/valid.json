@@ -1,0 +1,561 @@
+[
+  {
+    "note": "handshake",
+    "frame": {
+      "v": 1,
+      "type": "cmd",
+      "id": "h1",
+      "name": "device.hello",
+      "data": {
+        "client": {
+          "name": "elxie-pwa",
+          "version": "0.1.0"
+        },
+        "protocol": {
+          "major": 1,
+          "minor": 0
+        }
+      }
+    }
+  },
+  {
+    "note": "handshake response",
+    "to": "device.hello",
+    "frame": {
+      "v": 1,
+      "type": "res",
+      "id": "h1",
+      "ok": true,
+      "data": {
+        "protocol": {
+          "major": 1,
+          "minor": 0
+        },
+        "firmware": "3.0.0",
+        "capabilities": [
+          "activity.freeRide",
+          "control.app",
+          "telemetry.status",
+          "telemetry.sensors",
+          "feedback.honk",
+          "feedback.led"
+        ]
+      }
+    }
+  },
+  {
+    "note": "version mismatch",
+    "to": "device.hello",
+    "frame": {
+      "v": 1,
+      "type": "res",
+      "id": "h2",
+      "ok": false,
+      "error": {
+        "code": "VERSION_MISMATCH",
+        "retryable": false
+      }
+    }
+  },
+  {
+    "note": "state query",
+    "frame": {
+      "v": 1,
+      "type": "query",
+      "id": "q1",
+      "name": "device.getState",
+      "data": {}
+    }
+  },
+  {
+    "note": "state response, remote absent",
+    "to": "device.getState",
+    "frame": {
+      "v": 1,
+      "type": "res",
+      "id": "q1",
+      "ok": true,
+      "data": {
+        "activity": "idle",
+        "owner": "none",
+        "remoteConnected": false,
+        "robotBatteryPct": 80,
+        "remoteBatteryPct": null
+      }
+    }
+  },
+  {
+    "note": "start free ride",
+    "frame": {
+      "v": 1,
+      "type": "cmd",
+      "id": "fr-1",
+      "name": "activity.startFreeRide",
+      "data": {}
+    }
+  },
+  {
+    "note": "start free ride ack",
+    "to": "activity.startFreeRide",
+    "frame": {
+      "v": 1,
+      "type": "res",
+      "id": "fr-1",
+      "ok": true,
+      "data": {
+        "activity": "freeRide"
+      }
+    }
+  },
+  {
+    "note": "start free ride busy",
+    "to": "activity.startFreeRide",
+    "frame": {
+      "v": 1,
+      "type": "res",
+      "id": "fr-2",
+      "ok": false,
+      "error": {
+        "code": "BUSY",
+        "retryable": false
+      }
+    }
+  },
+  {
+    "note": "stop free ride",
+    "frame": {
+      "v": 1,
+      "type": "cmd",
+      "id": "fr-3",
+      "name": "activity.stopFreeRide",
+      "data": {}
+    }
+  },
+  {
+    "note": "stop free ride ack",
+    "to": "activity.stopFreeRide",
+    "frame": {
+      "v": 1,
+      "type": "res",
+      "id": "fr-3",
+      "ok": true,
+      "data": {
+        "activity": "idle"
+      }
+    }
+  },
+  {
+    "note": "stop free ride while app owns control",
+    "to": "activity.stopFreeRide",
+    "frame": {
+      "v": 1,
+      "type": "res",
+      "id": "fr-4",
+      "ok": false,
+      "error": {
+        "code": "INVALID_STATE",
+        "retryable": false
+      }
+    }
+  },
+  {
+    "note": "stop free ride started by someone else",
+    "to": "activity.stopFreeRide",
+    "frame": {
+      "v": 1,
+      "type": "res",
+      "id": "fr-5",
+      "ok": false,
+      "error": {
+        "code": "CONTROL_DENIED",
+        "retryable": false
+      }
+    }
+  },
+  {
+    "note": "acquire",
+    "frame": {
+      "v": 1,
+      "type": "cmd",
+      "id": "a1",
+      "name": "control.acquire",
+      "data": {}
+    }
+  },
+  {
+    "note": "acquire ack",
+    "to": "control.acquire",
+    "frame": {
+      "v": 1,
+      "type": "res",
+      "id": "a1",
+      "ok": true,
+      "data": {
+        "sessionId": "s17",
+        "leaseMs": 300,
+        "previousOwner": "remote",
+        "sessionIdleMs": 10000
+      }
+    }
+  },
+  {
+    "note": "acquire outside free ride",
+    "to": "control.acquire",
+    "frame": {
+      "v": 1,
+      "type": "res",
+      "id": "a2",
+      "ok": false,
+      "error": {
+        "code": "INVALID_STATE",
+        "retryable": false
+      }
+    }
+  },
+  {
+    "note": "drive",
+    "frame": {
+      "v": 1,
+      "type": "stream",
+      "name": "control.drive",
+      "data": {
+        "sessionId": "s17",
+        "seq": 105,
+        "x": 350,
+        "y": 800
+      }
+    }
+  },
+  {
+    "note": "drive neutral",
+    "frame": {
+      "v": 1,
+      "type": "stream",
+      "name": "control.drive",
+      "data": {
+        "sessionId": "s17",
+        "seq": 106,
+        "x": 0,
+        "y": 0
+      }
+    }
+  },
+  {
+    "note": "drive seq wrap",
+    "frame": {
+      "v": 1,
+      "type": "stream",
+      "name": "control.drive",
+      "data": {
+        "sessionId": "s17",
+        "seq": 0,
+        "x": -1000,
+        "y": 1000
+      }
+    }
+  },
+  {
+    "note": "unknown optional field ignored",
+    "frame": {
+      "v": 1,
+      "type": "stream",
+      "name": "control.drive",
+      "data": {
+        "sessionId": "s17",
+        "seq": 107,
+        "x": 0,
+        "y": 0,
+        "future": true
+      }
+    }
+  },
+  {
+    "note": "stop",
+    "frame": {
+      "v": 1,
+      "type": "cmd",
+      "id": "s1",
+      "name": "control.stop",
+      "data": {}
+    }
+  },
+  {
+    "note": "stop ack",
+    "to": "control.stop",
+    "frame": {
+      "v": 1,
+      "type": "res",
+      "id": "s1",
+      "ok": true,
+      "data": {}
+    }
+  },
+  {
+    "note": "release",
+    "frame": {
+      "v": 1,
+      "type": "cmd",
+      "id": "r1",
+      "name": "control.release",
+      "data": {
+        "sessionId": "s17"
+      }
+    }
+  },
+  {
+    "note": "release ack",
+    "to": "control.release",
+    "frame": {
+      "v": 1,
+      "type": "res",
+      "id": "r1",
+      "ok": true,
+      "data": {
+        "owner": "remote",
+        "activity": "idle"
+      }
+    }
+  },
+  {
+    "note": "honk default",
+    "frame": {
+      "v": 1,
+      "type": "cmd",
+      "id": "k1",
+      "name": "feedback.honk",
+      "data": {}
+    }
+  },
+  {
+    "note": "honk with duration",
+    "frame": {
+      "v": 1,
+      "type": "cmd",
+      "id": "k2",
+      "name": "feedback.honk",
+      "data": {
+        "durationMs": 300
+      }
+    }
+  },
+  {
+    "note": "honk denied for non-owner",
+    "to": "feedback.honk",
+    "frame": {
+      "v": 1,
+      "type": "res",
+      "id": "k3",
+      "ok": false,
+      "error": {
+        "code": "CONTROL_DENIED",
+        "retryable": false
+      }
+    }
+  },
+  {
+    "note": "led colour",
+    "frame": {
+      "v": 1,
+      "type": "cmd",
+      "id": "l1",
+      "name": "feedback.setLedColor",
+      "data": {
+        "r": 255,
+        "g": 128,
+        "b": 0
+      }
+    }
+  },
+  {
+    "note": "subscribe",
+    "frame": {
+      "v": 1,
+      "type": "cmd",
+      "id": "t1",
+      "name": "telemetry.subscribe",
+      "data": {
+        "groups": [
+          "status",
+          "sensors"
+        ]
+      }
+    }
+  },
+  {
+    "note": "subscribe response, sensors pending while remote owns",
+    "to": "telemetry.subscribe",
+    "frame": {
+      "v": 1,
+      "type": "res",
+      "id": "t1",
+      "ok": true,
+      "data": {
+        "granted": [
+          "status"
+        ],
+        "pending": [
+          "sensors"
+        ]
+      }
+    }
+  },
+  {
+    "note": "unsubscribe",
+    "frame": {
+      "v": 1,
+      "type": "cmd",
+      "id": "t2",
+      "name": "telemetry.unsubscribe",
+      "data": {
+        "groups": [
+          "sensors"
+        ]
+      }
+    }
+  },
+  {
+    "note": "owner event: app acquired",
+    "frame": {
+      "v": 1,
+      "type": "event",
+      "name": "control.ownerChanged",
+      "data": {
+        "owner": "app",
+        "reason": "acquired",
+        "sessionId": "s17"
+      }
+    }
+  },
+  {
+    "note": "owner event: handed back",
+    "frame": {
+      "v": 1,
+      "type": "event",
+      "name": "control.ownerChanged",
+      "data": {
+        "owner": "remote",
+        "reason": "released"
+      }
+    }
+  },
+  {
+    "note": "stopped event",
+    "frame": {
+      "v": 1,
+      "type": "event",
+      "name": "control.stopped",
+      "data": {
+        "reason": "leaseExpired"
+      }
+    }
+  },
+  {
+    "note": "state event",
+    "frame": {
+      "v": 1,
+      "type": "event",
+      "name": "device.stateChanged",
+      "data": {
+        "activity": "freeRide"
+      }
+    }
+  },
+  {
+    "note": "status telemetry",
+    "frame": {
+      "v": 1,
+      "type": "stream",
+      "name": "telemetry.status",
+      "data": {
+        "seq": 12,
+        "uptimeMs": 152300,
+        "robotBatteryPct": 76,
+        "remoteConnected": true,
+        "remoteBatteryPct": 55,
+        "remoteBatteryAgeMs": 1200
+      }
+    }
+  },
+  {
+    "note": "sensor telemetry",
+    "frame": {
+      "v": 1,
+      "type": "stream",
+      "name": "telemetry.sensors",
+      "data": {
+        "seq": 804,
+        "uptimeMs": 152300,
+        "distanceMm": 245,
+        "distanceValid": true,
+        "obstacleFrontLeft": false,
+        "obstacleFrontRight": false,
+        "headingDeg": 90,
+        "headingValid": true,
+        "suddenMotion": false,
+        "touchActive": false,
+        "sampleAgeMs": 12,
+        "motionValid": true
+      }
+    }
+  },
+  {
+    "note": "sensor telemetry, no echo and no magnetometer",
+    "frame": {
+      "v": 1,
+      "type": "stream",
+      "name": "telemetry.sensors",
+      "data": {
+        "seq": 805,
+        "uptimeMs": 152500,
+        "distanceMm": null,
+        "distanceValid": false,
+        "obstacleFrontLeft": false,
+        "obstacleFrontRight": false,
+        "headingDeg": null,
+        "headingValid": false,
+        "suddenMotion": false,
+        "touchActive": false,
+        "sampleAgeMs": 12,
+        "motionValid": true
+      }
+    }
+  },
+  {
+    "note": "status telemetry, no remote battery report",
+    "frame": {
+      "v": 1,
+      "type": "stream",
+      "name": "telemetry.status",
+      "data": {
+        "seq": 13,
+        "uptimeMs": 153300,
+        "robotBatteryPct": 76,
+        "remoteConnected": false,
+        "remoteBatteryPct": null,
+        "remoteBatteryAgeMs": null
+      }
+    }
+  },
+  {
+    "note": "sensor telemetry, old sample and no motion sensor",
+    "frame": {
+      "v": 1,
+      "type": "stream",
+      "name": "telemetry.sensors",
+      "data": {
+        "seq": 806,
+        "uptimeMs": 152700,
+        "distanceMm": 300,
+        "distanceValid": true,
+        "obstacleFrontLeft": false,
+        "obstacleFrontRight": false,
+        "headingDeg": 10,
+        "headingValid": true,
+        "suddenMotion": false,
+        "motionValid": false,
+        "touchActive": false,
+        "sampleAgeMs": 950
+      }
+    }
+  }
+]

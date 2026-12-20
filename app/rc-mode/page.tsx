@@ -1,9 +1,51 @@
 "use client";
+
+import { useLayoutEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import SubPageHeader from "@/components/SubPageHeader";
 import ControlPanel from "@/components/ControlPanel";
+import { ControlPrompt, EntryPrompt } from "@/components/ride/ControlPrompt";
+import { useBleControls } from "@/context/BleContext";
 import styles from "./ride.module.css";
+
 export default function RcModePage() {
-  return <main className={`elxie-page ${styles.page}`}><SubPageHeader title="Free ride" subtitle="Robot controller" backHref="/" />
-    <div className="elxie-ride-content elxie-stack"><ControlPanel mode="free-ride" appearance="companion" /></div>
+  const router = useRouter();
+  const { status, rideState, pauseForExit, resumeRide } = useBleControls();
+  const [exit, setExit] = useState<"none" | "stopping" | "asking" | "returning">("none");
+  const canAsk = status === "connected" && rideState.enabled;
+
+  useLayoutEffect(() => {
+    resumeRide();
+    return () => { void pauseForExit(); };
+  }, [pauseForExit, resumeRide]);
+
+  if (exit === "asking" && !rideState.driving && !rideState.busy) setExit("none");
+
+  function returnHome() {
+    setExit("returning");
+    router.replace("/");
+  }
+
+  async function askToLeave() {
+    if (exit !== "none") return;
+    setExit("stopping");
+    await pauseForExit();
+    setExit("asking");
+  }
+
+  function stay() {
+    resumeRide();
+    setExit("none");
+  }
+
+  return <main className={`elxie-page ${styles.page}`}>
+    <SubPageHeader title="Free ride" subtitle="Robot controller" backHref="/"
+      onBack={rideState.driving ? () => { void askToLeave(); } : undefined} />
+    <div className="elxie-ride-content elxie-stack">
+      <ControlPanel mode="free-ride" appearance="companion" />
+    </div>
+    {canAsk && !rideState.driving && exit === "none" && <EntryPrompt />}
+    {canAsk && exit === "asking" && (rideState.driving || rideState.busy) &&
+      <ControlPrompt target="remote" onCancel={stay} onConfirmed={returnHome} />}
   </main>;
 }

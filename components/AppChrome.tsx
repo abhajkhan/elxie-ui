@@ -3,6 +3,7 @@ import { useAuth } from "@clerk/nextjs";
 import { usePathname } from "next/navigation";
 import BluetoothConnectionGate from "@/components/BluetoothConnectionGate";
 import BottomNav from "@/components/BottomNav";
+import { ReturnControlPrompt } from "./ride/ControlPrompt";
 
 export default function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -11,6 +12,6 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
     || pathname.startsWith("/adventure/");
   return <div className={lightPage ? "elxie-app-shell elxie-theme" : "elxie-app-shell"}>
     <div className="elxie-app-content">{children}</div>
-    {isSignedIn && <><BottomNav /><BluetoothConnectionGate /></>}
+    {isSignedIn && <><ReturnControlPrompt onRidePage={pathname === "/rc-mode"} /><BottomNav /><BluetoothConnectionGate /></>}
   </div>;
 }

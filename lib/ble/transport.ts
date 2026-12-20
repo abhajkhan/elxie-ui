@@ -83,6 +83,9 @@ export type VmChannel = {
 type QueuedWrite = {
   channel: "app" | "vm";
   data: Uint8Array;
+  chunkSize?: number;
+  current?: () => boolean;
+  urgent?: boolean;
   resolve: () => void;
   reject: (error: Error) => void;
 };
@@ -242,7 +245,12 @@ export class BleTransport {
    * Write UTF-8 string or Uint8Array payload to the RX characteristic.
    * Appends newline delimiter if required for line framing when string is passed.
    */
-  async write(data: string | Uint8Array): Promise<void> {
+  async write(
+    data: string | Uint8Array,
+    chunkSize = this.options.appWriteChunkSize,
+    current?: () => boolean,
+    urgent = false,
+  ): Promise<void> {
     if (!this.rxCharacteristic || !this.isConnected()) {
       throw new Error("BLE transport is not connected.");
     }
@@ -255,14 +263,16 @@ export class BleTransport {
       bytes = data;
     }
 
-    return this.enqueueWrite("app", bytes);
+    return this.enqueueWrite("app", bytes, chunkSize, current, urgent);
   }
 
   /**
    * Both services share one queue: Web Bluetooth rejects overlapping GATT
    * operations on the same connection.
    */
-  private enqueueWrite(channel: QueuedWrite["channel"], bytes: Uint8Array): Promise<void> {
+  private enqueueWrite(
+    channel: QueuedWrite["channel"], bytes: Uint8Array, chunkSize?: number, current?: () => boolean, urgent = false,
+  ): Promise<void> {
     if (channel === "vm" && !this.hasVmChannel()) {
       return Promise.reject(new Error("BLE transport is not connected."));
     }
@@ -273,12 +283,14 @@ export class BleTransport {
         bytes: bytes.byteLength,
         queueLength: this.writeQueue.length + 1,
       });
-      this.writeQueue.push({ channel, data: bytes, resolve, reject });
+      const item = { channel, data: bytes, chunkSize, current, urgent, resolve, reject };
+      if (urgent) this.writeQueue.unshift(item);
+      else this.writeQueue.push(item);
 
       // Drop stale app writes (joystick spam) first; VM frames are part of an
       // acknowledged upload and must not be dropped.
       while (this.writeQueue.length > MAX_QUEUE_SIZE) {
-        const index = this.writeQueue.findIndex((item) => item.channel === "app");
+        const index = this.writeQueue.findIndex(item => item.channel === "app" && !item.urgent);
         if (index < 0) break;
         const [dropped] = this.writeQueue.splice(index, 1);
         dropped.reject(new Error("BLE transport write queue overflow."));
@@ -368,11 +380,18 @@ export class BleTransport {
         }
 
         try {
+          const activeCharacteristic = () => item.channel === "vm" ? this.vmRxCharacteristic : this.rxCharacteristic;
+          if (characteristic !== activeCharacteristic() || !this.isConnected() || (item.current && !item.current())) {
+            item.reject(new Error("Cancelled obsolete BLE write."));
+            continue;
+          }
+          // Check eligibility before writing the first fragment. The remaining
+          // fragments must stay together so a queued stop starts on a new line.
           console.debug("[BLE Transport] Writing characteristic", { channel: item.channel, bytes: item.data.byteLength });
-          const chunkSize = item.channel === "vm" ? BLE_VM_CHUNK_SIZE : this.options.appWriteChunkSize;
+          const chunkSize = item.channel === "vm" ? BLE_VM_CHUNK_SIZE : item.chunkSize;
           if (chunkSize) {
             for (let offset = 0; offset < item.data.length; offset += chunkSize) {
-              if (!this.isConnected()) throw new Error("BLE transport is not connected.");
+              if (characteristic !== activeCharacteristic() || !this.isConnected()) throw new Error("BLE transport is not connected.");
               await characteristic.writeValue(item.data.slice(offset, offset + chunkSize));
             }
           } else {

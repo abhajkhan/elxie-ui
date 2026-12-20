@@ -8,7 +8,7 @@
 .ride .card { gap: .625rem; }
 .ride .body { gap: .625rem; min-width: 0; }
 .ride .view { gap: .625rem; min-width: 0; }
-.screen { position: relative; container-type: size; display: flex; flex-direction: column; flex: 1 1 0; min-height: 6.5rem; }
+.screen { position: relative; container-type: size; display: flex; flex-direction: column; flex: 1 1 0; min-height: 14rem; }
 .screen > :first-child { flex: 1; height: auto; }
 .ride :global(.elxie-joystick-pad) { width: min(100%, clamp(9.5rem, 25dvh, 16rem)); }
 
@@ -16,61 +16,77 @@
 /* Heading and distance as large plain text, stacked in the centre of the sky above ELXIE. */
 .readings {
   position: absolute;
-  inset: 5% 0 auto;
+  inset: 3% 0 auto;
   display: grid;
   justify-items: center;
-  gap: 2cqh;
+  gap: 1cqh;
   margin: 0;
   text-align: center;
   color: #6f260b;
   text-shadow: 0 2px 0 #fff, 0 0 10px #fff;
   pointer-events: none;
 }
-.readings dt { font-size: clamp(.6rem, min(5cqh, 4cqw), 1.05rem); font-weight: 800; line-height: 1; letter-spacing: .04em; text-transform: uppercase; opacity: .8; }
+.readings dt { font-size: clamp(.6rem, min(4cqh, 4cqw), 1.05rem); font-weight: 800; line-height: 1; letter-spacing: .04em; text-transform: uppercase; opacity: .8; }
 .readings dd {
   margin: 0;
-  font: 600 clamp(1.1rem, min(14cqh, 11cqw), 3.25rem)/1 var(--elxie-font-display);
+  font: 600 clamp(1.1rem, min(8.5cqh, 11cqw), 3.25rem)/1 var(--elxie-font-display);
   font-variant-numeric: tabular-nums;
 }
 
-/* Front obstacle sensors under the stage. */
+/* Pair each wave with its reading, leaving the centre clear for telemetry. */
 .sensors {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .375rem;
-  margin: 0;
-}
-.sensors > div {
-  display: grid;
-  gap: .125rem;
-  align-content: start;
-  min-width: 0;
-  padding: .4rem .2rem;
-  overflow-wrap: normal;
-  border: 2px solid #fff;
-  border-radius: .875rem;
-  background: #e5f7ff;
-  text-align: center;
-  box-shadow: 0 2px 0 #9fdcff;
-}
-.sensors dt {
+  position: absolute;
+  inset: clamp(.5rem, 4cqh, 1rem) 3% auto;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: .2rem;
-  color: #3d5872;
-  font-size: .75rem;
-  line-height: 1.15;
+  justify-content: space-between;
+  margin: 0;
+  pointer-events: none;
+  text-align: center;
+  color: var(--ink);
+  font-size: clamp(.65rem, min(3.8cqw, 7cqh), .875rem);
+  line-height: 1.25;
 }
+.sensors > div { width: 5.9em; }
+.sensors dt { display: grid; justify-items: center; gap: .25rem; font-weight: 700; }
+.sensors dt span, .sensors dd {
+  width: 100%;
+  background: #e5f7ff;
+}
+.sensors dt span { padding-top: .35em; border-radius: 1em 1em 0 0; }
 .sensors dd {
   margin: 0;
-  color: var(--ink);
-  font-weight: 800;
-  font-size: clamp(.8125rem, 3.6vw, .9375rem);
-  font-variant-numeric: tabular-nums;
+  padding-bottom: .35em;
+  border-radius: 0 0 1em 1em;
+  font-weight: 900;
+  box-shadow: 0 2px 0 #9fdcff;
 }
-.sensors > [data-detected] { background: var(--elxie-danger-soft); box-shadow: 0 2px 0 var(--elxie-danger); }
-.sensors > [data-detected] dd { color: var(--elxie-danger); }
+.sensors [data-detected] { --obstacle-red: #e51d36; }
+.sensors [data-detected] :is(dt span, dd) {
+  background: var(--elxie-danger-soft);
+  color: var(--elxie-danger);
+}
+.sensors [data-detected] dd { box-shadow: 0 2px 0 var(--obstacle-red); }
+.waves {
+  width: min(18cqw, 14cqh, 4.5rem);
+  stroke: #457fd0;
+  filter: drop-shadow(0 1px 1px #fff);
+}
+.sensors > div:last-child .waves { transform: scaleX(-1); }
+.sensors [data-detected] .waves {
+  stroke: var(--obstacle-red);
+  filter: drop-shadow(0 0 2px #ffe0e3) drop-shadow(0 0 6px #ff243b);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sensors [data-detected] .waves path {
+    animation: sonar 1.5s ease-in-out var(--delay, 0s) infinite;
+  }
+  .waves path:nth-child(2) { --delay: .16s; }
+  .waves path:nth-child(3) { --delay: .32s; }
+  @keyframes sonar {
+    25% { stroke: #ff8994; stroke-width: 6; }
+    55% { stroke: var(--obstacle-red); stroke-width: 5; }
+  }
+}
 
 /* Joystick with small golden action buttons on each side. */
 .drive {

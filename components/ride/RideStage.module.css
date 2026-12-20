@@ -28,8 +28,8 @@
 }
 .road {
   position: absolute;
-  inset: 0 22%;
-  clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+  inset: 0 6%;
+  clip-path: polygon(33% 0, 67% 0, 100% 100%, 0 100%);
   transform: skewX(calc(var(--dx) * -14deg));
   transform-origin: 50% 100%;
   transition: transform .2s ease-out;
@@ -46,11 +46,16 @@
 .rider {
   position: absolute;
   left: 50%;
-  bottom: 7%;
-  width: clamp(4rem, min(36cqw, 44cqh), 13rem);
+  bottom: 10%;
+  width: min(36cqw, 47cqh - 2rem, 13rem);
   translate: -50% 0;
+  transform: translate(calc(var(--dx) * 55%), calc(var(--dy) * -4%));
+  transition: transform .18s cubic-bezier(.2, .8, .3, 1.3);
+}
+/* Only the vehicle leans into turns. The cloud travels with the rider. */
+.vehicle {
+  display: block;
   transform:
-    translate(calc(var(--dx) * 55%), calc(var(--dy) * -4%))
     rotate(calc(var(--dx) * 12deg))
     scale(calc(1 + var(--dy) * .14));
   transform-origin: 50% 90%;
@@ -58,9 +63,14 @@
 }
 .rumble { display: block; }
 .robot {
+  /* Scale the artwork without increasing the joystick's travel distance. */
+  --base-scale: 1.25;
+  scale: var(--base-scale);
   display: block;
   width: 100%;
   height: auto;
+  transform-origin: 50% 60%;
+  transition: scale .2s ease-out;
   filter: saturate(1.45) brightness(1.04) drop-shadow(0 .4rem .3rem #ae5b0033);
 }
 .stage[data-motion="idle"] .rumble { animation: float 3s ease-in-out infinite; }
@@ -102,7 +112,7 @@
   position: absolute;
   inset: -10% 0 0;
   opacity: 0;
-  transform: rotate(calc(var(--dx) * -18deg));
+  transform: scaleX(-1) rotate(calc(var(--dx) * -18deg));
   transition: opacity .2s, transform .2s;
 }
 .streaks span {
@@ -127,19 +137,59 @@
   to { transform: translateY(420%); }
 }
 
-/* What ELXIE says; only the line for the current motion is shown. */
-/* Beside ELXIE on the horizon, leaving the sky for the readings. */
-.bubble {
+/* Follow the top of the robot as steering and sudden motion change its size. */
+.cloud {
   position: absolute;
-  bottom: 12%;
-  left: .5rem;
-  max-width: 30%;
-  padding: .3rem .6rem;
-  border-radius: 1rem 1rem .25rem 1rem;
-  background: #fff;
+  left: 50%;
+  --head-height: calc(82% + var(--dy) * 10%);
+  /* Reserve the upper third for telemetry, even during a forward surge. */
+  bottom: min(var(--head-height) + clamp(1rem, 6cqh, 2rem), 58cqh - 3.7em - var(--dy) * 4%);
+  translate: -50% 0;
+  width: max-content;
+  max-width: min(58cqw, 14em);
+  padding: .7em 1.35em;
+  isolation: isolate;
+  pointer-events: none;
   color: #6f260b;
-  font: 600 clamp(.7rem, min(3.6cqw, 9cqh), 1rem)/1.15 var(--elxie-font-display);
-  box-shadow: 0 3px 0 #f19218, 0 6px 10px #ab520033;
+  font: 600 clamp(.8rem, min(4.2cqw, 5cqh), 1.2rem)/1.15 var(--elxie-font-display);
+  text-align: center;
+  text-wrap: balance;
+  filter: drop-shadow(0 2px 0 #ef982f) drop-shadow(0 3px 4px #ab520033);
+  transition: bottom .2s ease-out;
+}
+.cloud svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.cloud::after {
+  content: "";
+  position: absolute;
+  left: 48%;
+  top: 103%;
+  width: .48em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: white;
+  box-shadow: .42em .48em 0 -.09em white;
+}
+.stage[data-sudden] .cloud {
+  --head-height: calc(93% + var(--dy) * 12%);
+  color: #073d9b;
+  animation: pop .25s ease-out;
+}
+.stage[data-pit] .cloud { color: var(--elxie-danger); }
+/* Keep the size change independent of the brief wiggle and steering transforms. */
+.stage[data-sudden] .robot {
+  scale: calc(var(--base-scale) * 1.25);
+  animation: wiggle .65s ease-in-out;
+}
+@keyframes wiggle {
+  15%, 55% { transform: rotate(-12deg); }
+  35%, 75% { transform: rotate(12deg); }
+  90% { transform: rotate(-4deg); }
 }
 .bubble span { display: none; }
 .stage:not([data-live]) [data-say="offline"],
@@ -147,11 +197,11 @@
 .stage[data-live][data-motion="forward"] [data-say="forward"],
 .stage[data-live][data-motion="reverse"] [data-say="reverse"],
 .stage[data-live][data-motion="turn"] [data-say="turn"] { display: inline; }
-.stage[data-live]:not([data-motion="idle"]) .bubble { animation: pop .3s cubic-bezier(.2, .8, .3, 1.5); }
+.stage[data-live]:not([data-sudden]):not([data-motion="idle"]) .cloud { animation: pop .3s cubic-bezier(.2, .8, .3, 1.5); }
 @keyframes pop { from { scale: .6; } }
 .stage:not([data-live]) .robot { filter: saturate(.8) brightness(1) drop-shadow(0 .4rem .3rem #ae5b0033); }
 
 @media (prefers-reduced-motion: reduce) {
   .stage *, .stage { animation: none !important; }
-  .rider, .road { transition: none; }
+  .rider, .vehicle, .cloud, .road, .robot { transition: none; }
 }

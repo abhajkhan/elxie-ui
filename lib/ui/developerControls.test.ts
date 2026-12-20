@@ -35,8 +35,17 @@ test("Wake up and each milestone unlock separately without earning stars", () =>
   assert.deepEqual(simulateTrail(stars, "reset"), []);
 });
 
+test("mock sudden motion starts on the first turn, clears and repeats each lap", () => {
+  for (const start of [0, 12000]) {
+    assert.equal(mockRideAt(start + 2999).suddenMotion, false);
+    assert.equal(mockRideAt(start + 3000).suddenMotion, true);
+    assert.equal(mockRideAt(start + 5999).suddenMotion, true);
+    assert.equal(mockRideAt(start + 6000).suddenMotion, false);
+  }
+});
+
 test("mock Free ride readings stay in range and cover every state", () => {
-  const seen = { forward: false, reverse: false, turn: false, idle: false, left: false, right: false, pit: false };
+  const seen = { forward: false, reverse: false, turn: false, idle: false, left: false, right: false };
   for (let ms = 0; ms < 60000; ms += 50) {
     const r = mockRideAt(ms);
     assert.ok(r.heading >= 0 && r.heading < 360 && Number.isInteger(r.heading));
@@ -49,7 +58,6 @@ test("mock Free ride readings stay in range and cover every state", () => {
     if (r.dx === 0 && r.dy === 0) seen.idle = true;
     if (r.frontLeft) seen.left = true;
     if (r.frontRight) seen.right = true;
-    if (r.pit) seen.pit = true;
   }
   assert.deepEqual(Object.values(seen), Object.values(seen).map(() => true), JSON.stringify(seen));
   assert.deepEqual(mockRideAt(-5), mockRideAt(0));
