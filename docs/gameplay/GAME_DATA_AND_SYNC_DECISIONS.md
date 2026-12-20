@@ -103,7 +103,7 @@ Keep these earlier ideas available for later review. They add no required Milest
 
 | Baseline | Source |
 | --- | --- |
-| One robot initially, up to two children, mandatory physical card per child, chooser on launch, last active profile restored and phone selection independent | [Core §§3–4](../core-docs/ELXIE_CORE.md), [Architecture ADR-024, 040–042](../core-docs/ARCHITECTURE.md) |
+| One robot initially, up to two children, mandatory physical card per child, chooser on launch. The connected app follows the robot's restored active child and later card changes. Reconnect pulls both children in the background. Successful local sync starts status telemetry automatically. | [Core §§3–4, 7](../core-docs/ELXIE_CORE.md), [Protocols §§3, 8–9](../core-docs/PROTOCOLS.md) |
 | Robot owns progression, pet state and executable programs. The backend owns identity and authorized links. | [Architecture §§2, 6](../core-docs/ARCHITECTURE.md) |
 | Free Ride after setup, one star completes, checkride opens the next shipped adventure, Feed Me after 1.4, self-confirmation in 2.4, second route bonus in 2.5 | [Core §5](../core-docs/ELXIE_CORE.md), [Architecture §7](../core-docs/ARCHITECTURE.md) |
 | Per-child pet score 0–100. Only the active child's powered-on awake inactivity causes decay. No decay while playing, sleeping, charging or off. | [Architecture §5 and ADR-025](../core-docs/ARCHITECTURE.md) |

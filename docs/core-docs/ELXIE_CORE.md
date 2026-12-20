@@ -38,7 +38,7 @@ Milestone 1 contains 10 playable missions with up to 30 stars. The complete curr
 - Present two profile slots; selecting an unused slot allows the parent to enter the child's name and link a physical profile card. A card is mandatory even for a single child.
 - Proposed onboarding sequence: sign in, connect robot, create child and prompt insertion of the physical card, confirm linking, enter child experience. Exact pairing/linking mechanics remain open.
 - Profile avatars and colors match the physical cards (prototype: A/Owl and B/Turtle). The child profile chooser appears on app launch, even with one child.
-- Inserting a linked profile card selects the corresponding child on the robot. Remember the last active profile across power cycles and automatically use it when no new card is inserted. If the app-selected child differs from the robot's active profile, prompt insertion of the matching card; do not silently assign robot activity to the wrong child.
+- Inserting a linked profile card selects the corresponding child on the robot. Remember the last active profile across power cycles and automatically use it when no new card is inserted. When connected, the app opens the robot’s active child on initial state and shows a popup and opens the corresponding child after a committed card change. An unknown or absent active profile never selects a default child.
 - Behavior before any profile has ever been linked, unknown cards, re-linking, profile removal and ownership transfer require explicit design decisions. Do not silently erase or transfer another child's data.
 
 ## 4. Companion application
@@ -109,7 +109,7 @@ Proposed behavior, not yet approved: decay only the active profile; suspend deca
 
 - Robot must preserve each child's mission progress, stars, unlocks, saved programs, pet score, card association and last active profile across normal power cycles without prior app synchronization.
 - Robot-originated physical results must be available for later synchronization. App displays last known data and indicates stale/disconnected status; do not treat disconnected as zero battery or zero progress.
-- Reconnect and manual sync must not lose or double-count results. Preserve child identity across profile changes and retries.
+- On reconnect, pull mission progress for both authorized linked children in the background. The robot starts vital telemetry automatically after the app finishes the complete local sync. Reconnect and manual sync preserve child identity across switches and retries without losing or double-counting results.
 - Proposed ownership: robot authoritative for physical gameplay and current device state; backend authoritative for parent account and profile ownership. Exact reconciliation, identifiers, event ordering, acknowledgements, storage limits and recovery rules belong in architecture/protocol design.
 - Saved programs must be executable on the robot without the phone once stored, subject to applicable mode/unlock and safety rules.
 

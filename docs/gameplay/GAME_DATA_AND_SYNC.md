@@ -31,7 +31,7 @@ The earlier [companion plan](../planning/COMPANION_APP_DEVELOPMENT_PLAN.md) and 
 
 Use stable identities for robot, profile, card, mission, attempt and program. A slot number, nickname, printed animal, BLE address or current app selection cannot identify a result. Keep card values opaque. Keep mission IDs such as `1.1` as strings. The [current profile helper](../../lib/robot/RobotLink.ts) contains provisional card IDs and a first-child fallback. Neither establishes ownership or attribution.
 
-Show the chooser on launch, including single-child families. Each child needs a linked card. The phone can show the selected child's authorized record while ELXIE plays with another child. Prompt for the matching card before child-specific execution. A physical switch stops motion, revokes control, cancels unfinished activity, commits the previous state and loads the new child atomically or rejects safely. A late result keeps its original attempt and profile. Restore the last active profile on boot without resuming movement.
+Show the chooser on launch, including single-child families. Each child needs a linked card. On connect, open the backend profile matching ELXIE's active child. When ELXIE commits a card change, show a popup and open that child. If the active ID is absent or unknown, show a prompt without picking a fallback child. A physical switch stops motion, revokes control, cancels unfinished activity, commits the previous state and loads the new child atomically or rejects safely. A late result keeps its original attempt and profile. Restore the last active profile on boot without resuming movement.
 
 First use without a link, unknown cards, interrupted linking and reassignment need [product review](GAME_DATA_AND_SYNC_DECISIONS.md). Do not guess a child, create anonymous credits for later assignment or transfer progress on a card match alone.
 
@@ -50,7 +50,7 @@ Read each row as a consumer requirement. A single snapshot may supply several ro
 | Pet state | Profile identity, score from 0 to 100 percent and authoritative revision in the current generation | Durable per child. Apply a newer lower value too. Never use score as a gate. Persistence window remains open. |
 | Saved program | Profile and program identity, versioned metadata, compatibility, saved revision and availability of editable source | Durable on robot. Programs needs the authorized list and the relevant ordered source for 2.6. Exact retrieval and backup scope remain open. |
 | Transfer and execution | Correlation to the program and operation, transfer progress, validation and save outcome, separate run state and terminal outcome or error | Reconcile uncertain outcomes before offering another run. Save confirmation alone cannot establish that the program ran. |
-| Telemetry | Robot and remote battery with separate validity and link context, supported sensor readings with units, validity and sample freshness | Live, subscribed as needed. Never use display samples to score a mission. |
+| Telemetry | Robot and remote battery with separate validity and link context, supported sensor readings with units, validity and sample freshness | Status starts automatically after successful local sync for both linked children. Subscribe to sensors in Free Ride. Never use display samples to score a mission. |
 | Sync boundary | Robot identity, reset generation, authoritative revision, change availability, continuation or snapshot boundary, durable record identities and deletion information | Recoverable via authorized sync. Exact cursor, pagination, removal and acknowledgement representations require contract review. |
 
 Carry identity and revision context in the record or its validated enclosing response. Exact revision scope and ordering must be defined in the shared contract. Candidate operation families are listed in [Protocols §6](../core-docs/PROTOCOLS.md#6-candidate-operation-inventory). No UI component should construct messages.
@@ -73,7 +73,7 @@ This is a proposed app-side organization for review. It illustrates how to join 
 
 | Screen | Combine these facts | Missing data or restrictions |
 | --- | --- | --- |
-| Profile chooser | Backend profiles and card artwork, confirmed link state, app selection, robot active profile | Show link or mismatch status. Selecting a tile changes the app view only. |
+| Profile chooser | Backend profiles and card artwork, confirmed link state, app selection, robot active profile | Show link status. Selecting a tile does not switch the robot. The connected child view follows robot state at connect and on card changes. |
 | Home | Selected child, physical child, both batteries, pet score, confirmed access and mission summaries | Offer Free Ride after setup. A suggested next mission is guidance only. Its selection rule is open. |
 | Adventure | Versioned local mission text, goals, setup and hints joined by stable mission ID to robot progress and grants | All missions in an unlocked adventure are available. A preview, hint or app visit cannot complete one. Show unknown results without reinterpreting their meaning. |
 | Programs | Profile access, saved metadata, available source, local drafts and transfer/run status | Keep full Blocks locked until Licence. Disable sending or running on mismatch, missing permission, incompatible version or unsafe state. |
@@ -86,7 +86,7 @@ For a complete current Milestone 1 snapshot, count distinct completed missions a
 ## 4. Connection and live state
 
 1. Discover services and subscribe, then negotiate versions and capabilities. Expose minimal handshake information before authorization. Verify account, claim, device session and permitted profile scope separately. The exact claim, offline access and revocation mechanism is a P3.1 gate.
-2. Read protected device state and active profile. Reconcile links and run section 5. Subscribe only to the readings the current feature needs. Resubscribe after reconnect.
+2. Read protected device state and open the active child. Reconcile links and start section 5 for both authorized linked children in the background. The robot starts vital status after a successful local finish for the whole roster. Subscribe to sensors when opening Free Ride. Restore that subscription after reconnect if the page is still open.
 3. Treat notifications as updates to the appropriate state. A mission notification can trigger refresh. Reconcile a missed, duplicate or out-of-order event against durable records. A command response may mean acceptance only.
 4. On disconnect mark live values stale, discard incomplete frames and stop dependent manual control. Never replay motion or run requests automatically. A locally authorized autonomous activity may continue when safe. Query the actual state on reconnect.
 
@@ -96,13 +96,13 @@ For display use the contract units, including percent, mV, mm, degrees and ms as
 
 ## 5. Durable sync and recovery
 
-The robot keeps recoverable versioned state and a bounded persistent change journal. The phone uses IndexedDB for cached records, a durable sync position and pending cloud work. The backend stores authorized copies in MongoDB. These are logical responsibilities. Collection layouts, flash sizes and wire fields remain unassigned.
+The robot keeps recoverable versioned state and a bounded persistent change journal. The phone uses IndexedDB for cached records, a durable sync position and pending cloud work. The backend stores authorized copies in MongoDB. The firmware-owned `contracts/product/COMPANION.md` and `messages.json` define the mission sync wire contract. Collection layouts and flash sizes are implementation decisions.
 
 1. **Commit on ELXIE.** Bind an attempt to its original child and mission. Persist the outcome and resulting progression before publishing completion. Preserve the last valid state on write failure. A notification is never the sole copy.
-2. **Establish scope.** On connect, reconnect or manual sync, query the robot's generation and revision. Compare with the durable local position for the authorized robot and environment. Validate profile scope before reading or applying records.
+2. **Establish scope.** On connect, reconnect or manual sync, send the cached generation and per-child cursors with `sync.begin`. Validate the returned profile roster and pinned revision before applying records.
 3. **Pull changes or recover.** Request changes after the last durable cursor. On first sync, unavailable history or a gap, request a consistent snapshot. Stage all pages against the same boundary. If that boundary changes incompatibly, restart the read. After installing it, pull changes newer than the boundary.
-4. **Persist locally.** Validate identity, generation, revision and record shape. Save accepted changes and pending uploads before advancing the durable cursor or acknowledging local receipt. Make interrupted work replayable. Keep pending uploads through reload, power loss and offline use.
-5. **Confirm separately.** Send pending work over HTTPS. The backend rechecks ownership and profile association, deduplicates durable identities and guards revisions. Remove only confirmed pending work. Keep local receipt distinct from cloud persistence. Neither acknowledgement erases robot authority.
+4. **Persist locally.** Validate identity, generation, revision and record shape. Save the full roster's accepted changes, cursors and pending uploads before sending `sync.finish`. This starts vital status telemetry on the connection. Keep pending uploads through reload, power loss and offline use.
+5. **Confirm separately.** Send pending work over HTTPS. The backend rechecks ownership and profile association, deduplicates durable identities and guards revisions. Send `sync.ackCloud` for each child's confirmed revision. Remove only confirmed pending work. Neither acknowledgement erases robot authority.
 6. **Reconcile.** Refresh authorized views, keep newer unuploaded robot values visible and surface unresolved conflicts. Do not overwrite ELXIE from a cache or cloud copy. No automatic restore.
 
 | Failure or conflict | Expected result |
