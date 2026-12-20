@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { ArrowLeft, Check, Plus } from "lucide-react";
 import { cards, type Card, type Child } from "@/lib/family";
-import { IconButton } from "./ui/primitives";
+import { Button, IconButton } from "./ui/primitives";
 import styles from "./FamilySetup.module.css";
 
 export function Animal({ card }: { card: Card }) {
@@ -39,11 +39,12 @@ export function CardChoice({ profiles, value, onChange }: {
   </fieldset>;
 }
 
-export function ProfilePicker({ profiles, onPick, onAdd, onBack }: {
+export function ProfilePicker({ profiles, onPick, onAdd, onBack, onConnect }: {
   profiles: Child[];
   onPick: (id: string) => void;
   onAdd: () => void;
   onBack: () => void;
+  onConnect?: () => void;
 }) {
   return <main className={`elxie-theme elxie-screen ${styles.picker}`}>
     <IconButton label="Back to Home" variant="ghost" icon={<ArrowLeft />} onClick={onBack} />
@@ -63,6 +64,9 @@ export function ProfilePicker({ profiles, onPick, onAdd, onBack }: {
         </button>}
       </div>
     </div>
-    <p>To switch players on ELXIE, insert the matching profile card.</p>
+    <footer className="elxie-stack justify-items-center">
+      <p>To switch players on ELXIE, insert the matching profile card.</p>
+      {onConnect && <Button variant="outline" onClick={onConnect}>Set up family robot</Button>}
+    </footer>
   </main>;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bluetooth, Plus, Users } from "lucide-react";
+import { Plus, Users } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
 import { cards, type Child, type Family } from "@/lib/family";
 import { activeChild, hasProfile, type ProfileList, type RobotLink } from "@/lib/robot/RobotLink";
@@ -15,10 +15,9 @@ type Props = {
   selectedId: string | null;
   onSwitch: () => void;
   onAdd: () => void;
-  onConnect: () => void;
 };
 
-export default function ProfileHome({ family, selectedId, onSwitch, onAdd, onConnect }: Props) {
+export default function ProfileHome({ family, selectedId, onSwitch, onAdd }: Props) {
   const ble = useBleConnection();
   const paired = !!family.robotId && ble.deviceInfo?.deviceId === family.robotId;
   const link = paired && ble.isHandshakeComplete ? ble.profileLink : null;
@@ -35,14 +34,7 @@ export default function ProfileHome({ family, selectedId, onSwitch, onAdd, onCon
       <IconButton label="Switch profiles" title="Switch profiles" icon={<Users />} onClick={onSwitch} />
       <SettingsLock />
     </div>
-    {link ? <CardStatus link={link} child={child} family={family} /> :
-      <Card tone="amber" className="elxie-stack">
-        <p role="status">{paired && ble.isHandshakeComplete
-          ? `Card status unavailable. This ELXIE doesn’t support checking the ${cardName} card.`
-          : `Connect your ELXIE to check the ${cardName} card.`}</p>
-        {(!paired || !ble.isHandshakeComplete) &&
-          <Button variant="outline" icon={<Bluetooth />} onClick={onConnect}>Connect ELXIE</Button>}
-      </Card>}
+    {link && <CardStatus link={link} child={child} family={family} />}
     {family.children.length === 1 && <Button variant="outline" icon={<Plus />} onClick={onAdd}>Add a second child</Button>}
   </section>;
 }

@@ -47,3 +47,10 @@
 - Integrated the firmware-contract Free Ride session into the existing Bluetooth client. It maintains the firmware lease and valid sensor readings, preserves the legacy handshake fallback and separate fixture connection, and drops obsolete queued drive writes before giving priority to stop requests. The sonar UI uses live front sensor readings during an active app-control session.
 - Preserved the feature branch's development opt-in. Set `NEXT_PUBLIC_ELXIE_FREE_RIDE=true` locally to test with a compatible robot, then restart the development server. No local environment values were changed.
 - Typecheck, lint and all 68 tests passed. Headless Chromium with simulated GATT verified no motion before confirmation, stop before the Back prompt, staying, handoff to a connected remote and release with the remote absent. The production Webpack build passed. Turbopack hit the worker-port restriction. The integration has no unresolved Git conflicts. Hardware handoff and stop timing remain unverified.
+
+## Home robot card cleanup
+
+- Removed the Owl or Turtle card connection box from the Home robot card. The robot card’s Bluetooth icon still opens the shared connection dialog, and supported connected robots still show their card status.
+- Moved the existing family robot setup action to the profile picker so families that skipped setup can still reach it. Back returns to the profile picker for existing families.
+- Typecheck, lint and all 68 tests passed. Headless Chromium verified that the Home prompt is gone, the Bluetooth icon opens the connection dialog, and the family robot setup flow opens and returns correctly.
+- The production Webpack build passed. Turbopack hit the worker-port restriction.
