@@ -9,29 +9,34 @@ ELXIE UI is a mobile-first web application for the ELXIE robot. The Adventure ta
 ## Tech Stack
 
 ### Languages
+
 - TypeScript
 - JavaScript
 - CSS
 - HTML
 
 ### Frontend and application runtime
+
 - Next.js 16
 - React 19
 - Tailwind CSS
 - ESLint
 
 ### Robot communication and state management
+
 - Web Bluetooth protocol client
 - Custom JSON protocol for robot commands, telemetry, and game events
 - React context-based state management
 - Real-time telemetry and challenge synchronization
 
 ### Data and persistence
+
 - MongoDB client support
 - Local challenge progress tracking
 - Browser-side state storage for session and gameplay data
 
 ### Tooling and deployment
+
 - Node.js 20+
 - npm
 - Vercel deployment configuration
@@ -115,6 +120,7 @@ ELXIE UI is a mobile-first web application for the ELXIE robot. The Adventure ta
 ```
 
 ### Directory overview
+
 - `app/`: Next.js App Router screens and route-level pages
 - `components/`: reusable UI and robot control interfaces
 - `context/`: shared Bluetooth connection and robot state management
@@ -122,11 +128,12 @@ ELXIE UI is a mobile-first web application for the ELXIE robot. The Adventure ta
 - `lib/`: persistence, device clients and protocol helpers
 - `types/`: shared protocol types for robot communication and telemetry
 - `public/`: static assets and app metadata
-- [Documentation index](docs/README.md) for planning, gameplay, UI, firmware, testing and release
+- [Documentation index](../elxie-firmware/docs) for planning, gameplay, UI, firmware, testing and release
 
 ## Getting Started
 
 ### Prerequisites
+
 - Node.js 20 or later
 - npm 10 or later
 - A modern browser with Web Bluetooth support
