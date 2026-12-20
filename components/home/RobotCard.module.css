@@ -76,7 +76,7 @@
   text-shadow: 0 .4cqw white;
   transform: rotate(-3deg);
 }
-.trust, .battery, .link {
+.battery, .link {
   position: absolute;
   width: 17%;
   min-width: var(--elxie-touch);
@@ -89,10 +89,9 @@
   background: radial-gradient(circle, white 49%, #fff6d5 62%, #ffbf39 78%);
   box-shadow: 0 .8cqw 1.6cqw #a54a0659;
 }
-.trust, .battery, .link { bottom: -6%; translate: -50% 0; }
-.trust { left: 30%; color: #fa1835; }
-.battery { left: 50%; color: #131417; }
-.link { left: 70%; color: #6b6f76; }
+.battery, .link { bottom: -6%; translate: -50% 0; }
+.battery { left: 40%; color: #131417; }
+.link { left: 60%; color: #6b6f76; }
 .link[data-status="connecting"] { color: #ff8100; }
 .link[data-status="connected"] { color: #1a8cd8; }
 
@@ -112,21 +111,8 @@
   white-space: nowrap;
 }
 .ring button:active { filter: brightness(.94); }
-.trust svg, .battery svg { position: relative; width: 49%; height: auto; }
+.battery svg { position: relative; width: 49%; height: auto; }
 .link svg { width: 46%; height: auto; }
-.trust svg { filter: drop-shadow(0 .4cqw .2cqw #ac0a28); }
-.trust::after {
-  content: "";
-  position: absolute;
-  width: 12%;
-  height: 5%;
-  left: 33%;
-  top: 35%;
-  background: #ffffffb8;
-  border-radius: 50%;
-  rotate: -25deg;
-}
-
 /* Tap ELXIE to wave: same hand, pivot and swing as the login greeting. */
 .hand {
   position: absolute;

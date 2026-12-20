@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import valid from "./contract/valid.json";
-import invalid from "./contract/invalid.json";
+import valid from "@elxie/product-contract/valid.json";
+import invalid from "@elxie/product-contract/invalid.json";
 import { LineReader } from "./lineReader";
 import { encode, maxFrameBytes, validFrame } from "./product";
 import { FreeRide, initialRide } from "./freeRide";
@@ -50,7 +50,7 @@ function simulation(enabled = true, onDrive?: () => Promise<void> | undefined) {
   let state = initialRide;
   const replies = new Map<string, object>();
   for (const item of valid) {
-    if (item.to && item.frame.ok) replies.set(item.to, item.frame.data!);
+    if (!item.since && item.to && item.frame.ok) replies.set(item.to, item.frame.data!);
   }
   replies.set("feedback.honk", {});
   replies.set("feedback.setLedColor", {});

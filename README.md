@@ -25,9 +25,9 @@ ELXIE UI is a mobile-first web application for the ELXIE robot. The Adventure ta
 ### Robot communication and state management
 
 - Web Bluetooth protocol client
-- Custom JSON protocol for robot commands, telemetry, and game events
+- Product JSON protocol for robot commands and telemetry
 - React context-based state management
-- Real-time telemetry and challenge synchronization
+- Real-time Free Ride telemetry
 
 ### Data and persistence
 
@@ -131,6 +131,8 @@ ELXIE UI is a mobile-first web application for the ELXIE robot. The Adventure ta
 - [Documentation index](../elxie-firmware/docs) for planning, gameplay, UI, firmware, testing and release
 
 ## Getting Started
+
+The UI installs its BLE schema and test frames from the pinned `@elxie/product-contract` tarball in `contracts/`. The firmware repository owns the editable files and the packaging command `node contracts/tools/pack-ui-contract.mjs <output-directory>`. When adopting a reviewed version, install its generated tarball with `npm install ./contracts/elxie-product-contract-<version>.tgz` and update the lockfile with it. Normal installs and builds use the checked-in artifact without the firmware checkout.
 
 ### Prerequisites
 

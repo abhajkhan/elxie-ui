@@ -1,4 +1,9 @@
-import type { CanonicalGameId } from "@/types/protocol";
+export type CanonicalGameId =
+  | "color_quest"
+  | "echo_memory"
+  | "reflex_dash"
+  | "driving_pro"
+  | "inverted_drive";
 
 export type GameSlug =
   | "colour-quest"

@@ -9,9 +9,6 @@ import {
 } from "./colourQuest";
 import type { LevelProgress, UserGameProgressResponse } from "@/types/colourQuest";
 
-const LOCAL_STORAGE_TRUST_KEY = "robotoy_trust_v1";
-const DEFAULT_TRUST_LEVEL = 50;
-
 /** Notify progress readers in this tab and in other tabs. */
 export function subscribeProgress(onChange: () => void): () => void {
   const onStorage = (event: StorageEvent) => {
@@ -23,53 +20,6 @@ export function subscribeProgress(onChange: () => void): () => void {
     window.removeEventListener("progressChanged", onChange);
     window.removeEventListener("storage", onStorage);
   };
-}
-
-export function getTrustLevel(): number {
-  if (typeof window === "undefined") return DEFAULT_TRUST_LEVEL;
-  try {
-    const raw = localStorage.getItem(LOCAL_STORAGE_TRUST_KEY);
-    if (!raw) return DEFAULT_TRUST_LEVEL;
-    const val = parseInt(raw, 10);
-    return isNaN(val) ? DEFAULT_TRUST_LEVEL : Math.min(100, Math.max(0, val));
-  } catch {
-    return DEFAULT_TRUST_LEVEL;
-  }
-}
-
-/** Trust level used for server rendering and hydration (localStorage is client-only). */
-export function getServerTrustLevel(): number {
-  return DEFAULT_TRUST_LEVEL;
-}
-
-/**
- * Subscribe to trust changes from this tab (trustLevelChanged) and other tabs
- * (storage). For use with useSyncExternalStore.
- */
-export function subscribeTrustLevel(onChange: () => void): () => void {
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === LOCAL_STORAGE_TRUST_KEY) onChange();
-  };
-  window.addEventListener("trustLevelChanged", onChange);
-  window.addEventListener("storage", onStorage);
-  return () => {
-    window.removeEventListener("trustLevelChanged", onChange);
-    window.removeEventListener("storage", onStorage);
-  };
-}
-
-export function incrementTrustLevel(amount: number): void {
-  if (typeof window === "undefined") return;
-  try {
-    const current = getTrustLevel();
-    const newLevel = Math.min(100, Math.max(0, current + amount));
-    localStorage.setItem(LOCAL_STORAGE_TRUST_KEY, newLevel.toString());
-
-    // Dispatch custom event to notify UI components
-    window.dispatchEvent(new CustomEvent("trustLevelChanged", { detail: newLevel }));
-  } catch (err) {
-    console.warn("[PROGRESS STORE] Trust Level write failed:", err);
-  }
 }
 
 export function getGameLevels(gameSlugOrId = "color-quest"): GameLevel[] {
@@ -314,10 +264,6 @@ export async function submitAndPersistLevelResult(
   writeLocalProgress(gameSlugOrId, localMap);
   const isNextUnlocked = isLevelUnlocked(level + 1, localMap, levels.length);
   const progressInfo = calculateGameProgress(localMap, levels.length);
-
-  if (awardedStars >= 2) {
-    incrementTrustLevel(5);
-  }
 
   // 2. Submit to API asynchronously
   try {

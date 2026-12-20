@@ -52,7 +52,6 @@ test("normal robot connect negotiates the product protocol and reads status with
   const client = new ProtocolClient(transport);
   t.after(() => client.disconnect());
 
-
   assert.deepEqual(await client.connect(), { ...identity, firmware: "current" });
   assert.equal(client.isHandshakeComplete(), true);
   assert.equal(client.usesProductProtocol, true);
@@ -66,7 +65,6 @@ test("normal robot connect negotiates the product protocol and reads status with
   assert.equal(client.ride.snapshot.robotBatteryPct, 82);
   assert.equal(client.ride.snapshot.remoteBatteryPct, 60);
   await assert.rejects(client.sendJoystickInput("up"), /product firmware control flow/);
-  await assert.rejects(client.startGame("color_quest"), /product firmware control flow/);
   assert.deepEqual(transport.requests.map(request => request.name ?? request.type), [
     "device.hello", "device.getState", "telemetry.subscribe", "device_info_request",
   ]);
@@ -107,4 +105,18 @@ test("older robots still connect using the legacy hello when the product probe i
     "device.hello", "hello", "device_info_request", "input",
   ]);
   assert.deepEqual(transport.chunkSizes, [undefined, undefined, undefined, undefined]);
+});
+
+test("the legacy path forwards profile changes and drops retired game messages", () => {
+  const transport = new RobotTransport(() => undefined);
+  const client = new ProtocolClient(transport);
+  const received: string[] = [];
+  client.onMessage(message => received.push(message.type));
+
+  transport.emit({ v: 1, type: "card_event", payload: { kind: "profile", cardId: "card-a" } });
+  transport.emit({ v: 1, type: "game_state", payload: { game: "color_quest" } });
+  transport.emit({ v: 1, type: "response", response: "game_result", payload: { stars: 3 } });
+  transport.emit({ v: 1, type: "results_sync", payload: { results: [] } });
+
+  assert.deepEqual(received, ["card_event"]);
 });

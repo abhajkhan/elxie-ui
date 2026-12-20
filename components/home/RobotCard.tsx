@@ -1,16 +1,15 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { Pacifico } from "next/font/google";
-import { Bluetooth, BluetoothConnected, BluetoothOff, Heart, LoaderCircle } from "lucide-react";
+import { Bluetooth, BluetoothConnected, BluetoothOff, LoaderCircle } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
 import { ElxieRobot } from "../ui/ElxieRobot";
 import BatteryIndicators from "../ui/BatteryIndicators";
-import { ProgressBar, StatusPill } from "../ui/primitives";
+import { StatusPill } from "../ui/primitives";
 import { Modal } from "../ui/Modal";
 import styles from "./RobotCard.module.css";
-import { getServerTrustLevel, getTrustLevel, subscribeTrustLevel } from "@/lib/progressStore";
 
 const script = Pacifico({ weight: "400", subsets: ["latin"], display: "swap" });
 
@@ -30,8 +29,7 @@ const WAVE_MS = 2400;
 export default function RobotCard({ children }: { children: ReactNode }) {
   const { status, deviceName, openModal } = useBleConnection();
   const connected = status === "connected";
-  const trust = useSyncExternalStore(subscribeTrustLevel, getTrustLevel, getServerTrustLevel);
-  const [dialog, setDialog] = useState<"trust" | "battery" | "link" | null>(null);
+  const [dialog, setDialog] = useState<"battery" | "link" | null>(null);
   // Each tap restarts the greeting wave; 0 means ELXIE is not waving.
   const [wave, setWave] = useState(0);
   useEffect(() => {
@@ -64,10 +62,6 @@ export default function RobotCard({ children }: { children: ReactNode }) {
             <path d="M22 6L12 15H18L16 22L27 12H21Z" fill="#16ad39"/>
           </svg>
         </button>
-        <button type="button" className={styles.trust} aria-label={`Robot trust, ${trust}%`}
-          aria-haspopup="dialog" onClick={() => setDialog("trust")}>
-          <Heart aria-hidden="true" fill="currentColor" strokeWidth={1.5} />
-        </button>
         {/* Opens the shared connection dialog or shows status; never acquires motion control. */}
         <button type="button" className={styles.link} data-status={status} aria-label={connected ? "Robot connected" : status === "connecting" ? "Connecting to robot" : "Connect robot"}
           aria-haspopup="dialog" onClick={() => connected ? setDialog("link") : openModal()}>
@@ -85,11 +79,6 @@ export default function RobotCard({ children }: { children: ReactNode }) {
     {dialog === "link" && <Modal title="Robot connection" onClose={close}>
       <StatusPill tone={connected ? "success" : "neutral"} icon={<Bluetooth />}>{connection}</StatusPill>
       {deviceName && <p>Connected to {deviceName}.</p>}
-    </Modal>}
-    {dialog === "trust" && <Modal title="Robot trust" onClose={close}>
-      <ProgressBar label="Trust level" value={trust} />
-      <p>This is ELXIE’s in-app play indicator. It is not a score of how good a friend you are.</p>
-      <p className="elxie-caption">You can interact using the touch sensor or explore challenges. Play at your own pace.</p>
     </Modal>}
   </section>;
 }

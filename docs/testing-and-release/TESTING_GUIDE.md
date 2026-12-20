@@ -21,7 +21,7 @@ The dev and build scripts regenerate brand icons. Check the working tree before 
 2. Save a synthetic nickname and an Owl or Turtle card. Verify the picker shows the saved name and that Home opens for the chosen child.
 3. Add a second profile using the remaining card. Switch between them. Confirm that the Journal name and avatar follow the selection.
 4. Reload in the same tab. Inspect profile restoration and distinguish the app selection from the robot’s active card. Use the [robot tests](../../lib/robot/RobotLink.test.ts) for repeatable registration and restart checks.
-5. Sign out and repeat with a different test parent. Check that family details, cached progress and trust do not cross accounts. Record any leakage as a blocker.
+5. Sign out and repeat with a different test parent. Check that family details and cached progress do not cross accounts. Record any leakage as a blocker.
 
 The [simulator](../../lib/robot/sim/SimRobot.ts) stores simulated card state in browser storage by parent. [Family setup](../../components/FamilySetup.tsx) still uses the [children API](../../app/api/children/route.ts). Selecting the simulator does not ensure database isolation. The full Test mode and mission event controls in the roadmap are planned work.
 

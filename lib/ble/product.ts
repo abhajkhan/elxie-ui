@@ -1,17 +1,19 @@
-import contract from "./contract/messages.json";
+import contract from "@elxie/product-contract/messages.json";
 
 export const maxFrameBytes = contract.limits.maxAppToRobotFrameBytes;
 type Fields = Record<string, Field | undefined>;
 type Field = {
   type: string; fields?: Fields; items?: Field; enum?: string;
   min?: number; max?: number; minLen?: number; maxLen?: number;
-  optional?: boolean; nullable?: boolean; minItems?: number;
+  optional?: boolean; nullable?: boolean; minItems?: number; maxItems?: number;
+  format?: string; const?: boolean;
 };
 type Operation = {
   name: string; type: string; from: string; data: Fields; res?: Fields; errors?: string[];
 };
 const operations = new Map<string, Operation>(contract.messages.map(m => [m.name, m]));
 const enums: Record<string, string[]> = contract.enums;
+const maxUint64 = BigInt("18446744073709551615");
 
 export function object(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -20,14 +22,17 @@ export function object(value: unknown): value is Record<string, unknown> {
 function matches(value: unknown, field: Field): boolean {
   if (value === undefined) return field.optional === true;
   if (value === null) return field.nullable === true;
+  if (field.const !== undefined && value !== field.const) return false;
   switch (field.type) {
     case "bool": return typeof value === "boolean";
     case "int": return typeof value === "number" && Number.isInteger(value)
       && value >= (field.min ?? -Infinity) && value <= (field.max ?? Infinity);
     case "string": return typeof value === "string" && value.length >= (field.minLen ?? 0)
-      && value.length <= (field.maxLen ?? Infinity);
+      && value.length <= (field.maxLen ?? Infinity)
+      && (field.format !== "uint64" || (/^(0|[1-9][0-9]{0,19})$/.test(value) && BigInt(value) <= maxUint64));
     case "enum": return typeof value === "string" && !!field.enum && enums[field.enum].includes(value);
     case "array": return Array.isArray(value) && value.length >= (field.minItems ?? 0)
+      && value.length <= (field.maxItems ?? Infinity)
       && value.every(item => field.items && matches(item, field.items));
     case "object": return !!field.fields && fieldsMatch(value, field.fields);
     default: return false;
@@ -52,7 +57,8 @@ export function validFrame(frame: unknown, from: "robot" | "app", responseTo?: s
   if (frame.ok === true) return fieldsMatch(frame.data, op.res);
   const error = frame.error;
   return frame.ok === false && object(error) && typeof error.retryable === "boolean"
-    && typeof error.code === "string" && !!op.errors?.includes(error.code);
+    && typeof error.code === "string"
+    && (error.code === "INVALID_MESSAGE" || error.code === "UNKNOWN_COMMAND" || !!op.errors?.includes(error.code));
 }
 
 export function encode(name: string, data: object, id?: string) {

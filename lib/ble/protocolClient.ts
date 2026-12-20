@@ -9,31 +9,17 @@ import {
   type AckPayload,
   type AnyProtocolMessage,
   type ButtonInputPayload,
-  type CanonicalGameId,
   type DeviceInfoPayload,
   type DirectionInputPayload,
-  type GameResultPayload,
-  type GameStartedPayload,
-  type GameStatePayload,
   type HelloAckPayload,
   type InputPayload,
   type InboundProtocolMessage,
   type JoystickInputPayload,
-  type LevelDefinitionAckPayload,
-  type LevelDefinitionPayload,
   type PongPayload,
   type ProtocolEnvelope,
-  type GameResultMessage,
-  type GameFeedbackMessage,
-  type GameFeedbackPayload,
-  type LegacyGameResultMessage,
   type ProtocolErrorPayload,
-  type ResultsSyncPayload,
   type TelemetryPayload,
   type JoyStickDir,
-  type SignalChangeEventPayload,
-  type SignalChangeMessage,
-  type TaskStartedPayload,
 } from "@/types/protocol";
 
 type RequestResolver = {
@@ -56,12 +42,7 @@ export class ProtocolClient {
 
   private deviceInfoSubscribers = new Set<(info: DeviceInfoPayload) => void>();
   private telemetrySubscribers = new Set<(telemetry: TelemetryPayload) => void>();
-  private gameStateSubscribers = new Set<(state: GameStatePayload) => void>();
-  private gameResultSubscribers = new Set<(result: GameResultPayload) => void>();
-  private gameFeedbackSubscribers = new Set<(feedback: GameFeedbackPayload) => void>();
-  private signalChangeSubscribers = new Set<(event: SignalChangeEventPayload) => void>();
   private connectionSubscribers = new Set<(connected: boolean) => void>();
-  private resultsSyncSubscribers = new Set<(sync: ResultsSyncPayload) => void>();
   private errorSubscribers = new Set<(error: ProtocolErrorPayload) => void>();
   private genericMessageSubscribers = new Set<(msg: AnyProtocolMessage) => void>();
 
@@ -288,58 +269,6 @@ export class ProtocolClient {
   }
 
   /**
-   * Request game start on the robot.
-   */
-  async startGame(
-    game: CanonicalGameId,
-    level?: number,
-  ): Promise<GameStartedPayload> {
-    return this.sendCommandRequest<GameStartedPayload>("game_start", { gameId: game, level });
-  }
-
-
-  /**
-   * Request active game abort on the robot.
-   */
-  async abortGame(): Promise<void> {
-    const id = this.generateMessageId();
-    const envelope = { v: PROTOCOL_VERSION, type: "command", command: "game_abort", id, payload: {} };
-    this.ensureLegacyAction();
-    await this.transport.write(JSON.stringify(envelope));
-  }
-
-  /**
-   * Request sequence execution start command on the robot (Reflex Dash / Echo Memory).
-   */
-  async runSeq(game: CanonicalGameId, level?: number): Promise<void> {
-    const id = this.generateMessageId();
-    const envelope = { v: PROTOCOL_VERSION, type: "command", command: "run_seq", id, payload: { gameId: game, level } };
-    this.ensureLegacyAction();
-    await this.transport.write(JSON.stringify(envelope));
-  }
-
-  /**
-   * Request task start on the robot (Driving Pro).
-   */
-  async startTask(
-    game: CanonicalGameId,
-    level: number,
-    taskId: number,
-  ): Promise<TaskStartedPayload> {
-    const id = this.generateMessageId();
-    const envelope = {
-      v: PROTOCOL_VERSION,
-      type: "command",
-      command: "task_start",
-      id,
-      payload: { gameId: game, level, taskId },
-    };
-    this.ensureLegacyAction();
-    await this.transport.write(JSON.stringify(envelope));
-    return { gameId: game, level, taskId, durationMs: taskId === 3 ? 9000 : 7000 };
-  }
-
-  /**
    * Configure robot telemetry streaming.
    */
   async configureTelemetry(
@@ -350,25 +279,6 @@ export class ProtocolClient {
       enabled,
       ...(intervalMs !== undefined ? { intervalMs } : {}),
     });
-  }
-
-  /**
-   * Send acknowledgement for offline results sync stream.
-   */
-  async acknowledgeResultsSync(accepted: boolean): Promise<void> {
-    await this.sendUncorrelatedMessage("results_sync_ack", { accepted });
-  }
-
-  /**
-   * Send custom level definition payload to robot.
-   */
-  async sendLevelDefinition(
-    levelDef: LevelDefinitionPayload,
-  ): Promise<LevelDefinitionAckPayload> {
-    return this.sendRequest<LevelDefinitionAckPayload>(
-      "level_definition",
-      levelDef,
-    );
   }
 
   /**
@@ -390,34 +300,9 @@ export class ProtocolClient {
     return () => this.telemetrySubscribers.delete(callback);
   }
 
-  onGameState(callback: (state: GameStatePayload) => void): () => void {
-    this.gameStateSubscribers.add(callback);
-    return () => this.gameStateSubscribers.delete(callback);
-  }
-
-  onGameResult(callback: (result: GameResultPayload) => void): () => void {
-    this.gameResultSubscribers.add(callback);
-    return () => this.gameResultSubscribers.delete(callback);
-  }
-
-  onGameFeedback(callback: (feedback: GameFeedbackPayload) => void): () => void {
-    this.gameFeedbackSubscribers.add(callback);
-    return () => this.gameFeedbackSubscribers.delete(callback);
-  }
-
-  onSignalChange(callback: (event: SignalChangeEventPayload) => void): () => void {
-    this.signalChangeSubscribers.add(callback);
-    return () => this.signalChangeSubscribers.delete(callback);
-  }
-
   onConnectionChange(callback: (connected: boolean) => void): () => void {
     this.connectionSubscribers.add(callback);
     return () => this.connectionSubscribers.delete(callback);
-  }
-
-  onResultsSync(callback: (sync: ResultsSyncPayload) => void): () => void {
-    this.resultsSyncSubscribers.add(callback);
-    return () => this.resultsSyncSubscribers.delete(callback);
   }
 
   onError(callback: (error: ProtocolErrorPayload) => void): () => void {
@@ -472,17 +357,6 @@ export class ProtocolClient {
     const id = this.generateMessageId();
     const envelope = this.constructEnvelope(type, payload, id);
     return this.sendCorrelatedRequest<TResponsePayload>(JSON.stringify(envelope), id, type, timeoutMs);
-  }
-
-  private async sendCommandRequest<TResponsePayload>(
-    command: string,
-    payload: object,
-    timeoutMs = 8000,
-  ): Promise<TResponsePayload> {
-    this.ensureLegacyAction();
-    const id = this.generateMessageId();
-    const envelope = { v: PROTOCOL_VERSION, type: "command", command, id, payload };
-    return this.sendCorrelatedRequest<TResponsePayload>(JSON.stringify(envelope), id, command, timeoutMs);
   }
 
   private async sendCorrelatedRequest<TResponsePayload>(
@@ -545,12 +419,6 @@ export class ProtocolClient {
     let parsed: unknown;
     try {
       parsed = JSON.parse(raw);
-      if (typeof parsed === "object" && parsed !== null) {
-        const obj = parsed as Record<string, unknown>;
-        if (obj.type === "phase" || obj.game === "echo_memory" || obj.game === "echo-memory") {
-          console.log("[EchoMemory BLE PARSED]", parsed);
-        }
-      }
     } catch (err) {
       console.warn("[ProtocolClient] Failed to parse JSON message:", raw, err);
       this.emitError("INVALID_JSON", "Failed to parse incoming JSON string.");
@@ -635,84 +503,6 @@ export class ProtocolClient {
         }
         break;
 
-      case "game_state":
-        for (const sub of this.gameStateSubscribers) {
-          try {
-            sub(message.payload as GameStatePayload);
-          } catch (err) {
-            console.error("[ProtocolClient] Error in gameState subscriber:", err);
-          }
-        }
-        break;
-
-      case "response":
-        if (message.response === "game_result") {
-          const result = message as GameResultMessage;
-          for (const sub of this.gameResultSubscribers) {
-            try { sub(result); } catch (err) {
-              console.error("[ProtocolClient] Error in gameResult subscriber:", err);
-            }
-          }
-        } else if (message.response === "game_feedback") {
-          const feedback = message as GameFeedbackMessage;
-          for (const sub of this.gameFeedbackSubscribers) {
-            try { sub(feedback); } catch (err) {
-              console.error("[ProtocolClient] Error in gameFeedback subscriber:", err);
-            }
-          }
-        }
-        break;
-
-      case "game_event":
-        if ((message as SignalChangeMessage).event === "signal_change") {
-          const signalEvt = message as SignalChangeMessage;
-          const payload: SignalChangeEventPayload = {
-            gameId: signalEvt.gameId,
-            level: signalEvt.level,
-            phaseIndex: signalEvt.phaseIndex,
-            signal: signalEvt.signal,
-            color: signalEvt.color,
-            durationMs: signalEvt.durationMs,
-          };
-          for (const sub of this.signalChangeSubscribers) {
-            try { sub(payload); } catch (err) {
-              console.error("[ProtocolClient] Error in signalChange subscriber:", err);
-            }
-          }
-        }
-        break;
-
-      case "game_result": {
-        const legacy = message as LegacyGameResultMessage;
-        const result: GameResultPayload = {
-          gameId: legacy.payload.game,
-          level: legacy.payload.level ?? 1,
-          score: legacy.payload.score,
-          stars: legacy.payload.stars,
-          tasksCompleted: legacy.payload.tasks?.completed ?? 0,
-          tasksTotal: legacy.payload.tasks
-            ? legacy.payload.tasks.completed + legacy.payload.tasks.passed + legacy.payload.tasks.failed
-            : 0,
-          status: legacy.payload.status,
-        };
-        for (const sub of this.gameResultSubscribers) {
-          try { sub(result); } catch (err) {
-            console.error("[ProtocolClient] Error in gameResult subscriber:", err);
-          }
-        }
-        break;
-      }
-
-      case "results_sync":
-        for (const sub of this.resultsSyncSubscribers) {
-          try {
-            sub(message.payload as ResultsSyncPayload);
-          } catch (err) {
-            console.error("[ProtocolClient] Error in resultsSync subscriber:", err);
-          }
-        }
-        break;
-
       case "error":
         for (const sub of this.errorSubscribers) {
           try {
@@ -739,19 +529,20 @@ export class ProtocolClient {
         typeof obj.controller === "object" && obj.controller !== null;
     }
     
-    if (obj.type === "phase") {
-      return typeof obj.phase === "string";
+    switch (obj.type) {
+      case "device_info":
+      case "hello_ack":
+      case "ack":
+      case "error":
+      case "pong":
+      case "profile_list":
+      case "profile_registered":
+      case "card_event":
+      case "robot_status":
+        return object(obj.payload);
+      default:
+        return false;
     }
-    
-    if (obj.type === "response" && typeof obj.response === "string") {
-      return true;
-    }
-
-    if (obj.type === "game_event") {
-      return typeof obj.event === "string";
-    }
-    
-    return typeof obj.payload === "object" && obj.payload !== null;
   }
 
   private emitError(code: string, message: string): void {

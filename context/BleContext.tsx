@@ -10,30 +10,19 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { incrementTrustLevel } from "@/lib/progressStore";
 import { BleRobotLink } from "@/lib/robot/BleRobotLink";
 import { ProtocolClient } from "@/lib/ble/protocolClient";
 import { initialRide, type RideState } from "@/lib/ble/freeRide";
 import type { VmChannel } from "@/lib/ble/transport";
 import type {
-  AnyProtocolMessage,
-  CanonicalGameId,
   DeviceInfoPayload,
-  GameResultPayload,
-  GameFeedbackPayload,
-  GameStartedPayload,
-  GameStatePayload,
   InputPayload,
   JoyStickDir,
   ProtocolErrorPayload,
-  SignalChangeEventPayload,
-  TaskStartedPayload,
   TelemetryPayload,
 } from "@/types/protocol";
 
 export type BleStatus = "disconnected" | "connecting" | "connected";
-
-export type GameFeedbackEvent = { sequence: number; payload: GameFeedbackPayload };
 
 export type BleContextValue = {
   profileLink: BleRobotLink | null;
@@ -43,15 +32,10 @@ export type BleContextValue = {
   deviceName: string | null;
   deviceInfo: DeviceInfoPayload | null;
   telemetry: TelemetryPayload | null;
-  gameState: GameStatePayload | null;
-  gameResult: GameResultPayload | null;
-  gameFeedbackEvents: GameFeedbackEvent[];
-  signalChangeEvent: SignalChangeEventPayload | null;
   protocolError: ProtocolErrorPayload | null;
-  lastMessage: AnyProtocolMessage | null;
   controlOwner: "mobile" | "remote" | "none";
   robotState: "IDLE" | "RC" | "GAME" | string;
-  /** Elxie Blocks VM service on the shared connection; null on game-only firmware. */
+  /** Elxie Blocks VM service on the shared connection, when available. */
   vmChannel: VmChannel | null;
   isModalOpen: boolean;
   openModal: () => void;
@@ -72,23 +56,8 @@ export type BleContextValue = {
   ) => Promise<void>;
   setLedColor: (r: number, g: number, b: number) => Promise<void>;
   honk: (frequency?: number, duration?: number) => Promise<void>;
-  startGame: (
-    game: CanonicalGameId,
-    level?: number,
-  ) => Promise<GameStartedPayload | null>;
-  startTask: (
-    game: CanonicalGameId,
-    level: number,
-    taskId: number,
-  ) => Promise<TaskStartedPayload | null>;
-  runSeq: (game: CanonicalGameId, level: number) => Promise<void>;
-  abortGame: () => Promise<void>;
-  acknowledgeResultsSync: (accepted: boolean) => Promise<void>;
   stop: () => Promise<void>;
 };
-
-const TRUST_DECAY_INTERVAL_MS = 30000;
-const TRUST_DECAY_AMOUNT = -3;
 
 const BleContext = createContext<BleContextValue | null>(null);
 type ConnectionSnapshot = Pick<BleContextValue, "profileLink" | "status" | "connectionLost" | "isHandshakeComplete" | "deviceName" | "deviceInfo" | "isModalOpen" | "openModal" | "closeModal" | "connect" | "disconnect" | "setLedColor">;
@@ -107,13 +76,9 @@ const ConnectionContext = createContext<ConnectionSnapshot | null>(null);
 const BatteryContext = createContext<BatterySnapshot | null>(null);
 const ControlContext = createContext<ControlSnapshot | null>(null);
 
-
 export function BleProvider({ children }: { children: ReactNode }) {
   const [profileLink, setProfileLink] = useState<BleRobotLink | null>(null);
   const clientRef = useRef<ProtocolClient | null>(null);
-  const lastHoldTimeRef = useRef<number>(0);
-  const lastDecayTimeRef = useRef<number>(0);
-  const gameFeedbackSequenceRef = useRef(0);
 
   const [status, setStatus] = useState<BleStatus>("disconnected");
   const [connectionLost, setConnectionLost] = useState(false);
@@ -123,56 +88,11 @@ export function BleProvider({ children }: { children: ReactNode }) {
   const [productFirmware, setProductFirmware] = useState(false);
   const [rideState, setRideState] = useState(initialRide);
   const [telemetry, setTelemetry] = useState<TelemetryPayload | null>(null);
-  const [gameState, setGameState] = useState<GameStatePayload | null>(null);
-  const [gameResult, setGameResult] = useState<GameResultPayload | null>(null);
-  const [gameFeedbackEvents, setGameFeedbackEvents] = useState<GameFeedbackEvent[]>([]);
-  const [signalChangeEvent, setSignalChangeEvent] = useState<SignalChangeEventPayload | null>(null);
   const [protocolError, setProtocolError] = useState<ProtocolErrorPayload | null>(null);
-  const [lastMessage, setLastMessage] = useState<AnyProtocolMessage | null>(null);
   const [controlOwner, setControlOwner] = useState<"mobile" | "remote" | "none">("none");
   const [robotState, setRobotState] = useState<string>("IDLE");
   const [vmChannel, setVmChannel] = useState<VmChannel | null>(null);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(true);
-
-  // Initialize timers on mount
-  useEffect(() => {
-    lastHoldTimeRef.current = Date.now();
-    lastDecayTimeRef.current = Date.now();
-  }, []);
-
-  // Trust decay if no touch input for 30 seconds
-  useEffect(() => {
-    const timer = setInterval(() => {
-      const now = Date.now();
-      if (lastHoldTimeRef.current === 0) return;
-      const timeSinceLastTouch = now - lastHoldTimeRef.current;
-      const timeSinceLastDecay = now - lastDecayTimeRef.current;
-
-      if (
-        timeSinceLastTouch >= TRUST_DECAY_INTERVAL_MS &&
-        timeSinceLastDecay >= TRUST_DECAY_INTERVAL_MS
-      ) {
-        lastDecayTimeRef.current = now;
-        incrementTrustLevel(TRUST_DECAY_AMOUNT);
-      }
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, []);
-
-  // Process trust increment from telemetry touch events
-  useEffect(() => {
-    if (telemetry?.touch?.event) {
-      const evt = telemetry.touch.event;
-      if (evt === "touched") {
-        const now = Date.now();
-        if (now - lastHoldTimeRef.current > 1000) {
-          lastHoldTimeRef.current = now;
-          incrementTrustLevel(1);
-        }
-      }
-    }
-  }, [telemetry]);
 
   // Prevent accidental page reload/refresh when Bluetooth is connected
   useEffect(() => {
@@ -204,13 +124,7 @@ export function BleProvider({ children }: { children: ReactNode }) {
     setProductFirmware(false);
     setRideState(initialRide);
     setTelemetry(null);
-    setGameState(null);
-    setGameResult(null);
-    setGameFeedbackEvents([]);
-    setSignalChangeEvent(null);
-    gameFeedbackSequenceRef.current = 0;
     setProtocolError(null);
-    setLastMessage(null);
     setControlOwner("none");
     setRobotState("IDLE");
     setVmChannel(null);
@@ -247,13 +161,6 @@ export function BleProvider({ children }: { children: ReactNode }) {
         setControlOwner(t.controller.active);
       }
     });
-    client.onGameState((s) => setGameState(s));
-    client.onGameResult((r) => setGameResult(r));
-    client.onGameFeedback((feedback) => {
-      const sequence = ++gameFeedbackSequenceRef.current;
-      setGameFeedbackEvents((current) => [...current, { sequence, payload: feedback }].slice(-64));
-    });
-    client.onSignalChange((evt) => setSignalChangeEvent(evt));
     client.onConnectionChange((connected) => {
       if (connected || clientRef.current !== client) return;
       console.warn("[BleContext] Bluetooth connection lost");
@@ -263,7 +170,6 @@ export function BleProvider({ children }: { children: ReactNode }) {
       setIsModalOpen(true);
     });
     client.onError((err) => setProtocolError(err));
-    client.onMessage((msg) => setLastMessage(msg));
 
     try {
       console.info("[BleContext] Protocol client connect started");
@@ -385,52 +291,6 @@ export function BleProvider({ children }: { children: ReactNode }) {
     if (clientRef.current?.isConnected()) await clientRef.current.stop();
   }, []);
 
-  const startGame = useCallback(
-    async (
-      game: CanonicalGameId,
-      level?: number,
-    ): Promise<GameStartedPayload | null> => {
-      if (!clientRef.current || !clientRef.current.isConnected()) return null;
-      return clientRef.current.startGame(game, level);
-    },
-    [],
-  );
-
-  const startTask = useCallback(
-    async (
-      game: CanonicalGameId,
-      level: number,
-      taskId: number,
-    ): Promise<TaskStartedPayload | null> => {
-      if (!clientRef.current || !clientRef.current.isConnected()) return null;
-      return clientRef.current.startTask(game, level, taskId);
-    },
-    [],
-  );
-
-  const runSeq = useCallback(
-    async (game: CanonicalGameId, level: number): Promise<void> => {
-      if (!clientRef.current || !clientRef.current.isConnected()) return;
-      await clientRef.current.runSeq(game, level);
-    },
-    [],
-  );
-
-  const abortGame = useCallback(async (): Promise<void> => {
-    if (!clientRef.current || !clientRef.current.isConnected()) return;
-    await clientRef.current.abortGame();
-  }, []);
-
-  const acknowledgeResultsSync = useCallback(
-    async (accepted: boolean): Promise<void> => {
-      if (!clientRef.current || !clientRef.current.isConnected()) return;
-      await clientRef.current.acknowledgeResultsSync(accepted);
-    },
-    [],
-  );
-
-  // Preserve the complete legacy snapshot for game events and the standalone VM bridge.
-  // Stable slices keep unrelated UI from subscribing to every incoming message.
   const connection = useMemo<ConnectionSnapshot>(() => ({
     profileLink, status, connectionLost, isHandshakeComplete, deviceName, deviceInfo,
     isModalOpen, openModal, closeModal, connect, disconnect, setLedColor,
@@ -453,12 +313,7 @@ export function BleProvider({ children }: { children: ReactNode }) {
         deviceName,
         deviceInfo,
         telemetry,
-        gameState,
-        gameResult,
-        gameFeedbackEvents,
-        signalChangeEvent,
         protocolError,
-        lastMessage,
         controlOwner,
         robotState,
         vmChannel,
@@ -474,11 +329,6 @@ export function BleProvider({ children }: { children: ReactNode }) {
         sendButtonInput,
         setLedColor,
         honk,
-        startGame,
-        startTask,
-        runSeq,
-        abortGame,
-        acknowledgeResultsSync,
         stop,
       }}
     >

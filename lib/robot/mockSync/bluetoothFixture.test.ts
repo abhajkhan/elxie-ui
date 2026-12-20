@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import frames from "../../../contracts/product/sync-fixture-0.1.0.frames.json";
+import frames from "@elxie/product-contract/sync-fixture-0.1.0.frames.json";
 import { BLE_SERVICE_UUID } from "../../ble/constants";
 import { LineReader } from "../../ble/lineReader";
 import { BluetoothFixture } from "./bluetoothFixture";

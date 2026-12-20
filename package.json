@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@clerk/nextjs": "^7.8.4",
+    "@elxie/product-contract": "file:contracts/elxie-product-contract-0.3.0.tgz",
     "lucide-react": "^1.31.0",
     "mongodb": "^7.6.0",
     "next": "16.3.1",

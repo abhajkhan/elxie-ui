@@ -1,4 +1,4 @@
-import frames from "../../../contracts/product/sync-fixture-0.1.0.frames.json";
+import frames from "@elxie/product-contract/sync-fixture-0.1.0.frames.json";
 import { BLE_RX_CHARACTERISTIC_UUID, BLE_SERVICE_UUID, BLE_TX_CHARACTERISTIC_UUID } from "../../ble/constants";
 
 type Request = (typeof frames.frames)[number]["request"];
