@@ -51,20 +51,20 @@ test("normal robot connect negotiates the product protocol and reads status with
   const transport = new RobotTransport(productResponse);
   const client = new ProtocolClient(transport);
   t.after(() => client.disconnect());
-  const states: unknown[] = [];
-  const battery: unknown[] = [];
-  client.onProductState = state => states.push(state);
-  client.onProductBattery = (robot, remote) => battery.push([robot, remote]);
+
 
   assert.deepEqual(await client.connect(), { ...identity, firmware: "current" });
   assert.equal(client.isHandshakeComplete(), true);
   assert.equal(client.usesProductProtocol, true);
-  assert.deepEqual(states, [snapshot]);
-  assert.deepEqual(battery, [[83, 61]]);
+  assert.equal(client.ride.snapshot.activity, snapshot.activity);
+  assert.equal(client.ride.snapshot.owner, snapshot.owner);
+  assert.equal(client.ride.snapshot.robotBatteryPct, 83);
+  assert.equal(client.ride.snapshot.remoteBatteryPct, 61);
   transport.emit({ v: 1, type: "stream", name: "telemetry.status", data: {
     seq: 1, uptimeMs: 1000, remoteConnected: true, robotBatteryPct: 82, remoteBatteryPct: 60, remoteBatteryAgeMs: 100,
   } });
-  assert.deepEqual(battery.at(-1), [82, 60]);
+  assert.equal(client.ride.snapshot.robotBatteryPct, 82);
+  assert.equal(client.ride.snapshot.remoteBatteryPct, 60);
   await assert.rejects(client.sendJoystickInput("up"), /product firmware control flow/);
   await assert.rejects(client.startGame("color_quest"), /product firmware control flow/);
   assert.deepEqual(transport.requests.map(request => request.name ?? request.type), [
