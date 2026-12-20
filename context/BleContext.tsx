@@ -98,6 +98,7 @@ type ControlSnapshot = Pick<BleContextValue, "status" | "telemetry" | "robotStat
   rideState: RideState;
   confirmControl: (target: "app" | "remote") => Promise<boolean>;
   steer: (dx: number, dy: number) => void;
+  releaseSteering: () => void;
   pauseForExit: () => Promise<void> | undefined;
   resumeRide: () => void;
   leaveRide: () => void;
@@ -314,6 +315,7 @@ export function BleProvider({ children }: { children: ReactNode }) {
   const confirmControl = useCallback(async (target: "app" | "remote") =>
     clientRef.current?.ride.confirmControl(target) ?? false, []);
   const steer = useCallback((dx: number, dy: number) => clientRef.current?.ride.steer(dx, dy), []);
+  const releaseSteering = useCallback(() => clientRef.current?.ride.releaseSteering(), []);
   const pauseForExit = useCallback(() => clientRef.current?.ride.pauseForExit(), []);
   const resumeRide = useCallback(() => clientRef.current?.ride.resume(), []);
   const leaveRide = useCallback(() => clientRef.current?.ride.leave(), []);
@@ -438,9 +440,9 @@ export function BleProvider({ children }: { children: ReactNode }) {
   const battery = useMemo<BatterySnapshot>(() => ({ robot: robotBattery, remote: remoteBattery }), [robotBattery, remoteBattery]);
   const control = useMemo<ControlSnapshot>(() => ({
     status, telemetry, robotState, sendJoystickInput, setLedColor, honk, productFirmware,
-    rideState, confirmControl, steer, pauseForExit, resumeRide, leaveRide,
+    rideState, confirmControl, steer, releaseSteering, pauseForExit, resumeRide, leaveRide,
   }), [status, telemetry, robotState, sendJoystickInput, setLedColor, honk, productFirmware,
-    rideState, confirmControl, steer, pauseForExit, resumeRide, leaveRide]);
+    rideState, confirmControl, steer, releaseSteering, pauseForExit, resumeRide, leaveRide]);
   return (
     <BleContext.Provider
       value={{

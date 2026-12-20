@@ -45,6 +45,8 @@ export class FreeRide {
   private generation = 0;
   private sequence = 0;
   private vector = { x: 0, y: 0 };
+  private neutralPending = false;
+  private gestureMoved = false;
   private lastSent = 0;
   private writing = false;
   private latestColor?: object;
@@ -185,11 +187,15 @@ export class FreeRide {
     }
   }
 
-  private neutral() {
+  private neutral(resetGesture = true) {
     this.generation++;
     this.latestColor = undefined;
     this.vector = { x: 0, y: 0 };
-    this.update({ reset: this.state.reset + 1 });
+    this.neutralPending = false;
+    if (resetGesture) {
+      this.gestureMoved = false;
+      this.update({ reset: this.state.reset + 1 });
+    }
   }
 
   private invalidate() {
@@ -271,10 +277,19 @@ export class FreeRide {
       this.lastSent = now;
       this.writing = true;
       const current = () => this.session === session && this.generation === epoch;
-      const line = encode("control.drive", { sessionId: session.sessionId, seq: this.sequence++ & 65535, ...this.vector });
+      // Send the centre sample before any direction from the other side of
+      // the pad, even when a preceding Bluetooth write is still in progress.
+      const neutral = this.neutralPending;
+      const vector = neutral ? { x: 0, y: 0 } : this.vector;
+      this.neutralPending = false;
+      const line = encode("control.drive", { sessionId: session.sessionId, seq: this.sequence++ & 65535, ...vector });
       this.write(line, () => current() && performance.now() - now < session.leaseMs, false)
         .catch(error => { if (current()) void this.recover(error); })
-        .finally(() => { this.writing = false; });
+        .finally(() => {
+          this.writing = false;
+          if (this.session !== session) return;
+          if (this.neutralPending || (neutral && current() && (this.vector.x || this.vector.y))) this.transmit();
+        });
     }
     this.schedule();
   }
@@ -285,8 +300,20 @@ export class FreeRide {
     const idle = !this.vector.x && !this.vector.y;
     this.vector = { x: scale(dx), y: scale(dy) };
     if (!this.vector.x && !this.vector.y) {
-      if (!idle) void this.stop();
-    } else if (idle) this.transmit();
+      if (idle) return;
+      this.neutral(false);
+      this.neutralPending = true;
+      this.transmit();
+    } else {
+      this.gestureMoved = true;
+      if (idle) this.transmit();
+    }
+  }
+
+  releaseSteering() {
+    if (this.session && !this.paused && this.gestureMoved) {
+      void this.stop();
+    }
   }
 
   async stop() {

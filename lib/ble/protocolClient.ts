@@ -42,7 +42,7 @@ type RequestResolver = {
   timeoutId: ReturnType<typeof setTimeout>;
 };
 
-const productWriteChunkSize = 20;
+const identityWriteChunkSize = 20;
 
 export class ProtocolClient {
   private transport: BleTransport;
@@ -71,7 +71,8 @@ export class ProtocolClient {
   constructor(transport?: BleTransport) {
     this.transport = transport ?? new BleTransport();
     this.ride = new FreeRide(
-      (line, current, urgent) => this.transport.write(line, productWriteChunkSize, current, urgent),
+      // Use one characteristic write per drive frame to reduce steering latency.
+      (line, current, urgent) => this.transport.write(line, undefined, current, urgent),
       process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_ELXIE_FREE_RIDE === "true",
     );
     this.setupTransportListeners();
@@ -503,7 +504,7 @@ export class ProtocolClient {
         timeoutId,
       });
 
-      const chunkSize = this.productFirmware ? productWriteChunkSize : undefined;
+      const chunkSize = this.productFirmware ? identityWriteChunkSize : undefined;
       this.transport.write(json, chunkSize).catch((err) => {
         const req = this.pendingRequests.get(id);
         if (req) {

@@ -149,7 +149,7 @@ export default function ControlPanel({
 }: ControlPanelProps) {
   const {
     status, telemetry, robotState, sendJoystickInput, setLedColor: sendLedColor, honk,
-    productFirmware, rideState, steer,
+    productFirmware, rideState, steer, releaseSteering,
   } = useBleControls();
 
   const [colorWheelOpen, setColorWheelOpen] = useState(false);
@@ -286,7 +286,7 @@ export default function ControlPanel({
     steering.current = false;
     setRideMotion(rideStage.current);
     if (productDriving) {
-      steer(0, 0);
+      releaseSteering();
       return;
     }
     if (activeMovementDirection.current === null) return;

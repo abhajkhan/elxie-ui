@@ -70,7 +70,7 @@ test("normal robot connect negotiates the product protocol and reads status with
   assert.deepEqual(transport.requests.map(request => request.name ?? request.type), [
     "device.hello", "device.getState", "telemetry.subscribe", "device_info_request",
   ]);
-  assert.deepEqual(transport.chunkSizes, [20, 20, 20, 20]);
+  assert.deepEqual(transport.chunkSizes, [undefined, undefined, undefined, 20]);
 });
 
 test("product connection remains usable when the transitional identity request fails", async t => {
@@ -106,5 +106,5 @@ test("older robots still connect using the legacy hello when the product probe i
   assert.deepEqual(transport.requests.map(request => request.name ?? request.type), [
     "device.hello", "hello", "device_info_request", "input",
   ]);
-  assert.deepEqual(transport.chunkSizes, [20, undefined, undefined, undefined]);
+  assert.deepEqual(transport.chunkSizes, [undefined, undefined, undefined, undefined]);
 });

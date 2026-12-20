@@ -54,3 +54,9 @@
 - Moved the existing family robot setup action to the profile picker so families that skipped setup can still reach it. Back returns to the profile picker for existing families.
 - Typecheck, lint and all 68 tests passed. Headless Chromium verified that the Home prompt is gone, the Bluetooth icon opens the connection dialog, and the family robot setup flow opens and returns correctly.
 - The production Webpack build passed. Turbopack hit the worker-port restriction.
+
+## Free Ride joystick snap-back
+
+- Fixed a connected Free Ride drag that lost pointer capture when it crossed the centre. The old path used the same stop and remount routine for a neutral stick sample as it used for releasing the stick. A held drag now sends a sequenced neutral frame before steering in the new direction. Release, handover and firmware stop events keep their existing reset behavior. Lifting at centre still sends an explicit stop when a neutral write is pending.
+- Restored the Free Ride branch’s single characteristic write for each product frame so steering refresh does not wait for separate 20-byte app writes. The cardless fixture keeps its own framing and transport settings.
+- Chromium verified held input refresh with simulated Bluetooth write latency, centre crossing without replacing the joystick, opposite steering, release and handover. All 70 tests, typecheck, lint and the Webpack production build passed. The default Turbopack build hit the worker-port restriction. The fix still needs a retry on the connected robot.

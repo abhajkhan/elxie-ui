@@ -45,7 +45,7 @@ test("split UTF-8, frame boundaries, overflow recovery and byte limits", () => {
   assert.throws(() => encode("control.stop", {}, "x".repeat(65)));
 });
 
-function simulation(enabled = true) {
+function simulation(enabled = true, onDrive?: () => Promise<void> | undefined) {
   const sent: { name: string; data: Record<string, unknown>; current: () => boolean; urgent: boolean }[] = [];
   let state = initialRide;
   const replies = new Map<string, object>();
@@ -57,6 +57,7 @@ function simulation(enabled = true) {
   const ride = new FreeRide(async (raw, current, urgent) => {
     const frame = JSON.parse(raw);
     sent.push({ ...frame, current, urgent });
+    if (frame.name === "control.drive" && onDrive) await onDrive();
     const data = replies.get(frame.name);
     if (data) ride.receive({ v: 1, type: "res", id: frame.id, ok: true, data });
   }, enabled);
@@ -99,7 +100,7 @@ test("confirmed grant, held input, idle keepalive, feedback and confirmed releas
   await new Promise(resolve => setImmediate(resolve));
   t.mock.timers.tick(75);
   assert.equal(sim.sent.at(-1)?.data.seq, 2);
-  sim.ride.steer(0, 0);
+  sim.ride.releaseSteering();
   assert.equal(drive.current(), false);
   assert.equal(sim.names().at(-1), "control.stop");
   await sim.ride.feedback("feedback.honk", {});
@@ -111,6 +112,60 @@ test("confirmed grant, held input, idle keepalive, feedback and confirmed releas
   assert.equal(sim.state.owner, "remote");
   t.mock.timers.tick(1500);
   assert.equal(sim.names().at(-1), "control.release");
+});
+
+test("a held drag crosses centre without losing capture, and releasing still sends stop", async t => {
+  const pendingDrive = Promise.withResolvers<void>();
+  let firstDrive = true;
+  const sim = simulation(true, () => {
+    if (!firstDrive) return;
+    firstDrive = false;
+    return pendingDrive.promise;
+  });
+  const { ride } = sim;
+  t.after(() => ride.disconnect());
+  await ride.connect();
+  await ride.confirmControl("app");
+  const reset = sim.state.reset;
+
+  ride.steer(1, 0);
+  const right = sim.sent.at(-1)!;
+  ride.steer(0, 0);
+  ride.steer(-1, 0);
+  assert.equal(right.current(), false);
+  assert.equal(sim.state.reset, reset);
+  assert.ok(!sim.names().includes("control.stop"));
+
+  pendingDrive.resolve();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(sim.sent.filter(frame => frame.name === "control.drive").map(frame => frame.data.x), [1000, 0, -1000]);
+  assert.equal(sim.state.reset, reset);
+
+  ride.releaseSteering();
+  assert.equal(sim.names().at(-1), "control.stop");
+  assert.equal(sim.state.reset, reset + 1);
+});
+
+test("lifting at centre sends stop even while the neutral write is pending", async t => {
+  const neutralWrite = Promise.withResolvers<void>();
+  let driveCount = 0;
+  const sim = simulation(true, () => ++driveCount === 2 ? neutralWrite.promise : undefined);
+  const { ride } = sim;
+  t.after(() => ride.disconnect());
+  await ride.connect();
+  await ride.confirmControl("app");
+  ride.steer(1, 0);
+  await new Promise(resolve => setImmediate(resolve));
+  ride.steer(0, 0);
+  const neutral = sim.sent.at(-1)!;
+  assert.equal(neutral.data.x, 0);
+
+  ride.releaseSteering();
+  assert.equal(neutral.current(), false);
+  assert.equal(sim.names().at(-1), "control.stop");
+  neutralWrite.resolve();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(sim.names().at(-1), "control.stop");
 });
 
 test("old samples, invalid readings, stop, owner loss and disconnect", async t => {
@@ -133,8 +188,10 @@ test("old samples, invalid readings, stop, owner loss and disconnect", async t =
   assert.equal(sim.state.stale, true);
   ride.steer(1, 0);
   const drive = sim.sent.at(-1)!;
+  const reset = sim.state.reset;
   emit("stopped event");
   assert.equal(drive.current(), false);
+  assert.equal(sim.state.reset, reset + 1);
   emit("owner event: handed back");
   assert.equal(sim.state.driving, false);
   ride.steer(1, 1);
