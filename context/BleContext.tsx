@@ -92,7 +92,7 @@ const TRUST_DECAY_AMOUNT = -3;
 const BleContext = createContext<BleContextValue | null>(null);
 type ConnectionSnapshot = Pick<BleContextValue, "profileLink" | "status" | "connectionLost" | "isHandshakeComplete" | "deviceName" | "deviceInfo" | "isModalOpen" | "openModal" | "closeModal" | "connect" | "disconnect" | "setLedColor">;
 type BatterySnapshot = { robot: number | null; remote: number | null };
-type ControlSnapshot = Pick<BleContextValue, "status" | "telemetry" | "robotState" | "sendJoystickInput" | "setLedColor" | "honk">;
+type ControlSnapshot = Pick<BleContextValue, "status" | "telemetry" | "robotState" | "sendJoystickInput" | "setLedColor" | "honk"> & { productFirmware: boolean };
 const ConnectionContext = createContext<ConnectionSnapshot | null>(null);
 const BatteryContext = createContext<BatterySnapshot | null>(null);
 const ControlContext = createContext<ControlSnapshot | null>(null);
@@ -110,6 +110,8 @@ export function BleProvider({ children }: { children: ReactNode }) {
   const [isHandshakeComplete, setIsHandshakeComplete] = useState<boolean>(false);
   const [deviceName, setDeviceName] = useState<string | null>(null);
   const [deviceInfo, setDeviceInfo] = useState<DeviceInfoPayload | null>(null);
+  const [productFirmware, setProductFirmware] = useState(false);
+  const [productBattery, setProductBattery] = useState<BatterySnapshot | null>(null);
   const [telemetry, setTelemetry] = useState<TelemetryPayload | null>(null);
   const [gameState, setGameState] = useState<GameStatePayload | null>(null);
   const [gameResult, setGameResult] = useState<GameResultPayload | null>(null);
@@ -189,6 +191,8 @@ export function BleProvider({ children }: { children: ReactNode }) {
     setDeviceName(null);
     setProfileLink(null);
     setDeviceInfo(null);
+    setProductFirmware(false);
+    setProductBattery(null);
     setTelemetry(null);
     setGameState(null);
     setGameResult(null);
@@ -204,7 +208,7 @@ export function BleProvider({ children }: { children: ReactNode }) {
 
   const connect = useCallback(async () => {
     console.info("[BleContext] Connect requested", { status });
-    if (status === "connecting" || status === "connected") return;
+    if (clientRef.current || status !== "disconnected") return;
 
     console.info("[BleContext] Connection state: connecting");
     setStatus("connecting");
@@ -214,9 +218,16 @@ export function BleProvider({ children }: { children: ReactNode }) {
     const client = new ProtocolClient();
     clientRef.current = client;
 
-    // Register Protocol v1 client subscribers
-    client.onDeviceInfo((info) => setDeviceInfo(info));
+    client.onProductState = state => {
+      if (clientRef.current !== client) return;
+      setRobotState(state.activity);
+      setControlOwner(state.owner === "remote" ? "remote" : "none");
+    };
+    client.onProductBattery = (robot, remote) => {
+      if (clientRef.current === client) setProductBattery({ robot, remote });
+    };
     client.onTelemetry((t) => {
+      if (clientRef.current !== client || client.usesProductProtocol) return;
       setTelemetry(t);
       if (t.state) setRobotState(t.state);
       if (
@@ -249,21 +260,27 @@ export function BleProvider({ children }: { children: ReactNode }) {
       console.info("[BleContext] Protocol client connect started");
       const info = await client.connect();
       console.info("[BleContext] Handshake and device info completed", info);
-      setProfileLink(info?.capabilities?.profiles === true ? new BleRobotLink(client) : null);
+      if (clientRef.current !== client) {
+        client.disconnect();
+        return;
+      }
+      setProductFirmware(client.usesProductProtocol);
+      setProfileLink(!client.usesProductProtocol && info?.capabilities?.profiles === true ? new BleRobotLink(client) : null);
       setDeviceInfo(info);
       setDeviceName(info?.name ?? "Elxie Robot");
       console.info("[BleContext] Connection state: connected");
       setStatus("connected");
       setConnectionLost(false);
       setIsHandshakeComplete(true);
-      setControlOwner("mobile"); // BLE connected -> Mobile App owns control
       setVmChannel(client.getVmChannel());
       setIsModalOpen(false);
     } catch (error) {
       console.error("[BleContext] BLE connect/handshake flow failed", error);
       client.disconnect();
-      clientRef.current = null;
-      clearState();
+      if (clientRef.current === client) {
+        clientRef.current = null;
+        clearState();
+      }
       throw error;
     }
   }, [status, clearState]);
@@ -272,8 +289,9 @@ export function BleProvider({ children }: { children: ReactNode }) {
     console.info("[BleContext] Disconnect requested by application");
     setConnectionLost(false);
     if (clientRef.current) {
-      clientRef.current.disconnect();
+      const client = clientRef.current;
       clientRef.current = null;
+      client.disconnect();
     }
     clearState();
   }, [clearState]);
@@ -342,8 +360,8 @@ export function BleProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const stop = useCallback(async (): Promise<void> => {
-    await sendDirectionInput("none");
-  }, [sendDirectionInput]);
+    if (clientRef.current?.isConnected()) await clientRef.current.stop();
+  }, []);
 
   const startGame = useCallback(
     async (
@@ -395,10 +413,10 @@ export function BleProvider({ children }: { children: ReactNode }) {
     profileLink, status, connectionLost, isHandshakeComplete, deviceName, deviceInfo,
     isModalOpen, openModal, closeModal, connect, disconnect, setLedColor,
   }), [profileLink, status, connectionLost, isHandshakeComplete, deviceName, deviceInfo, isModalOpen, openModal, closeModal, connect, disconnect, setLedColor]);
-  const robotBattery = telemetry?.battery?.robot ?? null;
-  const remoteBattery = telemetry?.battery?.remote ?? null;
+  const robotBattery = productFirmware ? productBattery?.robot ?? null : telemetry?.battery?.robot ?? null;
+  const remoteBattery = productFirmware ? productBattery?.remote ?? null : telemetry?.battery?.remote ?? null;
   const battery = useMemo<BatterySnapshot>(() => ({ robot: robotBattery, remote: remoteBattery }), [robotBattery, remoteBattery]);
-  const control = useMemo<ControlSnapshot>(() => ({ status, telemetry, robotState, sendJoystickInput, setLedColor, honk }), [status, telemetry, robotState, sendJoystickInput, setLedColor, honk]);
+  const control = useMemo<ControlSnapshot>(() => ({ status, telemetry, robotState, sendJoystickInput, setLedColor, honk, productFirmware }), [status, telemetry, robotState, sendJoystickInput, setLedColor, honk, productFirmware]);
   return (
     <BleContext.Provider
       value={{

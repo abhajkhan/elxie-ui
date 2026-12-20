@@ -83,6 +83,7 @@ export type VmChannel = {
 type QueuedWrite = {
   channel: "app" | "vm";
   data: Uint8Array;
+  chunkSize?: number;
   resolve: () => void;
   reject: (error: Error) => void;
 };
@@ -242,7 +243,7 @@ export class BleTransport {
    * Write UTF-8 string or Uint8Array payload to the RX characteristic.
    * Appends newline delimiter if required for line framing when string is passed.
    */
-  async write(data: string | Uint8Array): Promise<void> {
+  async write(data: string | Uint8Array, chunkSize = this.options.appWriteChunkSize): Promise<void> {
     if (!this.rxCharacteristic || !this.isConnected()) {
       throw new Error("BLE transport is not connected.");
     }
@@ -255,14 +256,14 @@ export class BleTransport {
       bytes = data;
     }
 
-    return this.enqueueWrite("app", bytes);
+    return this.enqueueWrite("app", bytes, chunkSize);
   }
 
   /**
    * Both services share one queue: Web Bluetooth rejects overlapping GATT
    * operations on the same connection.
    */
-  private enqueueWrite(channel: QueuedWrite["channel"], bytes: Uint8Array): Promise<void> {
+  private enqueueWrite(channel: QueuedWrite["channel"], bytes: Uint8Array, chunkSize?: number): Promise<void> {
     if (channel === "vm" && !this.hasVmChannel()) {
       return Promise.reject(new Error("BLE transport is not connected."));
     }
@@ -273,7 +274,7 @@ export class BleTransport {
         bytes: bytes.byteLength,
         queueLength: this.writeQueue.length + 1,
       });
-      this.writeQueue.push({ channel, data: bytes, resolve, reject });
+      this.writeQueue.push({ channel, data: bytes, chunkSize, resolve, reject });
 
       // Drop stale app writes (joystick spam) first; VM frames are part of an
       // acknowledged upload and must not be dropped.
@@ -369,7 +370,7 @@ export class BleTransport {
 
         try {
           console.debug("[BLE Transport] Writing characteristic", { channel: item.channel, bytes: item.data.byteLength });
-          const chunkSize = item.channel === "vm" ? BLE_VM_CHUNK_SIZE : this.options.appWriteChunkSize;
+          const chunkSize = item.channel === "vm" ? BLE_VM_CHUNK_SIZE : item.chunkSize;
           if (chunkSize) {
             for (let offset = 0; offset < item.data.length; offset += chunkSize) {
               if (!this.isConnected()) throw new Error("BLE transport is not connected.");

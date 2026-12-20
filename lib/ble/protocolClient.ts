@@ -1,4 +1,5 @@
 "use client";
+import { encode, object, validFrame } from "./product";
 import type { Profile, ProfileList, Registration } from "../robot/RobotLink";
 
 import { BleTransport, type VmChannel } from "./transport";
@@ -38,12 +39,36 @@ type RequestResolver = {
   resolve: (response: unknown) => void;
   reject: (error: Error) => void;
   timeoutId: ReturnType<typeof setTimeout>;
+  productOperation?: string;
 };
+
+type ProductHello = { protocol: { major: number }; firmware: string; capabilities: string[] };
+type ProductState = {
+  activity: "idle" | "freeRide" | "game" | "blocks" | "pairing";
+  owner: "none" | "remote" | "app";
+  robotBatteryPct: number | null;
+  remoteBatteryPct: number | null;
+  remoteConnected: boolean;
+};
+type ProductStatus = Pick<ProductState, "robotBatteryPct" | "remoteBatteryPct" | "remoteConnected"> & {
+  remoteBatteryAgeMs: number | null;
+};
+
+class RequestTimeout extends Error {}
+
+const productWriteChunkSize = 20;
 
 export class ProtocolClient {
   private transport: BleTransport;
   private messageCounter = 0;
   private isHandshakeDone = false;
+  private productFirmware = false;
+  private statusTimer?: ReturnType<typeof setTimeout>;
+  private remoteBatteryTimer?: ReturnType<typeof setTimeout>;
+  onProductState?: (state: ProductState) => void;
+  onProductBattery?: (robot: number | null, remote: number | null) => void;
+
+  get usesProductProtocol() { return this.productFirmware; }
   private pendingRequests = new Map<string, RequestResolver>();
 
   private deviceInfoSubscribers = new Set<(info: DeviceInfoPayload) => void>();
@@ -73,7 +98,7 @@ export class ProtocolClient {
   }
 
   /**
-   * Returns true if version handshake (hello <-> hello_ack) has successfully completed.
+   * Returns true once the selected firmware protocol has completed its handshake.
    */
   isHandshakeComplete(): boolean {
     return this.isConnected() && this.isHandshakeDone;
@@ -91,28 +116,87 @@ export class ProtocolClient {
    */
   async connect(deviceName?: string): Promise<DeviceInfoPayload | null> {
     console.info("[ProtocolClient] Beginning connection and handshake", { deviceName });
+    this.productFirmware = false;
     await this.transport.connect(deviceName);
     console.info("[ProtocolClient] Transport connected; sending hello");
 
     try {
-      const helloAck = await this.sendHello();
-      console.info("[ProtocolClient] Hello acknowledgement received", helloAck);
-      if (!helloAck.accepted) {
-        throw new Error(
-          `Protocol v1 handshake rejected by robot (version ${helloAck.protocolVersion}).`,
-        );
+      const hello = await this.negotiateProduct();
+      if (!hello) {
+        const legacy = await this.sendHello();
+        if (!legacy.accepted) {
+          throw new Error(`ELXIE rejected the handshake (protocol ${legacy.protocolVersion}).`);
+        }
+        const info = await this.requestDeviceInfo();
+        this.isHandshakeDone = true;
+        return info;
       }
 
+      this.productFirmware = true;
+      const state = await this.sendProductRequest<ProductState>("device.getState");
+      this.onProductState?.(state);
+      this.updateProductBattery(state, state.remoteBatteryPct === null ? null : 0);
+      if (hello.capabilities.includes("telemetry.status")) {
+        await this.sendProductRequest("telemetry.subscribe", { groups: ["status"] });
+      }
+
+      // The current product contract retains this legacy identity request.
+      // Firmware may complete the product connection without returning an ID.
+      const info = await this.requestDeviceInfo().catch(() => null);
+      if (!this.isConnected()) throw new Error("ELXIE disconnected during setup.");
       this.isHandshakeDone = true;
-      console.info("[ProtocolClient] Handshake complete; requesting device info");
-      const info = await this.requestDeviceInfo();
-      console.info("[ProtocolClient] Device info received", info);
-      return info;
+      return info && { ...info, firmware: hello.firmware };
     } catch (error) {
       console.error("[ProtocolClient] Connect/handshake failed", error);
       this.disconnect();
       throw error;
     }
+  }
+
+  private async negotiateProduct(): Promise<ProductHello | null> {
+    try {
+      const hello = await this.sendProductRequest<ProductHello>("device.hello", {
+        client: { name: "elxie-pwa", version: "0.1.0" },
+        protocol: { major: 1, minor: 0 },
+      }, 2000);
+      if (hello.protocol.major !== 1) throw new Error("ELXIE uses an unsupported Bluetooth protocol version.");
+      return hello;
+    } catch (error) {
+      if (error instanceof RequestTimeout && this.isConnected()) return null;
+      throw error;
+    }
+  }
+
+  private async sendProductRequest<T>(name: string, data = {}, timeoutMs = 4000): Promise<T> {
+    const id = this.generateMessageId();
+    return this.sendCorrelatedRequest<T>(encode(name, data, id), id, name, timeoutMs, name);
+  }
+
+  private updateProductBattery(status: Omit<ProductStatus, "remoteBatteryAgeMs">, remoteAge: number | null) {
+    this.clearProductBatteryTimers();
+    const remoteFresh = status.remoteConnected && remoteAge !== null && remoteAge <= 10000;
+    this.onProductBattery?.(status.robotBatteryPct, remoteFresh ? status.remoteBatteryPct : null);
+    if (remoteFresh && status.remoteBatteryPct !== null) {
+      this.remoteBatteryTimer = setTimeout(() => this.onProductBattery?.(status.robotBatteryPct, null), 10001 - remoteAge);
+    }
+    this.statusTimer = setTimeout(() => {
+      this.clearProductBatteryTimers();
+      this.onProductBattery?.(null, null);
+    }, 3000);
+  }
+
+  private clearProductBatteryTimers() {
+    clearTimeout(this.statusTimer);
+    clearTimeout(this.remoteBatteryTimer);
+  }
+
+  private ensureLegacyAction() {
+    if (this.productFirmware) throw new Error("This action requires the product firmware control flow.");
+  }
+
+  async stop(): Promise<void> {
+    if (this.productFirmware) await this.sendProductRequest("control.stop");
+    else await this.sendDirectionInput("none");
   }
 
   /**
@@ -121,6 +205,7 @@ export class ProtocolClient {
   disconnect(): void {
     console.info("[ProtocolClient] Disconnect requested", { pendingRequests: this.pendingRequests.size });
     this.isHandshakeDone = false;
+    this.clearProductBatteryTimers();
     this.rejectAllPendingRequests("Protocol client disconnected.");
     this.transport.disconnect();
   }
@@ -153,6 +238,7 @@ export class ProtocolClient {
     const info = await this.sendRequest<DeviceInfoPayload>(
       "device_info_request",
       {},
+      this.productFirmware ? 2000 : 8000,
     );
     for (const sub of this.deviceInfoSubscribers) {
       try {
@@ -227,6 +313,7 @@ export class ProtocolClient {
       g: Math.round(Math.max(0, Math.min(255, g))),
       b: Math.round(Math.max(0, Math.min(255, b))),
     };
+    this.ensureLegacyAction();
     await this.transport.write(JSON.stringify(envelope));
   }
 
@@ -239,6 +326,7 @@ export class ProtocolClient {
       frequency: Math.max(1, Math.round(frequency)),
       duration: Math.max(1, Math.round(duration)),
     };
+    this.ensureLegacyAction();
     await this.transport.write(JSON.stringify(envelope));
   }
 
@@ -259,6 +347,7 @@ export class ProtocolClient {
   async abortGame(): Promise<void> {
     const id = this.generateMessageId();
     const envelope = { v: PROTOCOL_VERSION, type: "command", command: "game_abort", id, payload: {} };
+    this.ensureLegacyAction();
     await this.transport.write(JSON.stringify(envelope));
   }
 
@@ -268,6 +357,7 @@ export class ProtocolClient {
   async runSeq(game: CanonicalGameId, level?: number): Promise<void> {
     const id = this.generateMessageId();
     const envelope = { v: PROTOCOL_VERSION, type: "command", command: "run_seq", id, payload: { gameId: game, level } };
+    this.ensureLegacyAction();
     await this.transport.write(JSON.stringify(envelope));
   }
 
@@ -287,6 +377,7 @@ export class ProtocolClient {
       id,
       payload: { gameId: game, level, taskId },
     };
+    this.ensureLegacyAction();
     await this.transport.write(JSON.stringify(envelope));
     return { gameId: game, level, taskId, durationMs: taskId === 3 ? 9000 : 7000 };
   }
@@ -407,6 +498,7 @@ export class ProtocolClient {
     TType extends string,
     TPayload extends object,
   >(type: TType, payload: TPayload, includeId = false): Promise<void> {
+    this.ensureLegacyAction();
     const envelope = this.constructEnvelope(type, payload, includeId ? this.generateMessageId() : undefined);
     const json = JSON.stringify(envelope);
     console.debug("[ProtocolClient] Sending message", { type, json });
@@ -419,6 +511,7 @@ export class ProtocolClient {
     payload: object,
     timeoutMs = 8000,
   ): Promise<TResponsePayload> {
+    if (type !== "device_info_request") this.ensureLegacyAction();
     const id = this.generateMessageId();
     const envelope = this.constructEnvelope(type, payload, id);
     return this.sendCorrelatedRequest<TResponsePayload>(JSON.stringify(envelope), id, type, timeoutMs);
@@ -429,6 +522,7 @@ export class ProtocolClient {
     payload: object,
     timeoutMs = 8000,
   ): Promise<TResponsePayload> {
+    this.ensureLegacyAction();
     const id = this.generateMessageId();
     const envelope = { v: PROTOCOL_VERSION, type: "command", command, id, payload };
     return this.sendCorrelatedRequest<TResponsePayload>(JSON.stringify(envelope), id, command, timeoutMs);
@@ -439,21 +533,24 @@ export class ProtocolClient {
     id: string,
     operation: string,
     timeoutMs: number,
+    productOperation?: string,
   ): Promise<TResponsePayload> {
     console.info("[ProtocolClient] Sending correlated request", { operation, id, timeoutMs, json });
     return new Promise<TResponsePayload>((resolve, reject) => {
       const timeoutId = setTimeout(() => {
         this.pendingRequests.delete(id);
-        reject(new Error(`Protocol v1 request timed out after ${timeoutMs}ms (operation: ${operation}, id: ${id})`));
+        reject(new RequestTimeout(`Protocol v1 request timed out after ${timeoutMs}ms (operation: ${operation}, id: ${id})`));
       }, timeoutMs);
 
       this.pendingRequests.set(id, {
         resolve: resolve as (res: unknown) => void,
         reject,
         timeoutId,
+        productOperation,
       });
 
-      this.transport.write(json).catch((err) => {
+      const chunkSize = productOperation || this.productFirmware ? productWriteChunkSize : undefined;
+      this.transport.write(json, chunkSize).catch((err) => {
         const req = this.pendingRequests.get(id);
         if (req) {
           clearTimeout(req.timeoutId);
@@ -474,6 +571,7 @@ export class ProtocolClient {
         console.info("[ProtocolClient] Transport connection event", { connected, pendingRequests: this.pendingRequests.size });
         if (!connected) {
           this.isHandshakeDone = false;
+          this.clearProductBatteryTimers();
           this.rejectAllPendingRequests("Transport connection lost.");
         }
         for (const subscriber of this.connectionSubscribers) {
@@ -504,6 +602,11 @@ export class ProtocolClient {
       return;
     }
 
+    if (object(parsed) && (parsed.type === "res" || parsed.type === "event" || parsed.type === "stream")) {
+      this.handleProductMessage(parsed);
+      return;
+    }
+
     if (!this.isValidEnvelope(parsed)) {
       console.warn("[ProtocolClient] Invalid message envelope:", parsed);
       this.emitError(
@@ -514,6 +617,7 @@ export class ProtocolClient {
     }
 
     const message = parsed as InboundProtocolMessage;
+    if (message.id && this.pendingRequests.get(message.id)?.productOperation) return;
     if (message.type !== "telemetry") {
       console.info("[ProtocolClient] Parsed protocol message", { type: message.type, id: message.id, payload: "payload" in message ? message.payload : undefined });
     }
@@ -552,6 +656,28 @@ export class ProtocolClient {
 
     // Dispatch to specific event type handlers
     this.dispatchTypedMessage(message);
+  }
+
+  private handleProductMessage(frame: Record<string, unknown>) {
+    if (frame.type === "res" && typeof frame.id === "string") {
+      const pending = this.pendingRequests.get(frame.id);
+      if (!pending?.productOperation) return;
+      clearTimeout(pending.timeoutId);
+      this.pendingRequests.delete(frame.id);
+      if (!validFrame(frame, "robot", pending.productOperation)) {
+        pending.reject(new Error(`ELXIE returned an invalid ${pending.productOperation} response.`));
+      } else if (frame.ok === false && object(frame.error)) {
+        pending.reject(new Error(`ELXIE returned ${frame.error.code} for ${pending.productOperation}.`));
+      } else {
+        pending.resolve(frame.data);
+      }
+      return;
+    }
+
+    if (this.productFirmware && frame.name === "telemetry.status" && validFrame(frame, "robot")) {
+      const status = frame.data as ProductStatus;
+      this.updateProductBattery(status, status.remoteBatteryAgeMs);
+    }
   }
 
   private dispatchTypedMessage(message: InboundProtocolMessage): void {

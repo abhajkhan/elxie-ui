@@ -147,7 +147,7 @@ export default function ControlPanel({
   compact = false,
   appearance = "legacy",
 }: ControlPanelProps) {
-  const { status, telemetry, robotState, sendJoystickInput, setLedColor: sendLedColor, honk } = useBleControls();
+  const { status, telemetry, robotState, sendJoystickInput, setLedColor: sendLedColor, honk, productFirmware } = useBleControls();
 
   const [colorWheelOpen, setColorWheelOpen] = useState(false);
   const [ledColor, setLedColor] = useState<{ r: number; g: number; b: number } | null>(null);
@@ -167,7 +167,8 @@ export default function ControlPanel({
   const ridePreview = useRidePreview();
   const companion = appearance === "companion";
   const previewControls = companion && !isConnected && ridePreview.unlocked;
-  const controlsLive = isConnected || previewControls;
+  const hardwareControls = isConnected && !productFirmware;
+  const controlsLive = hardwareControls || previewControls;
   const steering = useRef(false);
   const mock = useMockRide(companion && ridePreview.mock, (dx, dy) => {
     if (!steering.current) setRideMotion(rideStage.current, dx, dy);
@@ -214,7 +215,7 @@ export default function ControlPanel({
     if (!controlsLive) return;
     steering.current = Math.abs(dx) >= 0.08 || Math.abs(dy) >= 0.08;
     setRideMotion(rideStage.current, dx, dy);
-    if (!isConnected) return;
+    if (!hardwareControls) return;
 
     const magnitude = performanceMode ? 0.9 : 0.6;
 
@@ -269,7 +270,7 @@ export default function ControlPanel({
     setRideMotion(rideStage.current);
     if (activeMovementDirection.current === null) return;
     activeMovementDirection.current = null;
-    if (!isConnected) return;
+    if (!hardwareControls) return;
     void sendJoystickInput("none", isRobotInGame ? undefined : 0).catch((error: unknown) => {
       console.error("[CONTROL PANEL] Joystick release stop failed", error);
     });
@@ -277,7 +278,7 @@ export default function ControlPanel({
 
   const sendRgb = (r: number, g: number, b: number) => {
     setLedColor({ r, g, b });
-    if (!isConnected) return;
+    if (!hardwareControls) return;
     void sendLedColor(r, g, b).catch((error: unknown) => {
       console.error("[CONTROL PANEL] LED command failed", error);
     });
@@ -288,7 +289,7 @@ export default function ControlPanel({
   };
 
   const sendHonk = () => {
-    if (!isConnected) return;
+    if (!hardwareControls) return;
     void honk().catch((error: unknown) => {
       console.error("[CONTROL PANEL] Honk command failed", error);
     });
@@ -339,7 +340,8 @@ export default function ControlPanel({
                 <dt>{label}</dt><dd>{reading(detected)}</dd>
               </div>)}
             </dl>
-            <p className="elxie-caption">{isConnected ? "Drag to drive, let go to stop. Keep ELXIE in sight."
+            <p className="elxie-caption">{hardwareControls ? "Drag to drive, let go to stop. Keep ELXIE in sight."
+              : isConnected ? "ELXIE is connected. Use the robot’s remote to drive."
               : preview ? "Preview: nothing is sent to a robot." : "Connect ELXIE before driving."}</p>
           </div>
           <div className={ride.drive}>
@@ -511,6 +513,7 @@ export default function ControlPanel({
         <div className="flex w-full shrink-0 justify-between gap-2">
           <button
             type="button"
+            disabled={productFirmware}
             onClick={() => setColorWheelOpen(true)}
             aria-label="Set LED Color"
             className="flex h-13 flex-1 flex-col items-center justify-center gap-1 rounded-2xl border border-border bg-black/20 text-white/50 transition hover:bg-white/10 hover:text-white"
@@ -534,6 +537,7 @@ export default function ControlPanel({
 
           <button
             type="button"
+            disabled={productFirmware}
             onClick={sendHonk}
             aria-label="Honk"
             className="flex h-13 flex-1 flex-col items-center justify-center gap-1 rounded-2xl border border-border bg-black/20 text-white/50 transition hover:bg-white/10 hover:text-white"
@@ -594,7 +598,7 @@ export default function ControlPanel({
           {showJoystick && (
             <div className="mx-auto mt-1 flex min-h-0 flex-1 w-full flex-col justify-center">
               <JoystickController
-                disabled={!isConnected}
+                disabled={!hardwareControls}
                 onDirectionChange={handleJoystickDirection}
                 onRelease={handleJoystickRelease}
               />

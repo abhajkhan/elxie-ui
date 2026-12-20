@@ -27,3 +27,10 @@
 - No approved lab board was available. Exercised the UI with simulated Web Bluetooth GATT in Chromium using the firmware transcript and real IndexedDB. Verified fragmented notifications, both profiles, disconnect after page zero, retention of the last saved snapshot, reconnect, cache separation and the update from Maya 1 to 2 stars while Arun remained at 3.
 - The firmware fixture host suite passed. UI typecheck, lint and all 54 tests passed. The default Turbopack build hit a worker-port permission error. The production Webpack build passed and excludes both fixture panels.
 - Phone-to-robot radio behavior, USB command delivery and physical flash persistence remain unverified. The automated protocol replay runs with `npm test` without hardware. The Chromium UI and IndexedDB check ran separately.
+
+## Regular ELXIE Bluetooth connection
+
+- Diagnosed the missing connection changes from `feature/free-ride-ble-contract`. The regular ELXIE flow on `ui-redesign` sent the legacy `hello` envelope while firmware on `integration/profile-adventures` at `0a6a4d8` expected `device.hello`.
+- Ported the branch’s product envelope validator and pinned Free Ride 0.2.0 schema. Verified the schema matches the current firmware checkout byte for byte. The main connection now negotiates the product handshake, reads the robot state, subscribes to battery status, and treats the transitional identity request as optional. Older firmware can still connect through the legacy handshake if the product probe receives no answer.
+- Connection leaves motion ownership with the robot. The existing legacy drive and feedback actions are unavailable on product firmware through this UI. The development Bluetooth fixture still has its own connection and uses its published fixture messages.
+- UI typecheck, lint and all 58 tests passed. The default Turbopack build hit the worker-port restriction and the Webpack build passed. Regression tests cover current and legacy handshake, missing identity, incompatible versions, and connection without motion commands. A physical reconnect through Chrome remains unverified.
