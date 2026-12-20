@@ -62,7 +62,9 @@ export function validFrame(frame: unknown, from: "robot" | "app", responseTo?: s
 }
 
 export function encode(name: string, data: object, id?: string) {
-  const frame = { v: 1, type: operations.get(name)?.type, id, name, data };
+  const type = operations.get(name)?.type;
+  if ((type === "stream") !== (id === undefined)) throw new Error(`Invalid ELXIE request for ${name}`);
+  const frame = { v: 1, type, id, name, data };
   if (!validFrame(frame, "app")) throw new Error(`Invalid ELXIE request for ${name}`);
   const json = JSON.stringify(frame);
   if (new TextEncoder().encode(json).length >= maxFrameBytes) throw new Error("ELXIE frame too large");

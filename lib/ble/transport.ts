@@ -438,9 +438,6 @@ export class BleTransport {
   private emitLine = (line: string): void => {
     const trimmed = line.trim();
     if (!trimmed) return;
-    if (!trimmed.includes('"telemetry"')) {
-      console.info("[BLE Transport] Complete line received", trimmed);
-    }
     for (const subscriber of this.messageSubscribers) {
       try {
         subscriber(trimmed);

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { SettingsLock } from "./SettingsAccess";
 import { ArrowLeft, Bluetooth } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
+import { CompanionAuthorizationUnavailable } from "@/lib/ble/deviceState";
 import { CardChoice, ProfilePicker } from "./ProfileCards";
 import { cards, type Card, type Child, type Family } from "@/lib/family";
 import { Button, IconButton } from "./ui/primitives";
@@ -98,6 +99,10 @@ export default function FamilySetup({ parentId, home, children }: {
     try {
       await ble.connect();
     } catch (e) {
+      if (e instanceof CompanionAuthorizationUnavailable) {
+        setError(e.message);
+        return;
+      }
       setError(e instanceof DOMException && e.name === "NotFoundError"
         ? "No robot selected. Choose your ELXIE to connect."
         : "Couldn’t connect. Keep ELXIE nearby and check that Bluetooth is on.");

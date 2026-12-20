@@ -1,9 +1,6 @@
-import { encode, object, validFrame } from "./product";
+import { readDeviceState, type Battery, type DeviceState, type Owner } from "./deviceState";
+import type { ProductChannel } from "./productChannel";
 
-type Owner = "none" | "remote" | "app";
-type Activity = "idle" | "freeRide" | "game" | "blocks" | "pairing";
-type Battery = { robotBatteryPct: number | null; remoteBatteryPct: number | null; remoteConnected: boolean | null };
-type State = Battery & { activity: Activity; owner: Owner };
 type Session = { sessionId: string; leaseMs: number; sessionIdleMs: number };
 type Sample = { seq: number; uptimeMs: number };
 type Sensors = Sample & {
@@ -12,7 +9,7 @@ type Sensors = Sample & {
   motionValid: boolean; touchActive: boolean; sampleAgeMs: number;
 };
 
-export type RideState = State & {
+export type RideState = DeviceState & {
   capabilities: string[]; sensors: Sensors | null; stale: boolean;
   enabled: boolean; driving: boolean; busy: boolean; reset: number; error: string | null;
 };
@@ -22,19 +19,10 @@ export const initialRide: RideState = {
   stale: false, enabled: false, driving: false, busy: false, reset: 0, error: null,
 };
 
-type Pending = {
-  name: string; resolve: (data: unknown) => void; reject: (error: Error) => void;
-  timer: ReturnType<typeof setTimeout>;
-};
-type Write = (line: string, current: () => boolean, urgent: boolean) => Promise<void>;
 const SENSOR_TTL = 600; // Three missed 5 Hz periods.
 const STATUS_TTL = 3000;
 
-export class ProductHelloTimeout extends Error {}
-
 export class FreeRide {
-  private pending = new Map<string, Pending>();
-  private counter = 0;
   private state = initialRide;
   private samples = new Map<string, Sample>();
   private statusTimer?: ReturnType<typeof setTimeout>;
@@ -55,7 +43,35 @@ export class FreeRide {
   private paused = false;
   onChange: (state: RideState) => void = () => {};
 
-  constructor(private write: Write, private allowControl: boolean) {}
+  constructor(private channel: ProductChannel, private allowControl: boolean) {
+    channel.subscribe<Pick<DeviceState, "activity">>("device.stateChanged", data => {
+      if (!this.connected) return;
+      if (data.activity !== "freeRide") this.invalidate();
+      this.update({ activity: data.activity });
+    });
+    channel.subscribe<{ owner: Owner; sessionId?: string }>("control.ownerChanged", data => {
+      if (!this.connected) return;
+      if (data.owner !== "app" || (this.session && data.sessionId !== this.session.sessionId)) this.invalidate();
+      this.update({ owner: data.owner });
+    });
+    channel.subscribe<{ reason: string }>("control.stopped", data => {
+      if (!this.connected) return;
+      if (data.reason === "stop" || data.reason === "leaseExpired") { this.neutral(); this.schedule(); }
+      else this.invalidate();
+    });
+    channel.subscribe<Battery & Sample & { remoteBatteryAgeMs: number | null }>("telemetry.status", data => {
+      if (this.freshSample("telemetry.status", data)) this.battery(data, data.remoteBatteryAgeMs);
+    });
+    channel.subscribe<Sensors>("telemetry.sensors", sensors => {
+      if (!this.freshSample("telemetry.sensors", sensors) || !this.session) return;
+      clearTimeout(this.sensorTimer);
+      const remaining = SENSOR_TTL - sensors.sampleAgeMs;
+      const expire = () => this.update({ sensors: null, stale: true });
+      if (remaining <= 0) return expire();
+      this.update({ sensors, stale: false });
+      this.sensorTimer = setTimeout(expire, remaining);
+    });
+  }
 
   get snapshot() { return this.state; }
 
@@ -66,46 +82,23 @@ export class FreeRide {
 
   private request<T = unknown>(name: string, data = {}): Promise<T> {
     if (!this.connected) return Promise.reject(new Error("ELXIE disconnected"));
-    const hello = name === "device.hello";
-    const id = "p" + ++this.counter;
-    const json = encode(name, data, id);
-    return new Promise<T>((resolve, reject) => {
-      const fail = (error: Error) => {
-        const item = this.pending.get(id);
-        if (!item) return;
-        clearTimeout(item.timer);
-        this.pending.delete(id);
-        reject(error);
-      };
-      const timeout = () => fail(hello
-        ? new ProductHelloTimeout("device.hello timed out")
-        : new Error(`${name} timed out`));
-      const timer = setTimeout(timeout, hello ? 2000 : 4000);
-      this.pending.set(id, { name, timer, reject: fail, resolve: resolve as Pending["resolve"] });
-      const epoch = this.generation;
-      const current = () => this.pending.has(id) && (epoch === this.generation ||
-        !["activity.startFreeRide", "control.acquire", "feedback.honk", "feedback.setLedColor"].includes(name));
-      this.write(json, current, name === "control.stop").catch(fail);
-    });
+    const epoch = this.generation;
+    const current = () => epoch === this.generation ||
+      !["activity.startFreeRide", "control.acquire", "feedback.honk", "feedback.setLedColor"].includes(name);
+    return this.channel.request<T>(name, data, { current, urgent: name === "control.stop" });
   }
 
-  async connect() {
+  async connect(caps: string[]) {
     this.connected = true;
-    const hello = await this.request<{ protocol: { major: number }; firmware: string; capabilities: string[] }>(
-      "device.hello", { client: { name: "elxie-pwa", version: "0.1.0" }, protocol: { major: 1, minor: 0 } });
-    if (hello.protocol.major !== 1) throw new Error("VERSION_MISMATCH");
-    const caps = hello.capabilities;
     this.update({ capabilities: caps, enabled: this.allowControl && caps.includes("activity.freeRide") && caps.includes("control.app") });
     await this.refresh();
     const groups = ["status", ...(this.state.enabled ? ["sensors"] : [])]
       .filter(group => caps.includes("telemetry." + group));
     if (groups.length) await this.request("telemetry.subscribe", { groups });
-    return hello;
   }
 
   disconnect() {
     this.connected = false;
-    for (const item of this.pending.values()) item.reject(new Error("ELXIE disconnected"));
     this.invalidate();
     clearTimeout(this.statusTimer);
     clearTimeout(this.remoteTimer);
@@ -114,7 +107,7 @@ export class FreeRide {
   }
 
   private async refresh() {
-    const snapshot = await this.request<State>("device.getState");
+    const snapshot = await readDeviceState(this.channel);
     if (snapshot.owner !== "app" || snapshot.activity !== "freeRide") this.invalidate();
     this.update({ activity: snapshot.activity, owner: snapshot.owner });
     this.battery(snapshot, 0);
@@ -130,61 +123,15 @@ export class FreeRide {
     this.statusTimer = setTimeout(() => this.update(unavailable), STATUS_TTL);
   }
 
-  expectsResponse(id: string) { return this.pending.has(id); }
-
-  receive(frame: Record<string, unknown>) {
-    if (!this.connected) return;
-    const pending = typeof frame.id === "string" ? this.pending.get(frame.id) : undefined;
-    if (!validFrame(frame, "robot", pending?.name)) {
-      if (frame.type === "res" && pending) pending.reject(new Error(`Invalid ELXIE response for ${pending.name}`));
-      return;
+  private freshSample(name: string, sample: Sample) {
+    if (!this.connected) return false;
+    const previous = this.samples.get(name);
+    if (previous) {
+      const delta = (sample.seq - previous.seq) & 65535;
+      if (!delta || delta >= 32768 || ((sample.uptimeMs - previous.uptimeMs) >>> 0) >= 0x80000000) return false;
     }
-    if (frame.type === "res" && pending) {
-      if (frame.ok === false && object(frame.error)) {
-        pending.reject(new Error(String(frame.error.code)));
-      } else {
-        clearTimeout(pending.timer);
-        this.pending.delete(frame.id as string);
-        pending.resolve(frame.data);
-      }
-      return;
-    }
-    const data = frame.data as Record<string, unknown>;
-    switch (frame.name) {
-      case "device.stateChanged":
-        if (data.activity !== "freeRide") this.invalidate();
-        this.update({ activity: data.activity as Activity });
-        break;
-      case "control.ownerChanged":
-        if (data.owner !== "app" || (this.session && data.sessionId !== this.session.sessionId)) this.invalidate();
-        this.update({ owner: data.owner as Owner });
-        break;
-      case "control.stopped":
-        if (data.reason === "stop" || data.reason === "leaseExpired") { this.neutral(); this.schedule(); }
-        else this.invalidate();
-        break;
-      case "telemetry.status":
-      case "telemetry.sensors": {
-        const sample = data as Sample;
-        const previous = this.samples.get(frame.name);
-        if (previous) {
-          const delta = (sample.seq - previous.seq) & 65535;
-          if (!delta || delta >= 32768 || ((sample.uptimeMs - previous.uptimeMs) >>> 0) >= 0x80000000) return;
-        }
-        this.samples.set(frame.name, sample);
-        if (frame.name === "telemetry.status") {
-          this.battery(data as Battery, data.remoteBatteryAgeMs as number | null);
-        } else if (this.session) {
-          clearTimeout(this.sensorTimer);
-          const sensors = data as Sensors;
-          const remaining = SENSOR_TTL - sensors.sampleAgeMs;
-          const expire = () => this.update({ sensors: null, stale: true });
-          if (remaining <= 0) return expire();
-          this.update({ sensors, stale: false });
-          this.sensorTimer = setTimeout(expire, remaining);
-        }
-      }
-    }
+    this.samples.set(name, sample);
+    return true;
   }
 
   private neutral(resetGesture = true) {
@@ -224,12 +171,12 @@ export class FreeRide {
     try {
       if (session) {
         this.invalidate();
-        const result = await this.request<State>("control.release", { sessionId: session.sessionId });
+        const result = await this.request<DeviceState>("control.release", { sessionId: session.sessionId });
         this.update({ activity: result.activity, owner: result.owner });
       } else {
         const epoch = this.generation;
         if (this.state.activity !== "freeRide") {
-          const result = await this.request<State>("activity.startFreeRide");
+          const result = await this.request<DeviceState>("activity.startFreeRide");
           if (result.activity !== "freeRide") throw new Error("Free Ride unavailable");
           this.update({ activity: result.activity });
         }
@@ -282,8 +229,8 @@ export class FreeRide {
       const neutral = this.neutralPending;
       const vector = neutral ? { x: 0, y: 0 } : this.vector;
       this.neutralPending = false;
-      const line = encode("control.drive", { sessionId: session.sessionId, seq: this.sequence++ & 65535, ...vector });
-      this.write(line, () => current() && performance.now() - now < session.leaseMs, false)
+      const data = { sessionId: session.sessionId, seq: this.sequence++ & 65535, ...vector };
+      this.channel.sendStream("control.drive", data, () => current() && performance.now() - now < session.leaseMs)
         .catch(error => { if (current()) void this.recover(error); })
         .finally(() => {
           this.writing = false;
@@ -346,7 +293,7 @@ export class FreeRide {
     const session = this.session;
     try {
       if (name === "feedback.honk") {
-        if (![...this.pending.values()].some(item => item.name === name)) await this.request(name, data);
+        if (!this.channel.hasPending(name)) await this.request(name, data);
         return;
       }
       // A wheel drag can yield many samples per GATT round trip.

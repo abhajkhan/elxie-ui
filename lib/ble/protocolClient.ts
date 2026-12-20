@@ -1,6 +1,8 @@
 "use client";
-import { FreeRide, ProductHelloTimeout } from "./freeRide";
+import { FreeRide } from "./freeRide";
+import { CompanionAuthorizationUnavailable, helloDevice, ProductHelloTimeout, requiresCompanionAuthorization } from "./deviceState";
 import { object } from "./product";
+import { ProductChannel } from "./productChannel";
 import type { Profile, ProfileList, Registration } from "../robot/RobotLink";
 
 import { BleTransport, type VmChannel } from "./transport";
@@ -35,6 +37,7 @@ export class ProtocolClient {
   private messageCounter = 0;
   private isHandshakeDone = false;
   private productFirmware = false;
+  private readonly product: ProductChannel;
   readonly ride: FreeRide;
 
   get usesProductProtocol() { return this.productFirmware; }
@@ -51,9 +54,10 @@ export class ProtocolClient {
 
   constructor(transport?: BleTransport) {
     this.transport = transport ?? new BleTransport();
+    // Use one characteristic write per drive frame to reduce steering latency.
+    this.product = new ProductChannel((line, current, urgent) => this.transport.write(line, undefined, current, urgent));
     this.ride = new FreeRide(
-      // Use one characteristic write per drive frame to reduce steering latency.
-      (line, current, urgent) => this.transport.write(line, undefined, current, urgent),
+      this.product,
       process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_ELXIE_FREE_RIDE === "true",
     );
     this.setupTransportListeners();
@@ -117,9 +121,16 @@ export class ProtocolClient {
   }
 
   private async negotiateProduct() {
+    this.product.open();
     try {
-      return await this.ride.connect();
+      const hello = await helloDevice(this.product);
+      if (requiresCompanionAuthorization(hello)) {
+        throw new CompanionAuthorizationUnavailable();
+      }
+      await this.ride.connect(hello.capabilities);
+      return hello;
     } catch (error) {
+      this.product.close();
       this.ride.disconnect();
       if (error instanceof ProductHelloTimeout && this.isConnected()) return null;
       throw error;
@@ -141,6 +152,7 @@ export class ProtocolClient {
   disconnect(): void {
     console.info("[ProtocolClient] Disconnect requested", { pendingRequests: this.pendingRequests.size });
     this.isHandshakeDone = false;
+    this.product.close();
     this.ride.disconnect();
     this.rejectAllPendingRequests("Protocol client disconnected.");
     this.transport.disconnect();
@@ -400,6 +412,7 @@ export class ProtocolClient {
         console.info("[ProtocolClient] Transport connection event", { connected, pendingRequests: this.pendingRequests.size });
         if (!connected) {
           this.isHandshakeDone = false;
+          this.product.close();
           this.ride.disconnect();
           this.rejectAllPendingRequests("Transport connection lost.");
         }
@@ -412,26 +425,20 @@ export class ProtocolClient {
   }
 
   private handleRawMessage(raw: string): void {
-    const isTelemetry = raw.includes('"telemetry"');
-    if (!isTelemetry) {
-      console.info("[ProtocolClient] Incoming raw message", raw);
-    }
     let parsed: unknown;
     try {
       parsed = JSON.parse(raw);
-    } catch (err) {
-      console.warn("[ProtocolClient] Failed to parse JSON message:", raw, err);
+    } catch {
       this.emitError("INVALID_JSON", "Failed to parse incoming JSON string.");
       return;
     }
 
     if (object(parsed) && (parsed.type === "res" || parsed.type === "event" || parsed.type === "stream")) {
-      this.ride.receive(parsed);
+      this.product.receive(parsed);
       return;
     }
 
     if (!this.isValidEnvelope(parsed)) {
-      console.warn("[ProtocolClient] Invalid message envelope:", parsed);
       this.emitError(
         "INVALID_SCHEMA",
         "Message envelope missing required fields (v:1, type, payload).",
@@ -440,9 +447,9 @@ export class ProtocolClient {
     }
 
     const message = parsed as InboundProtocolMessage;
-    if (message.id && this.ride.expectsResponse(message.id)) return;
+    if (message.id && this.product.expectsResponse(message.id)) return;
     if (message.type !== "telemetry") {
-      console.info("[ProtocolClient] Parsed protocol message", { type: message.type, id: message.id, payload: "payload" in message ? message.payload : undefined });
+      console.info("[ProtocolClient] Parsed protocol message", { type: message.type, id: message.id });
     }
 
     // Dispatch to raw generic message subscribers

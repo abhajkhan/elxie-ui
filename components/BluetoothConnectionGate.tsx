@@ -2,6 +2,7 @@
 import { useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Bluetooth, LoaderCircle, X } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
+import { CompanionAuthorizationUnavailable } from "@/lib/ble/deviceState";
 import { LoginGreetingActive } from "./LoginSession";
 import { ElxieRobot } from "@/components/ui/ElxieRobot";
 import { Button, IconButton } from "@/components/ui/primitives";
@@ -12,7 +13,7 @@ const getServerSupport = () => false;
 function ConnectionDialog({ close, connect, connecting, lost }: { close: () => void; connect: () => Promise<void>; connecting: boolean; lost: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const supported = useSyncExternalStore(subscribe, getSupport, getServerSupport);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState("");
   useEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();
@@ -26,8 +27,12 @@ function ConnectionDialog({ close, connect, connecting, lost }: { close: () => v
       <h2 id="elxie-connect-title" className="elxie-title">Connect ELXIE</h2>
       <p>{lost ? "Your robot disconnected. Reconnect before driving." : "Turn on your robot and keep it nearby."}</p>
       {!supported && <p className="elxie-caption" role="status">Bluetooth control is not available in this browser. Try Chrome on a compatible Android phone over HTTPS.</p>}
-      {error && <p role="alert" style={{ color: "var(--elxie-danger)" }}>Could not connect. Check that ELXIE is on and try again.</p>}
-      <Button fullWidth disabled={!supported || connecting} icon={connecting ? <LoaderCircle className="animate-spin" /> : <Bluetooth />} onClick={() => { setError(false); void connect().catch(() => setError(true)); }}>{connecting ? "Connecting…" : "Connect robot"}</Button>
+      {error && <p role="alert" style={{ color: "var(--elxie-danger)" }}>{error}</p>}
+      <Button fullWidth disabled={!supported || connecting} icon={connecting ? <LoaderCircle className="animate-spin" /> : <Bluetooth />} onClick={() => {
+        setError("");
+        void connect().catch(error => setError(error instanceof CompanionAuthorizationUnavailable
+          ? error.message : "Could not connect. Check that ELXIE is on and try again."));
+      }}>{connecting ? "Connecting…" : "Connect robot"}</Button>
       <Button fullWidth variant="outline" onClick={close}>Explore without robot</Button>
     </div>
   </dialog>;

@@ -92,6 +92,8 @@ For a complete current Milestone 1 snapshot, count distinct completed missions a
 
 Product messages use bounded newline-delimited JSON over BLE. Blocks transfer uses the separate binary service. Use the shared device client for simulation and hardware, with transport, validation and domain mapping outside React. Firmware owns motion leases and the safety gate. Free Ride requires explicit control acquisition and fresh input. Release, cancellation, backgrounding and screen exit request a stop. Local robot expiry remains necessary even if the request is lost.
 
+The app's product channel correlates replies and routes validated events for device state and Free Ride. The protected-state reader can reconcile state and card changes on an authorized connection. Until the claim and session handshake is defined, P3 capability discovery stops before requesting protected state. The app keeps the existing P2 connection flow for devices without P3 capabilities.
+
 For display use the contract units, including percent, mV, mm, degrees and ms as applicable. A disconnected remote has unavailable current battery even if the robot is online. Use sequence and monotonic uptime for sample freshness within their defined scope. Do not rely on wall time, use stale telemetry for actuation or persist sensor streams as learning history.
 
 ## 5. Durable sync and recovery
