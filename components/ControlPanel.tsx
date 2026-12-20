@@ -170,7 +170,7 @@ export default function ControlPanel({
   const hardwareControls = isConnected && !productFirmware;
   const controlsLive = hardwareControls || previewControls;
   const steering = useRef(false);
-  const mock = useMockRide(companion && ridePreview.mock, (dx, dy) => {
+  const mock = useMockRide(companion && !isConnected && ridePreview.mock, (dx, dy) => {
     if (!steering.current) setRideMotion(rideStage.current, dx, dy);
   });
   const isRobotInGame = robotState === "GAME" || telemetry?.state === "GAME";
@@ -303,46 +303,57 @@ export default function ControlPanel({
 
   // Opt-in free-ride presentation. Existing training/challenge views keep their layout.
   if (appearance === "companion" && mode === "free-ride" && !compact && !customTelemetry && !customControls) {
-    const sensors = [
-      ["Front left", obstacle?.frontLeft], ["Front right", obstacle?.frontRight],
-      ["Rear left", obstacle?.rearLeft], ["Rear right", obstacle?.rearRight],
+    const frontSensors = [
+      ["Front left", mock?.frontLeft ?? obstacle?.frontLeft],
+      ["Front right", mock?.frontRight ?? obstacle?.frontRight],
     ] as const;
-    // Mock readings (development only) stand in for the robot's while they play.
-    const readingsLive = isConnected || mock !== null;
-    const frontSensors = mock
-      ? [["Front left", mock.frontLeft], ["Front right", mock.frontRight]] as const
-      : sensors.slice(0, 2);
-    const hasObstacle = mock ? mock.frontLeft || mock.frontRight : isConnected && sensors.some(([, detected]) => detected === true);
-    const pit = mock ? mock.pit : isConnected && telemetry?.pit.detected;
-    const sudden = !mock && isConnected && telemetry?.motion.sudden;
-    const headingValue = mock ? mock.heading : isConnected ? heading : null;
-    const frontDistance = mock ? mock.distance : isConnected ? telemetry?.distance.front : null;
-    const preview = !isConnected && (previewControls || mock !== null);
-    const reading = (detected: boolean | undefined) => !readingsLive ? "—" : detected == null ? "Waiting" : detected ? "Obstacle" : "Clear";
+    const readingsLive = mock !== null || (isConnected && telemetry !== null);
+    const showSudden = mock?.suddenMotion ?? (isConnected && telemetry !== null &&
+      (telemetry.motion.sudden || alertToast?.tone === "warning"));
+    const showPit = isConnected && telemetry !== null &&
+      (telemetry.pit.detected || alertToast?.tone === "danger");
+    const headingValue = mock?.heading ?? (isConnected ? heading : null);
+    const frontDistance = mock?.distance ?? (isConnected ? telemetry?.distance.front : null);
+    const preview = previewControls || mock !== null;
+    const reading = (detected: boolean | undefined) =>
+      !readingsLive ? "—" : detected == null ? "Waiting" : detected ? "Obstacle" : "Clear";
+
     return <section className={ride.ride} aria-label="Free ride robot controls">
       <Card className={`elxie-stack ${ride.card}`}>
         <div className="elxie-modal-heading">
           <h2 className="elxie-section-title">Steering</h2>
-          <StatusPill tone={isConnected ? "success" : preview ? "info" : "neutral"}>{isConnected ? "Live" : preview ? "Preview" : "Offline"}</StatusPill>
+          <StatusPill tone={isConnected ? "success" : preview ? "info" : "neutral"}>{isConnected ? productFirmware ? "Connected" : "Live" : preview ? "Preview" : "Offline"}</StatusPill>
         </div>
         <div className={ride.body}>
           <div className={`elxie-stack ${ride.view}`}>
             <div className={ride.screen}>
-              <RideStage ref={rideStage} live={controlsLive || mock !== null} />
+              <RideStage ref={rideStage} live={isConnected || preview} sudden={showSudden} pit={showPit} />
+              <dl className={ride.sensors} aria-label="Front obstacle sensors" aria-live="polite" aria-atomic="true">
+                {frontSensors.map(([label, detected]) => (
+                  <div key={label} data-detected={(readingsLive && detected === true) || undefined}>
+                    <dt>
+                      <svg className={ride.waves} viewBox="0 0 44 44" aria-hidden="true"
+                        fill="none" strokeWidth="5" strokeLinecap="round">
+                        <g transform="translate(46 46) rotate(-45)">
+                          <path d="M-9 -15.6 A18 18 0 0 1 9 -15.6" />
+                          <path d="M-16 -25.4 A30 30 0 0 1 16 -25.4" />
+                          <path d="M-23 -35.1 A42 42 0 0 1 23 -35.1" />
+                        </g>
+                      </svg>
+                      <span>{label}</span>
+                    </dt>
+                    <dd>{reading(detected)}</dd>
+                  </div>
+                ))}
+              </dl>
               <dl className={ride.readings} aria-label="Robot readings">
                 <div><dt>Heading</dt><dd>{headingValue != null ? Math.round(headingValue) + "°" : "—"}</dd></div>
                 <div><dt>Distance</dt><dd>{frontDistance == null ? "—" : frontDistance + " cm"}</dd></div>
               </dl>
             </div>
-            {(pit || hasObstacle || sudden || alertToast) && <div className="elxie-ride-alert" role="alert"><TriangleAlert size={20} aria-hidden="true" /><span>{pit ? "Pit detected ahead" : hasObstacle ? "Obstacle detected" : sudden ? "Sudden motion detected" : alertToast?.message}</span></div>}
-            <dl className={ride.sensors} aria-label="Front obstacle sensors">
-              {frontSensors.map(([label, detected]) => <div key={label} data-detected={(readingsLive && detected === true) || undefined}>
-                <dt>{label}</dt><dd>{reading(detected)}</dd>
-              </div>)}
-            </dl>
-            <p className="elxie-caption">{hardwareControls ? "Drag to drive, let go to stop. Keep ELXIE in sight."
-              : isConnected ? "ELXIE is connected. Use the robot’s remote to drive."
-              : preview ? "Preview: nothing is sent to a robot." : "Connect ELXIE before driving."}</p>
+            {isConnected && productFirmware &&
+              <p className="elxie-caption">Use the robot’s remote to drive. App sensor readings are unavailable.</p>}
+            {preview && <p className="elxie-caption">Preview only</p>}
           </div>
           <div className={ride.drive}>
             {showQuickActions && <div className={ride.actions}>
@@ -363,7 +374,7 @@ export default function ControlPanel({
           </div>
         </div>
       </Card>
-      {colorWheelOpen && <ColorWheelModal onClose={() => setColorWheelOpen(false)} sendRgb={sendRgb} />}
+      {controlsLive && colorWheelOpen && <ColorWheelModal onClose={() => setColorWheelOpen(false)} sendRgb={sendRgb} />}
     </section>;
   }
 

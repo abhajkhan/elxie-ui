@@ -22,10 +22,8 @@
 .elxie-avatar { width:3.5rem; height:3.5rem; flex:none; border-radius:1rem; background:var(--elxie-teal-soft); display:grid; place-items:center; object-fit:cover; }
 @media (max-width:359px) { .elxie-page { padding-inline:.75rem; } .elxie-pet-hero { grid-template-columns:minmax(0,1fr); text-align:center; gap:.5rem; } .elxie-pet-face { max-width:7rem; } .elxie-activity { padding:.75rem; } }
 
-/* Free ride page width and alerts; the steering card lives in components/ride. */
+/* Free ride page width. The steering card lives in components/ride. */
 .elxie-ride-content { width:100%; max-width:30rem; margin-inline:auto; }
-.elxie-ride-alert { display:flex; align-items:center; gap:.5rem; background:var(--elxie-danger-soft); color:var(--elxie-danger); padding:.625rem; border-radius:.75rem; font-weight:800; }
-.elxie-ride-alert svg { flex:none; }
 .elxie-joystick { display:grid; justify-items:center; gap:.5rem; min-width:0; }
 .elxie-joystick[data-disabled] .elxie-joystick-pad { opacity:.55; cursor:not-allowed; }
 .elxie-joystick-pad { position:relative; aspect-ratio:1; width:min(100%,clamp(10rem,34dvh,14rem)); border:2px solid var(--elxie-outline); border-radius:50%; background:var(--elxie-blue-soft); touch-action:none; user-select:none; cursor:grab; }
