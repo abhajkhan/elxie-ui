@@ -5,7 +5,7 @@ import Image from "next/image";
 import { SettingsLock } from "./SettingsAccess";
 import { ArrowLeft, Bluetooth } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
-import { CompanionAuthorizationUnavailable } from "@/lib/ble/deviceState";
+import { bleErrorMessage } from "@/lib/ble/errors";
 import { CardChoice, ProfilePicker } from "./ProfileCards";
 import { cards, type Card, type Child, type Family } from "@/lib/family";
 import { Button, IconButton } from "./ui/primitives";
@@ -49,9 +49,9 @@ export default function FamilySetup({ parentId, home, children }: {
   }
   const [pair, setPair] = useState<string>();
   const existing = family.children.length > 0;
-  const connected = ble.status === "connected" && ble.isHandshakeComplete;
+  const connected = ble.status === "connected";
   const connecting = ble.status === "connecting";
-  const robotId = connected ? ble.deviceInfo?.deviceId : undefined;
+  const robotId: string | undefined = undefined; // Stable identity awaits authorized product device state.
 
   useEffect(() => {
     const controller = new AbortController();
@@ -99,13 +99,7 @@ export default function FamilySetup({ parentId, home, children }: {
     try {
       await ble.connect();
     } catch (e) {
-      if (e instanceof CompanionAuthorizationUnavailable) {
-        setError(e.message);
-        return;
-      }
-      setError(e instanceof DOMException && e.name === "NotFoundError"
-        ? "No robot selected. Choose your ELXIE to connect."
-        : "Couldn’t connect. Keep ELXIE nearby and check that Bluetooth is on.");
+      setError(bleErrorMessage(e));
     }
   }
 
@@ -141,7 +135,7 @@ export default function FamilySetup({ parentId, home, children }: {
     case "connect":
       content = connected ? <>
         <h2 className="elxie-section-title">Connected to {ble.deviceName}</h2>
-        {!robotId && <p>ELXIE didn’t report a device ID. You can still set up a profile.</p>}
+        {!robotId && <p>You can save a profile now. Linking its physical card needs device authorization, which is not available in this app yet.</p>}
         {existing && robotId && family.robotId && family.robotId !== robotId && <p>This will replace the saved robot for your family.</p>}
         <Button disabled={busy} onClick={() => {
           if (existing && robotId) return void save("PATCH");

@@ -1,0 +1,51 @@
+type BleErrorCode = "UNSUPPORTED" | "SERVICE_UNAVAILABLE" | "DISCONNECTED" | "HELLO_TIMEOUT" |
+  "REQUEST_TIMEOUT" | "INVALID_RESPONSE" | "WRITE_FAILED" | "P3_AUTH_REQUIRED";
+
+export class BleError extends Error {
+  constructor(readonly code: BleErrorCode, message: string) { super(message); }
+}
+
+export class ProductResponseError extends Error {
+  constructor(readonly code: string, readonly retryable: boolean) { super(code); }
+}
+
+export function bleErrorCode(error: unknown) {
+  if (error instanceof BleError || error instanceof ProductResponseError) return error.code;
+  if (error instanceof DOMException) {
+    switch (error.name) {
+      case "NotFoundError": return "NO_DEVICE_SELECTED";
+      case "SecurityError":
+      case "NotAllowedError": return "PERMISSION_DENIED";
+      case "NetworkError": return "LINK_FAILED";
+      case "NotSupportedError": return "UNSUPPORTED";
+      case "AbortError": return "DISCONNECTED";
+    }
+  }
+  return "UNEXPECTED";
+}
+
+export function bleErrorMessage(error: unknown, action: "connect" | "control" | "feedback" = "connect") {
+  switch (bleErrorCode(error)) {
+    case "NO_DEVICE_SELECTED": return "No robot selected. Choose your ELXIE in the Bluetooth window.";
+    case "PERMISSION_DENIED": return "Bluetooth access was blocked. Check this site’s Bluetooth permissions.";
+    case "UNSUPPORTED": return "Bluetooth needs a compatible browser over HTTPS. Try Chrome on Android or desktop.";
+    case "SERVICE_UNAVAILABLE":
+    case "VERSION_MISMATCH": return "This robot’s firmware is incompatible with this app. Update ELXIE’s firmware.";
+    case "HELLO_TIMEOUT": return "ELXIE didn’t answer the product handshake. Check its firmware and try again.";
+    case "P3_AUTH_REQUIRED":
+    case "UNAUTHORIZED": return "This version of ELXIE requires device authorization, which is unavailable in this app.";
+    case "DISCONNECTED":
+    case "LINK_FAILED": return "The Bluetooth connection was lost or couldn’t be opened. Keep ELXIE nearby and reconnect.";
+    case "REQUEST_TIMEOUT": return "ELXIE didn’t answer in time. Check the connection and try again.";
+    case "WRITE_FAILED": return "Couldn’t send the command to ELXIE. Check the connection and try again.";
+    case "INVALID_RESPONSE": return "ELXIE sent an unexpected reply. Reconnect and check its firmware if this continues.";
+    case "BUSY": return "ELXIE is busy. Finish the current activity and try again.";
+    case "CONTROL_DENIED": return "ELXIE didn’t grant app control. Check the current controller and try again.";
+    case "SESSION_EXPIRED": return "App control expired. Take control again before driving.";
+    case "INVALID_STATE": return "ELXIE isn’t ready for that action. Check its current activity and try again.";
+    case "SAFETY_RESTRICTED": return "ELXIE blocked movement for safety. Check the area around the robot.";
+    default: return action === "feedback" ? "ELXIE couldn’t apply that feedback. Check app control and try again."
+      : action === "control" ? "Couldn’t change ELXIE’s control. Check the connection and try again."
+      : "Couldn’t connect. Check that ELXIE is on, nearby, and ready to connect.";
+  }
+}

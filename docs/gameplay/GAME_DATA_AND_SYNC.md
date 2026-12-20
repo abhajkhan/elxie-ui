@@ -18,7 +18,7 @@ This guide describes the information the app needs and where it comes from. The 
 
 **Milestone 1** covers one robot per parent account, up to two children, Adventures 1–2, 10 playable missions and up to 30 stars per child. The limited 2.6 experience is required for delivery and optional for the child. Free Ride is available from Home after setup. Adventures 3–4 remain locked previews if shown. The full [catalogue](ADVENTURE_MISSIONS.md) has 22 missions and 66 possible stars. The rule builder, Licence, full editor and weekly features are later work.
 
-The earlier [companion plan](../planning/COMPANION_APP_DEVELOPMENT_PLAN.md) and [legacy JSON document](../firmware/Communication_JSON_Contract.md) provide background. Retire the previous assumptions of event-only sync, OR-merging three flags, a fixed 512-event log, automatic first-slot attribution and JSON program upload. Keep legacy game results and browser progress separate. Never import them as physical mission awards.
+The [companion plan](../planning/COMPANION_APP_DEVELOPMENT_PLAN.md) provides background; the firmware-owned [product contract](../../../elxie-firmware/contracts/product/COMPANION.md) and fixtures define the current wire protocol. Retire the previous assumptions of event-only sync, OR-merging three flags, a fixed 512-event log, automatic first-slot attribution and JSON program upload. Keep legacy game results and browser progress separate. Never import them as physical mission awards.
 
 ## 2. Ownership and identity
 
@@ -92,7 +92,7 @@ For a complete current Milestone 1 snapshot, count distinct completed missions a
 
 Product messages use bounded newline-delimited JSON over BLE. Blocks transfer uses the separate binary service. Use the shared device client for simulation and hardware, with transport, validation and domain mapping outside React. Firmware owns motion leases and the safety gate. Free Ride requires explicit control acquisition and fresh input. Release, cancellation, backgrounding and screen exit request a stop. Local robot expiry remains necessary even if the request is lost.
 
-The app's product channel correlates replies and routes validated events for device state and Free Ride. The protected-state reader can reconcile state and card changes on an authorized connection. Until the claim and session handshake is defined, P3 capability discovery stops before requesting protected state. The app keeps the existing P2 connection flow for devices without P3 capabilities.
+The product channel encodes and validates outgoing commands and streams. The GATT transport assembles bounded UTF-8 lines, then the channel parses each line once, correlates replies by ID, and routes validated events and streams by name. Product BLE has no legacy envelope or identity fallback. The protected-state reader can reconcile state and card changes on an authorized connection. Until the claim and session handshake is defined, P3 capability discovery stops before requesting protected state. Devices without P3 capabilities use the namespaced P2 product operations.
 
 For display use the contract units, including percent, mV, mm, degrees and ms as applicable. A disconnected remote has unavailable current battery even if the robot is online. Use sequence and monotonic uptime for sample freshness within their defined scope. Do not rely on wall time, use stale telemetry for actuation or persist sensor streams as learning history.
 

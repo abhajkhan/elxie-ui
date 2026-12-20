@@ -1,0 +1,15 @@
+type Details = {
+  operation?: string;
+  requestId?: string;
+  code?: string;
+  elapsedMs?: number;
+  major?: number;
+  minor?: number;
+  retryable?: boolean;
+};
+
+// Log protocol metadata only. Keep high-rate streams and payloads out of the console.
+export function logBle(level: "debug" | "info" | "warn", event: string, details: Details = {}) {
+  if (level === "debug" && process.env.NODE_ENV !== "development" && process.env.NEXT_PUBLIC_ELXIE_BLE_DEBUG !== "true") return;
+  console[level](`[ELXIE BLE] ${event}`, details);
+}

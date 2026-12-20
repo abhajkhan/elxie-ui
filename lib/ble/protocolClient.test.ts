@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import valid from "@elxie/product-contract/valid.json";
-import { CompanionAuthorizationUnavailable, watchCompanionState, type CompanionState } from "./deviceState";
+import { watchCompanionState, type CompanionState } from "./deviceState";
 import { ProtocolClient } from "./protocolClient";
-import { ProductChannel, ProductResponseError } from "./productChannel";
+import { ProductChannel } from "./productChannel";
+import { BleError, ProductResponseError, bleErrorCode, bleErrorMessage } from "./errors";
 import { BleTransport, type MessageCallback } from "./transport";
 
 type Request = { id: string; type: string; name?: string; data?: unknown };
-const identity = { deviceId: "robot-1", name: "ELXIE", model: "ESP32-S3", firmware: "old", protocolVersion: 1 };
 const snapshot = { activity: "idle", owner: "remote", remoteConnected: true, robotBatteryPct: 83, remoteBatteryPct: 61 };
 
 class RobotTransport extends BleTransport {
@@ -20,6 +20,7 @@ class RobotTransport extends BleTransport {
   override async connect() { this.connected = true; }
   override disconnect() { this.connected = false; }
   override isConnected() { return this.connected; }
+  override getDeviceName() { return "ELXIE"; }
   override subscribeToMessages(listener: MessageCallback) {
     this.listener = listener;
     return () => { this.listener = undefined; };
@@ -45,7 +46,6 @@ function productResponse(request: Request) {
       assert.deepEqual(request.data, { groups: ["status"] });
       return { type: "res", ok: true, data: { granted: ["status"], pending: [] } };
     default:
-      if (request.type === "device_info_request") return { type: "device_info", payload: identity };
       throw new Error("Unexpected request: " + request.name);
   }
 }
@@ -55,9 +55,8 @@ test("normal robot connect negotiates the product protocol and reads status with
   const client = new ProtocolClient(transport);
   t.after(() => client.disconnect());
 
-  assert.deepEqual(await client.connect(), { ...identity, firmware: "current" });
+  assert.deepEqual(await client.connect(), { name: "ELXIE", firmware: "current" });
   assert.equal(client.isHandshakeComplete(), true);
-  assert.equal(client.usesProductProtocol, true);
   assert.equal(client.ride.snapshot.activity, snapshot.activity);
   assert.equal(client.ride.snapshot.owner, snapshot.owner);
   assert.equal(client.ride.snapshot.robotBatteryPct, 83);
@@ -67,21 +66,10 @@ test("normal robot connect negotiates the product protocol and reads status with
   } });
   assert.equal(client.ride.snapshot.robotBatteryPct, 82);
   assert.equal(client.ride.snapshot.remoteBatteryPct, 60);
-  await assert.rejects(client.sendJoystickInput("up"), /product firmware control flow/);
   assert.deepEqual(transport.requests.map(request => request.name ?? request.type), [
-    "device.hello", "device.getState", "telemetry.subscribe", "device_info_request",
+    "device.hello", "device.getState", "telemetry.subscribe",
   ]);
-  assert.deepEqual(transport.chunkSizes, [undefined, undefined, undefined, 20]);
-});
-
-test("product connection remains usable when the transitional identity request fails", async t => {
-  const transport = new RobotTransport(request => request.type === "device_info_request"
-    ? { type: "error", payload: { code: "UNKNOWN_MESSAGE_TYPE", message: "Identity unavailable" } }
-    : productResponse(request));
-  const client = new ProtocolClient(transport);
-  t.after(() => client.disconnect());
-  assert.equal(await client.connect(), null);
-  assert.equal(client.isHandshakeComplete(), true);
+  assert.deepEqual(transport.chunkSizes, [undefined, undefined, undefined]);
 });
 
 test("an explicitly incompatible product robot does not fall back to legacy", async () => {
@@ -99,42 +87,49 @@ test("P3 capability discovery stops before protected device state without author
     return { type: hello.type, ok: hello.ok, data: hello.data };
   });
   const client = new ProtocolClient(transport);
-  await assert.rejects(client.connect(), CompanionAuthorizationUnavailable);
+  await assert.rejects(client.connect(), (error: unknown) => error instanceof BleError && error.code === "P3_AUTH_REQUIRED");
   assert.equal(client.isConnected(), false);
   assert.deepEqual(transport.requests.map(request => request.name), ["device.hello"]);
 });
 
-test("older robots still connect using the legacy hello when the product probe is unanswered", async t => {
-  const transport = new RobotTransport(request => {
-    if (request.name === "device.hello") return;
-    if (request.type === "hello") return { type: "hello_ack", payload: { accepted: true, protocolVersion: 1 } };
-    if (request.type === "device_info_request") return { type: "device_info", payload: identity };
-  });
-  const client = new ProtocolClient(transport);
-  t.after(() => client.disconnect());
-  assert.deepEqual(await client.connect(), identity);
-  assert.equal(client.usesProductProtocol, false);
-  assert.equal(client.isHandshakeComplete(), true);
-  await client.sendJoystickInput("up");
-  assert.deepEqual(transport.requests.map(request => request.name ?? request.type), [
-    "device.hello", "hello", "device_info_request", "input",
-  ]);
-  assert.deepEqual(transport.chunkSizes, [undefined, undefined, undefined, undefined]);
-});
-
-test("the legacy path forwards profile changes and drops retired game messages", () => {
+test("an unanswered product hello times out without sending a legacy request", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const transport = new RobotTransport(() => undefined);
   const client = new ProtocolClient(transport);
-  const received: string[] = [];
-  client.onMessage(message => received.push(message.type));
-
-  transport.emit({ v: 1, type: "card_event", payload: { kind: "profile", cardId: "card-a" } });
-  transport.emit({ v: 1, type: "game_state", payload: { game: "color_quest" } });
-  transport.emit({ v: 1, type: "response", response: "game_result", payload: { stars: 3 } });
-  transport.emit({ v: 1, type: "results_sync", payload: { results: [] } });
-
-  assert.deepEqual(received, ["card_event"]);
+  t.after(() => client.disconnect());
+  const connection = client.connect();
+  const rejected = assert.rejects(connection,
+    (error: unknown) => error instanceof BleError && error.code === "HELLO_TIMEOUT");
+  await new Promise<void>(resolve => setImmediate(resolve));
+  t.mock.timers.tick(2000);
+  await rejected;
+  assert.equal(client.isConnected(), false);
+  assert.equal(client.isHandshakeComplete(), false);
+  assert.deepEqual(transport.requests.map(request => request.name), ["device.hello"]);
 });
+
+test("legacy envelopes are rejected and cannot resolve product requests", async () => {
+  const product = new ProductChannel(async () => {});
+  product.open();
+  const pending = product.request("device.getState");
+  assert.deepEqual(product.receiveLine(JSON.stringify({ v: 1, type: "device_info", id: "p1", payload: {} })),
+    { kind: "invalid", code: "INVALID_SCHEMA" });
+  product.close();
+  await assert.rejects(pending, (error: unknown) => bleErrorCode(error) === "DISCONNECTED");
+});
+
+test("BLE errors retain codes and show actionable messages without wire payloads", () => {
+  assert.equal(bleErrorCode(new DOMException("private chooser detail", "NotFoundError")), "NO_DEVICE_SELECTED");
+  assert.match(bleErrorMessage(new BleError("HELLO_TIMEOUT", "private detail")), /handshake/);
+  assert.match(bleErrorMessage(new ProductResponseError("UNAUTHORIZED", false)), /authorization/);
+  assert.match(bleErrorMessage(new BleError("WRITE_FAILED", "private detail")), /send the command/);
+  assert.match(bleErrorMessage(new ProductResponseError("BUSY", true), "control"), /busy/);
+  assert.doesNotMatch(bleErrorMessage(new Error("private payload")), /private payload/);
+});
+
+function receive(product: ProductChannel, frame: object) {
+  return product.receiveLine(JSON.stringify(frame));
+}
 
 test("the product channel matches concurrent replies by ID and clears writes on disconnect", async () => {
   const sent: { frame: Request; current: () => boolean }[] = [];
@@ -142,14 +137,77 @@ test("the product channel matches concurrent replies by ID and clears writes on 
   product.open();
   const state = product.request("device.getState");
   const stop = product.request("control.stop");
-  product.receive({ v: 1, type: "res", id: sent[1].frame.id, ok: true, data: {} });
-  product.receive({ v: 1, type: "res", id: sent[0].frame.id, ok: true, data: snapshot });
+  receive(product, { v: 1, type: "res", id: sent[1].frame.id, ok: true, data: {} });
+  receive(product, { v: 1, type: "res", id: sent[0].frame.id, ok: true, data: snapshot });
   assert.deepEqual(await stop, {});
   assert.deepEqual(await state, snapshot);
   const pending = product.request("device.getState");
   product.close();
   assert.equal(sent.every(item => !item.current()), true);
   await assert.rejects(pending, /disconnected/);
+});
+
+test("only valid, bounded product messages reach product listeners or pending requests", async t => {
+  const sent: Request[] = [];
+  const product = new ProductChannel(async line => { sent.push(JSON.parse(line)); });
+  product.open();
+  t.after(() => product.close());
+  const change = { v: 1, type: "event", name: "device.stateChanged", data: { activity: "idle", owner: "remote" } };
+  const observed: unknown[] = [];
+  product.subscribe("device.stateChanged", data => observed.push(data));
+
+  assert.deepEqual(product.receiveLine("{"), { kind: "invalid", code: "INVALID_JSON" });
+  assert.deepEqual(product.receiveLine("[]"), { kind: "invalid", code: "INVALID_SCHEMA" });
+  assert.deepEqual(receive(product, { ...change, data: { ...change.data, extra: "🤖".repeat(128) } }),
+    { kind: "invalid", code: "FRAME_TOO_LARGE" });
+  assert.deepEqual(receive(product, { ...change, v: 2 }), { kind: "product" });
+  assert.deepEqual(receive(product, { ...change, data: { ...change.data, activity: 12 } }), { kind: "product" });
+  assert.deepEqual(receive(product, { ...change, type: "query" }), { kind: "invalid", code: "INVALID_SCHEMA" });
+  assert.deepEqual(receive(product, change), { kind: "product" });
+  assert.deepEqual(observed, [change.data]);
+
+  const pending = product.request("device.getState");
+  receive(product, { v: 1, type: "res", id: sent[0].id, ok: true, data: {} });
+  await assert.rejects(pending, /Invalid ELXIE response for device.getState/);
+});
+
+test("write failures expose a structured code and expire the queued request", async () => {
+  for (const synchronous of [false, true]) {
+    let current: (() => boolean) | undefined;
+    const product = new ProductChannel((_line, eligible) => {
+      current = eligible;
+      const error = new Error("private GATT details");
+      if (synchronous) throw error;
+      return Promise.reject(error);
+    });
+    product.open();
+    await assert.rejects(product.request("device.getState"),
+      (error: unknown) => error instanceof BleError && error.code === "WRITE_FAILED");
+    assert.equal(current?.(), false);
+    product.close();
+  }
+});
+
+test("one failed product listener does not prevent other listeners receiving state", () => {
+  const product = new ProductChannel(async () => {});
+  product.open();
+  product.subscribe("device.stateChanged", () => { throw new Error("bad listener"); });
+  const received: unknown[] = [];
+  product.subscribe("device.stateChanged", state => received.push(state));
+  receive(product, { v: 1, type: "event", name: "device.stateChanged", data: { activity: "idle", owner: "remote" } });
+  assert.deepEqual(received, [{ activity: "idle", owner: "remote" }]);
+  product.close();
+});
+
+test("a queued product stream write expires across reconnect", async () => {
+  const writes: (() => boolean)[] = [];
+  const product = new ProductChannel(async (_line, current) => { writes.push(current); });
+  product.open();
+  await product.sendStream("control.drive", { sessionId: "old", seq: 1, x: 350, y: 0 }, () => true);
+  assert.equal(writes[0](), true);
+  product.close();
+  product.open();
+  assert.equal(writes[0](), false);
 });
 
 test("authorized companion state follows newer card events and refreshes after a reset", async t => {
@@ -162,12 +220,12 @@ test("authorized companion state follows newer card events and refreshes after a
   t.after(() => { stop(); product.close(); });
   const fixture = valid.find(item => item.note === "protected device state")!.frame;
   function reply(generation: string, selectionRevision: string, activeProfileId: string) {
-    product.receive({ ...fixture, id: sent.at(-1)!.id, data: {
+    receive(product, { ...fixture, id: sent.at(-1)!.id, data: {
       ...snapshot, companion: { robotId: "robot-demo", name: "ELXIE", generation, selectionRevision, activeProfileId },
     } });
   }
   function select(generation: string, selectionRevision: string, activeProfileId: string | null) {
-    product.receive({
+    receive(product, {
       v: 1, type: "event", name: "profile.changed", data: { generation, selectionRevision, activeProfileId },
     });
   }
@@ -200,12 +258,12 @@ test("an authorization error does not expose or retry protected companion state"
   const stop = watchCompanionState(product, () => assert.fail("Protected state exposed"), error => errors.push(error));
   t.after(() => { stop(); product.close(); });
 
-  product.receive({ v: 1, type: "event", name: "profile.changed",
+  receive(product, { v: 1, type: "event", name: "profile.changed",
     data: { generation: "2", selectionRevision: "1", activeProfileId: "child-a" } });
-  product.receive({ v: 1, type: "res", id: sent[0].id, ok: false,
+  receive(product, { v: 1, type: "res", id: sent[0].id, ok: false,
     error: { code: "UNAUTHORIZED", retryable: false } });
   await new Promise<void>(resolve => setImmediate(resolve));
-  product.receive({ v: 1, type: "event", name: "profile.changed",
+  receive(product, { v: 1, type: "event", name: "profile.changed",
     data: { generation: "2", selectionRevision: "2", activeProfileId: "child-b" } });
   assert.equal(sent.length, 1);
   assert.equal(errors.length, 1);

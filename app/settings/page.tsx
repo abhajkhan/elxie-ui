@@ -15,7 +15,7 @@ const MockProfileSync = process.env.NODE_ENV === "development"
 export default function SettingsPage() {
   const { user } = useUser();
   const { signOut } = useClerk();
-  const { status, deviceInfo, disconnect, openModal } = useBleConnection();
+  const { status, deviceName, firmwareVersion, disconnect, openModal } = useBleConnection();
   const connected = status === "connected";
   const connecting = status === "connecting";
   const email = user?.emailAddresses.find(item => item.id === user.primaryEmailAddressId)?.emailAddress ?? user?.emailAddresses[0]?.emailAddress ?? "No email address";
@@ -32,12 +32,12 @@ export default function SettingsPage() {
     <Card className="elxie-stack">
       <SectionHeading title="Your robot" description="Connect to ELXIE or manage the current connection." />
       <StatusPill tone={connected ? "success" : connecting ? "warning" : "neutral"} icon={<Bluetooth />}>{connected ? "Connected" : connecting ? "Connecting…" : "Not connected"}</StatusPill>
-      {connected && <p className="elxie-body break-words">{deviceInfo?.name ?? "ELXIE"} · {deviceInfo?.model ?? "Robot"}</p>}
+      {connected && <p className="elxie-body break-words">{deviceName ?? "ELXIE"}</p>}
       {connected && <BatteryIndicators />}
       <Button variant={connected ? "outline" : "secondary"} fullWidth disabled={connecting} icon={connected ? <Unplug /> : <Bluetooth />} onClick={() => { if (connected) disconnect(); else openModal(); }}>{connected ? "Disconnect robot" : connecting ? "Connecting…" : "Connect robot"}</Button>
     </Card>
     <Card className="elxie-stack">
-      <SectionHeading title="Robot software" description={deviceInfo?.firmware ? `Installed: ${deviceInfo.firmware}` : "Check or update your robot firmware."} />
+      <SectionHeading title="Robot software" description={firmwareVersion ? `Installed: ${firmwareVersion}` : "Check or update your robot firmware."} />
       <ButtonLink variant="outline" fullWidth icon={<Cpu />} href="/settings/firmware">Firmware updater</ButtonLink>
     </Card>
     {MockProfileSync && user && <MockProfileSync />}

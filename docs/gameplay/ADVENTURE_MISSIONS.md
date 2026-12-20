@@ -83,7 +83,7 @@ Tracks and speed · **Milestone — ELXIE Licence**
 - **2.6** — Completing the physical checkride does not require the app bonus. Keep Adventure 3 locked in the Milestone 1 build. Show at most 10 playable missions and 30 available stars per child.
 - **Later curriculum** — The full map has 22 missions and 66 possible stars. The 2.6 checkride leads to Adventure 3 when shipped. Missions 3.3–3.5 use the miniature rule builder. The 3.5 checkride leads to the envelope and Adventure 4. The Licence follows 4.7 and gates full block coding. Weekly timing remains deferred.
 
-The [legacy results contract](../firmware/Communication_JSON_Contract.md) covers older games. Keep legacy results separate from Adventure progress. The [implementation plan](../core-docs/IMPLEMENTATION_PLAN.md) requires the offline 1.1 integration gate before expanding to other missions.
+Use the firmware-owned [product contract](../../../elxie-firmware/contracts/product/COMPANION.md) for physical mission progress. Product BLE does not support legacy envelopes or old game result messages. The [implementation plan](../core-docs/IMPLEMENTATION_PLAN.md) requires the offline 1.1 integration gate before expanding to other missions.
 
 ## Updating the catalogue
 

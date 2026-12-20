@@ -15,6 +15,16 @@ Run from the repository root with the project dependencies installed. Use a deve
 
 The dev and build scripts regenerate brand icons. Check the working tree before including asset changes. For quick catalogue feedback, run `node --import tsx --test data/adventures.test.ts`.
 
+Use Node 24 for the full suite: its tests use `Promise.withResolvers` and a mockable browser navigator. Validate the canonical firmware fixtures with `node contracts/tools/check-fixtures.mjs` from `elxie-firmware/`; the UI consumes the packaged contract, currently `0.3.0`.
+
+## Product BLE diagnostics
+
+Product BLE accepts only the firmware-owned namespaced `name`/`data` protocol. An unanswered or incompatible `device.hello` disconnects without legacy fallback. The connection dialog and family setup show actionable connection errors; Free Ride shows control and feedback errors. A P3-capable device stops before protected state until device claim/session authorization is implemented.
+
+Console entries prefixed `[ELXIE BLE]` show connection, handshake and disconnect outcomes. Development builds also log request operation/ID, response duration and error code, plus rejected frames. Set `NEXT_PUBLIC_ELXIE_BLE_DEBUG=true` before building to enable those debug entries in a diagnostic build. Logs exclude product payloads, child names, profile identities and control-session tokens; high-rate streams are not logged. Binary Blocks keeps its existing separate behavior.
+
+Verify chooser cancellation, denied permission, unavailable product service, hello timeout, version mismatch, malformed replies, request timeout, write failure and link loss with test doubles first. On an authorized hardware test, confirm the displayed error and corresponding diagnostic code, then reconnect explicitly; connection must never acquire control or resume movement.
+
 ## Simulator walkthrough
 
 1. Sign in as a new test parent with no profiles. Select **Let’s start** and **Use robot simulator** on the connection screen.

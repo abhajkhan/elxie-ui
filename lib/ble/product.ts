@@ -14,6 +14,12 @@ type Operation = {
 const operations = new Map<string, Operation>(contract.messages.map(m => [m.name, m]));
 const enums: Record<string, string[]> = contract.enums;
 const maxUint64 = BigInt("18446744073709551615");
+const utf8 = new TextEncoder();
+
+/** The wire budget counts the terminating LF as well as the JSON bytes. */
+export function fitsFrame(line: string) {
+  return utf8.encode(line).byteLength < maxFrameBytes;
+}
 
 export function object(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -67,6 +73,6 @@ export function encode(name: string, data: object, id?: string) {
   const frame = { v: 1, type, id, name, data };
   if (!validFrame(frame, "app")) throw new Error(`Invalid ELXIE request for ${name}`);
   const json = JSON.stringify(frame);
-  if (new TextEncoder().encode(json).length >= maxFrameBytes) throw new Error("ELXIE frame too large");
+  if (!fitsFrame(json)) throw new Error("ELXIE frame too large");
   return json;
 }

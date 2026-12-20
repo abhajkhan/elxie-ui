@@ -1,4 +1,5 @@
-import { ProductResponseError, type ProductChannel } from "./productChannel";
+import type { ProductChannel } from "./productChannel";
+import { BleError, ProductResponseError } from "./errors";
 
 export type Owner = "none" | "remote" | "app";
 export type Activity = "idle" | "freeRide" | "game" | "blocks" | "pairing";
@@ -15,16 +16,11 @@ type DeviceHello = {
   capabilities: string[];
 };
 
-export class ProductHelloTimeout extends Error {}
-export class CompanionAuthorizationUnavailable extends Error {
-  constructor() { super("This ELXIE requires a device authorization flow that this app version does not support yet."); }
-}
-
 export async function helloDevice(channel: ProductChannel) {
   const hello = await channel.request<DeviceHello>("device.hello", {
     client: { name: "elxie-pwa", version: "0.1.0" }, protocol: { major: 1, minor: 1 },
-  }, { timeoutMs: 2000, timeoutError: () => new ProductHelloTimeout("device.hello timed out") });
-  if (hello.protocol.major !== 1) throw new Error("VERSION_MISMATCH");
+  }, { timeoutMs: 2000, timeoutError: () => new BleError("HELLO_TIMEOUT", "device.hello timed out") });
+  if (hello.protocol.major !== 1) throw new ProductResponseError("VERSION_MISMATCH", false);
   return hello;
 }
 

@@ -57,6 +57,9 @@ declare global {
 }
 
 import { LineReader } from "./lineReader";
+import { maxFrameBytes } from "./product";
+import { BleError, bleErrorCode } from "./errors";
+import { logBle } from "./diagnostics";
 import {
   BLE_DEVICE_NAME,
   BLE_RX_CHARACTERISTIC_UUID,
@@ -115,7 +118,6 @@ export class BleTransport {
   private vmRxCharacteristic: BluetoothRemoteGATTCharacteristic | null = null;
   private vmTxCharacteristic: BluetoothRemoteGATTCharacteristic | null = null;
 
-  private rxBuffer: string = "";
   private isWriting: boolean = false;
   private lastWriteAt: number = 0;
   private writeQueue: QueuedWrite[] = [];
@@ -123,10 +125,10 @@ export class BleTransport {
   private messageSubscribers: Set<MessageCallback> = new Set();
   private connectionSubscribers: Set<ConnectionCallback> = new Set();
   private vmSubscribers: Set<VmDataCallback> = new Set();
-  private readonly lineReader?: LineReader;
+  private readonly lineReader: LineReader;
 
   constructor(private readonly options: TransportOptions = {}) {
-    if (options.maxResponseFrameBytes) this.lineReader = new LineReader(options.maxResponseFrameBytes);
+    this.lineReader = new LineReader(options.maxResponseFrameBytes ?? maxFrameBytes);
   }
 
   /**
@@ -135,6 +137,8 @@ export class BleTransport {
   isConnected(): boolean {
     return Boolean(this.device?.gatt?.connected);
   }
+
+  getDeviceName() { return this.device?.name; }
 
   /**
    * Returns true if the connected firmware exposes the Elxie Blocks VM service.
@@ -163,14 +167,8 @@ export class BleTransport {
    * Connect to the Web Bluetooth device matching Nordic UART Service (NUS).
    */
   async connect(deviceName?: string, signal?: AbortSignal): Promise<void> {
-    console.info("[BLE Transport] Starting Web Bluetooth connection", {
-      requestedName: deviceName ?? BLE_DEVICE_NAME,
-      serviceUuid: BLE_SERVICE_UUID,
-      rxCharacteristicUuid: BLE_RX_CHARACTERISTIC_UUID,
-      txCharacteristicUuid: BLE_TX_CHARACTERISTIC_UUID,
-    });
     if (!navigator.bluetooth) {
-      throw new Error("Web Bluetooth is not supported by this browser.");
+      throw new BleError("UNSUPPORTED", "Web Bluetooth is unavailable");
     }
 
     if (this.isConnected()) {
@@ -178,8 +176,7 @@ export class BleTransport {
     }
 
     signal?.throwIfAborted();
-    this.rxBuffer = "";
-    this.lineReader?.reset();
+    this.lineReader.reset();
 
     const targetName = deviceName ?? BLE_DEVICE_NAME;
 
@@ -190,10 +187,8 @@ export class BleTransport {
 
     signal?.throwIfAborted();
     this.device = device;
-    console.info("[BLE Transport] Device selected", { name: device.name });
-
     if (!device.gatt) {
-      throw new Error("Bluetooth GATT server is unavailable.");
+      throw new BleError("SERVICE_UNAVAILABLE", "Bluetooth GATT server is unavailable");
     }
 
     const server = await device.gatt.connect();
@@ -201,17 +196,24 @@ export class BleTransport {
       server.disconnect();
       signal.throwIfAborted();
     }
-    console.info("[BLE Transport] GATT server connected", { connected: server.connected });
-
-    const service = await server.getPrimaryService(BLE_SERVICE_UUID);
-    const rx = await service.getCharacteristic(BLE_RX_CHARACTERISTIC_UUID);
-    const tx = await service.getCharacteristic(BLE_TX_CHARACTERISTIC_UUID);
+    const { rx, tx } = await (async () => {
+      try {
+        const service = await server.getPrimaryService(BLE_SERVICE_UUID);
+        return { rx: await service.getCharacteristic(BLE_RX_CHARACTERISTIC_UUID),
+          tx: await service.getCharacteristic(BLE_TX_CHARACTERISTIC_UUID) };
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "NotFoundError") {
+          throw new BleError("SERVICE_UNAVAILABLE", "ELXIE product service is unavailable");
+        }
+        throw error;
+      }
+    })();
     await tx.startNotifications();
     signal?.throwIfAborted();
     this.rxCharacteristic = rx;
     this.txCharacteristic = tx;
     this.txCharacteristic.addEventListener("characteristicvaluechanged", this.handleNotification);
-    console.info("[BLE Transport] TX notifications started");
+    logBle("debug", "product.notifications_ready");
 
     if (!this.options.skipVm) await this.attachVmService(server);
 
@@ -221,7 +223,6 @@ export class BleTransport {
     );
 
     this.notifyConnectionState(true);
-    console.info("[BLE Transport] Connection setup complete");
   }
 
   /**
@@ -229,11 +230,7 @@ export class BleTransport {
    */
   disconnect(): void {
     const device = this.device;
-    console.info("[BLE Transport] Local disconnect requested", {
-      deviceName: device?.name,
-      wasConnected: Boolean(device?.gatt?.connected),
-      queuedWrites: this.writeQueue.length,
-    });
+    if (device?.gatt?.connected) logBle("debug", "link.disconnect_requested");
     this.cleanup();
 
     if (device?.gatt?.connected) {
@@ -278,11 +275,6 @@ export class BleTransport {
     }
 
     return new Promise((resolve, reject) => {
-      console.debug("[BLE Transport] Write queued", {
-        channel,
-        bytes: bytes.byteLength,
-        queueLength: this.writeQueue.length + 1,
-      });
       const item = { channel, data: bytes, chunkSize, current, urgent, resolve, reject };
       if (urgent) this.writeQueue.unshift(item);
       else this.writeQueue.push(item);
@@ -387,7 +379,6 @@ export class BleTransport {
           }
           // Check eligibility before writing the first fragment. The remaining
           // fragments must stay together so a queued stop starts on a new line.
-          console.debug("[BLE Transport] Writing characteristic", { channel: item.channel, bytes: item.data.byteLength });
           const chunkSize = item.channel === "vm" ? BLE_VM_CHUNK_SIZE : item.chunkSize;
           if (chunkSize) {
             for (let offset = 0; offset < item.data.length; offset += chunkSize) {
@@ -398,10 +389,10 @@ export class BleTransport {
             await characteristic.writeValue(item.data.buffer as ArrayBuffer);
           }
           this.lastWriteAt = performance.now();
-          console.debug("[BLE Transport] Characteristic write completed", { bytes: item.data.byteLength });
           item.resolve();
         } catch (error) {
-          console.error("[BLE Transport] Characteristic write failed", error);
+          if (item.channel === "app") logBle("debug", "product.write_failed", { code: bleErrorCode(error) });
+          else console.error("[BLE Transport] Characteristic write failed", error);
           item.reject(
             error instanceof Error ? error : new Error("BLE write failed."),
           );
@@ -418,21 +409,7 @@ export class BleTransport {
 
     if (!characteristic?.value) return;
 
-    if (this.lineReader) {
-      this.lineReader.push(characteristic.value, this.emitLine);
-      return;
-    }
-
-    const chunk = new TextDecoder().decode(characteristic.value);
-    this.rxBuffer += chunk;
-
-    if (this.rxBuffer.includes("\n") || this.rxBuffer.includes("\r")) {
-      const lines = this.rxBuffer.split(/[\r\n]+/);
-      // Keep trailing incomplete fragment in rxBuffer
-      this.rxBuffer = lines.pop() ?? "";
-
-      lines.forEach(this.emitLine);
-    }
+    this.lineReader.push(characteristic.value, this.emitLine, code => logBle("debug", "frame.rejected", { code }));
   };
 
   private emitLine = (line: string): void => {
@@ -442,7 +419,7 @@ export class BleTransport {
       try {
         subscriber(trimmed);
       } catch (err) {
-        console.error("[BLE Transport] Error in message subscriber:", err);
+        logBle("warn", "product.listener_failed", { code: bleErrorCode(err) });
       }
     }
   };
@@ -465,33 +442,21 @@ export class BleTransport {
   };
 
   private handleDisconnect = (): void => {
-    console.warn("[BLE Transport] GATT server disconnected", {
-      deviceName: this.device?.name,
-      queuedWrites: this.writeQueue.length,
-    });
     this.cleanup();
     this.notifyConnectionState(false);
   };
 
   private notifyConnectionState(connected: boolean): void {
-    console.info("[BLE Transport] Connection state changed", {
-      connected,
-      subscribers: this.connectionSubscribers.size,
-    });
     for (const subscriber of this.connectionSubscribers) {
       try {
         subscriber(connected);
       } catch (err) {
-        console.error("[BLE Transport] Error in connection subscriber:", err);
+        logBle("warn", "link.listener_failed", { code: bleErrorCode(err) });
       }
     }
   }
 
   private cleanup(): void {
-    console.debug("[BLE Transport] Cleaning up transport", {
-      deviceName: this.device?.name,
-      queuedWrites: this.writeQueue.length,
-    });
     if (this.txCharacteristic) {
       this.txCharacteristic.removeEventListener(
         "characteristicvaluechanged",
@@ -518,8 +483,7 @@ export class BleTransport {
     this.vmRxCharacteristic = null;
     this.vmTxCharacteristic = null;
     this.device = null;
-    this.rxBuffer = "";
-    this.lineReader?.reset();
+    this.lineReader.reset();
 
     const disconnectError = new Error("BLE transport disconnected.");
     for (const write of this.writeQueue) {

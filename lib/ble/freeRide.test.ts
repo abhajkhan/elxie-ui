@@ -61,13 +61,14 @@ function simulation(enabled = true, onDrive?: () => Promise<void> | undefined) {
     sent.push({ ...frame, current, urgent });
     if (frame.name === "control.drive" && onDrive) await onDrive();
     const data = replies.get(frame.name);
-    if (data) product.receive({ v: 1, type: "res", id: frame.id, ok: true, data });
+    if (data) product.receiveLine(JSON.stringify({ v: 1, type: "res", id: frame.id, ok: true, data }));
   });
   product.open();
   const ride = new FreeRide(product, enabled);
   ride.onChange = next => { state = next; };
   return {
-    ride, product, replies, sent, get state() { return state; }, names: () => sent.map(s => s.name),
+    ride, replies, sent, get state() { return state; }, names: () => sent.map(s => s.name),
+    receive: (frame: object) => product.receiveLine(JSON.stringify(frame)),
     connect: async () => { await ride.connect((await helloDevice(product)).capabilities); },
     disconnect: () => { product.close(); ride.disconnect(); },
   };
@@ -182,7 +183,7 @@ test("old samples, invalid readings, stop, owner loss and disconnect", async t =
   const { ride } = sim;
   t.after(sim.disconnect);
   await sim.connect();
-  const emit = (note: string) => sim.product.receive(valid.find(f => f.note === note)!.frame);
+  const emit = (note: string) => sim.receive(valid.find(f => f.note === note)!.frame);
   emit("status telemetry");
   assert.equal(sim.state.remoteBatteryPct, 55);
   emit("sensor telemetry");
@@ -220,13 +221,13 @@ test("timed-out acquire queries state and ignores a late grant", async t => {
   await new Promise(resolve => setImmediate(resolve));
   t.mock.timers.tick(4000);
   await grant;
-  sim.product.receive({ ...valid.find(f => f.note === "acquire ack")!.frame, id: "p5" });
+  sim.receive({ ...valid.find(f => f.note === "acquire ack")!.frame, id: "p5" });
   sim.ride.steer(1, 1);
   assert.deepEqual(sim.names().slice(-2), ["control.acquire", "device.getState"]);
   assert.equal(sim.state.driving, false);
 });
 
-test("Web Bluetooth handshake and split notifications share a link with legacy identity", async t => {
+test("Web Bluetooth product-only handshake and split notifications share one link", async t => {
   const { ProtocolClient } = await import("./protocolClient");
   const { BleTransport } = await import("./transport");
   const { BLE_SERVICE_UUID, BLE_TX_CHARACTERISTIC_UUID } = await import("./constants");
@@ -236,10 +237,10 @@ test("Web Bluetooth handshake and split notifications share a link with legacy i
     async startNotifications() { return this; },
     async writeValue() { throw new Error("Unexpected TX write"); },
   });
-  function notify(frame: object) {
-    const bytes = new TextEncoder().encode(JSON.stringify(frame) + "\n");
-    for (let offset = 0; offset < bytes.length; offset += 20) {
-      tx.value = new DataView(bytes.slice(offset, offset + 20).buffer);
+  function notifyLine(line: string, chunkSize = 20) {
+    const bytes = new TextEncoder().encode(line + "\n");
+    for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+      tx.value = new DataView(bytes.slice(offset, offset + chunkSize).buffer);
       tx.dispatchEvent(new Event("characteristicvaluechanged"));
     }
   }
@@ -256,18 +257,13 @@ test("Web Bluetooth handshake and split notifications share a link with legacy i
       const { id, type, name } = JSON.parse(writeBuffer);
       writeBuffer = "";
       writes.push(name ?? type);
-      if (type === "device_info_request") {
-        notify({ v: 1, type: "device_info", id, payload: {
-          deviceId: "robot-a", name: "ELXIE", model: "test", firmware: "3.0.0", protocolVersion: 1,
-        } });
-      } else {
-        const reply = valid.find(item => item.to === name && item.frame.ok)!;
-        notify({ ...reply.frame, id });
-      }
+      const reply = valid.find(item => item.to === name && item.frame.ok)!;
+      // Split every UTF-8 byte of the product response across notifications.
+      notifyLine(JSON.stringify({ ...reply.frame, id }), 1);
     },
   });
   const device = Object.assign(new EventTarget(), {
-    name: "ELXIE",
+    name: "ELXIE 🤖",
     gatt: {
       connected: false,
       async connect() { this.connected = true; return this; },
@@ -291,9 +287,15 @@ test("Web Bluetooth handshake and split notifications share a link with legacy i
   });
   let state = initialRide;
   client.ride.onChange = next => { state = next; };
-  assert.equal((await client.connect())?.deviceId, "robot-a");
-  assert.deepEqual(writes, ["device.hello", "device.getState", "telemetry.subscribe", "device_info_request"]);
-  notify(valid.find(item => item.note === "status telemetry")!.frame);
+  const identity = await client.connect();
+  assert.equal(identity?.name, "ELXIE 🤖");
+  assert.deepEqual(writes, ["device.hello", "device.getState", "telemetry.subscribe"]);
+  const status = valid.find(item => item.note === "status telemetry")!.frame;
+  const oversized = { ...status, data: { ...status.data, robotBatteryPct: 99, padding: "x".repeat(512) } };
+  const batteries: (number | null)[] = [];
+  client.ride.onChange = next => { state = next; batteries.push(next.robotBatteryPct); };
+  notifyLine(`${JSON.stringify(oversized)}\n{"v":1,\n${JSON.stringify(status)}`);
+  assert.deepEqual(batteries, [76]);
   assert.equal(state.robotBatteryPct, 76);
 
   const fragments: string[] = [];
@@ -359,7 +361,7 @@ test("leaving while an acquire is pending cannot activate the joystick", async t
   const acquire = sim.sent.at(-1)!;
   sim.ride.pauseForExit();
   assert.equal(acquire.current(), false);
-  sim.product.receive({ ...valid.find(f => f.note === "acquire ack")!.frame, id: "p5" });
+  sim.receive({ ...valid.find(f => f.note === "acquire ack")!.frame, id: "p5" });
   assert.equal(await request, false);
   assert.equal(sim.state.driving, false);
   assert.deepEqual(sim.names().slice(-2), ["control.release", "device.getState"]);

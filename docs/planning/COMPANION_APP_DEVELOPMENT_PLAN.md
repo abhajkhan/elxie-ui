@@ -1,17 +1,15 @@
 # ELXIE Companion App: Development Phases and Checklist
 
-**As of:** 2026-12-16
-**Full plan (tables, protocol payloads, diagrams):** ELXIE Companion App: Development Plan (Claude doc, ask the project owner for the link)
-**Content source:** *ELXIE Game Guide: From Unboxing to Level 22* and the ELXIE Companion App prototype
+**Status:** Historical feature checklist, superseded for product BLE and identity/sync behavior by the firmware-owned [Companion contract](../../../elxie-firmware/contracts/product/COMPANION.md), [message registry](../../../elxie-firmware/contracts/product/messages.json) and [fixtures](../../../elxie-firmware/contracts/fixtures/). The [workspace plan](../../../docs/IMPLEMENTATION_PLAN.md) defines current sequencing.
 
-This file tells a developer what each phase builds and what must be ticked off before the phase is done. Work through the phases in order: 0 → 1 → 2 → 3, then 4, 5 and 6 in parallel, then 7.
+Product BLE uses only namespaced `name`/`data` messages. There is no legacy product fallback. Binary Blocks remains separate and unchanged. The phases below retain UI scope only; they do not define additional wire operations.
 
 ---
 
 ## Ground rules (apply to every phase)
 
-1. **The robot is the single source of truth for progress.** The app never awards a star; it stores what the robot reports. This reverses §20 of `docs/firmware/Communication_JSON_Contract.md` (amended in Phase 3).
-2. **Progress only grows.** Each mission has three earned flags: `c` (finished), `a` (another way), `b` (bonus). Merging is a logical OR.
+1. **The robot is the single source of truth for progress.** The app never awards a star; it stores what the robot reports. The firmware-owned product contract defines synchronization.
+2. **Robot-confirmed progress wins.** Apply pinned snapshots or deltas by generation and revision; never infer awards or OR-merge stale state.
 3. **Every feature works in Test mode.** A feature ships with its simulator support in the same pull request, or it is not done.
 4. **Card IDs are opaque strings.** Placeholders until the real reader format arrives:
    - Card A (Owl): `10100101`
@@ -25,7 +23,7 @@ This file tells a developer what each phase builds and what must be ticked off b
 
 | | Live mode | Test mode |
 | --- | --- | --- |
-| Robot link | `BleRobotLink` (real robot over BLE) | `SimRobotLink` (simulated robot in the browser) |
+| Robot link | `ProtocolClient` (product BLE; protected P3 integration pending) | `SimRobotLink` (simulated robot in the browser) |
 | Data | Production MongoDB | Sandbox database `<DB_NAME>_sandbox` (header `x-elxie-mode: test`) |
 | Extra UI | None | Simulator panel, amber "TEST MODE" banner, joystick, protocol console |
 | Availability | Always | Dev and preview builds; production only with `NEXT_PUBLIC_ENABLE_TEST_MODE=true` and Settings → Developer |
@@ -39,7 +37,7 @@ This file tells a developer what each phase builds and what must be ticked off b
 **Tasks**
 
 - [ ] `lib/robot/RobotLink.ts`: interface for connect, disconnect, status, `deviceInfo`, telemetry, inbound events, typed commands
-- [ ] `lib/robot/BleRobotLink.ts`: adapter over `lib/ble/protocolClient.ts`, no change to existing messages
+- [ ] `lib/ble/protocolClient.ts`: firmware-contract product client; no legacy adapter
 - [ ] `lib/robot/sim/SimRobot.ts`: state machine with simulated flash (profiles, mission flags, event log, battery, loaded rule) in `localStorage` key `elxie_sim_robot_v1`
 - [ ] `lib/robot/sim/SimRobotLink.ts`: latency setting (default 80 ms) and failure injection
 - [ ] `context/RobotModeContext.tsx`: holds `mode`, picks the link, resets state on switch
@@ -56,7 +54,7 @@ This file tells a developer what each phase builds and what must be ticked off b
 
 - [ ] App runs in Test mode from a clean browser with no robot nearby
 - [ ] API test proves Test mode writes never appear in Live mode reads
-- [ ] `npm run test` covers `SimRobot` for every inbound type in `types/protocol.ts`
+- [ ] `npm run test` covers `SimRobot` for the firmware-owned valid and invalid fixtures
 
 ---
 
@@ -80,11 +78,10 @@ This file tells a developer what each phase builds and what must be ticked off b
 - [ ] `DELETE /api/children/[childId]`: archive
 - [ ] `lib/childValidation.ts` with tests
 
-**Tasks: protocol** (add to `types/protocol.ts` and the contract)
+**Tasks: protocol**
 
-- [ ] `profile_list_request` / `profile_list { profiles, activeCardId, activeCardSource }`
-- [ ] `profile_register { cardId, slot }` / `profile_registered { cardId, slot, accepted, reason? }`
-- [ ] `card_event { kind: "profile", cardId }`
+- [ ] Implement authorized `profile.beginLink` and `profile.link` using the firmware-owned schemas; confirm only durable associations.
+- [ ] Read `device.getState` after authorization and follow committed `profile.changed` events.
 
 **Tasks: active profile after a restart**
 
@@ -92,12 +89,12 @@ Firmware owns this behaviour; the app follows it.
 
 - [ ] Firmware: on profile card insert, set active profile and write `lastActiveCardId` to flash (only when changed)
 - [ ] Firmware: at boot, load `lastActiveCardId` before wake-up; missions before any card insert count for that child
-- [ ] Firmware: if the stored card is unregistered or missing, fall back to slot 1; with no registered card, log events with `cardId: null`
-- [ ] Firmware: report `activeCardSource` = `inserted` | `restored` | `default` in `profile_list` and `robot_status`
+- [ ] Firmware: restore only a valid durable physical selection; otherwise report null and require a physical card. Never select the first child by default.
+- [ ] Firmware: report `generation`, `selectionRevision` and nullable `activeProfileId` in protected `device.getState` and committed `profile.changed`
 - [ ] Firmware: show the active child's animal on the face at wake-up
-- [ ] App: "Who's playing?" pre-selects the child matching `activeCardId` ("ELXIE is set to Meera")
+- [ ] App: "Who's playing?" pre-selects the child matching `activeProfileId` ("ELXIE is set to Meera")
 - [ ] App: picking another child shows the insert-your-card banner; no command switches the robot's profile from the app
-- [ ] App: synced events are credited by the event's own `cardId`, never by the app's selected child
+- [ ] App: sync records are credited by their manifest profile ID, never by the app's selected child
 
 **Tasks: UI**
 
@@ -105,7 +102,7 @@ Firmware owns this behaviour; the app follows it.
 - [ ] "Who's playing?" as the entry screen after sign-in, even with one child
 - [ ] Grown-ups gate: press and hold 1.5 s on every `/parent` route
 - [ ] Card mismatch banner
-- [ ] Children added offline stay `pending`; `profile_register` sent on next connection
+- [ ] Children added offline stay `pending`; authorized `profile.beginLink` / `profile.link` reconciled on connection
 
 **Simulator controls:** insert Card A, insert Card B, insert custom 8-bit ID, remove card, reject next registration, robot knows an unknown card, power off and on, power cycle after the last child was removed.
 
@@ -114,7 +111,7 @@ Firmware owns this behaviour; the app follows it.
 - [ ] In Test mode, a parent registers and adds two children by scanning simulated cards; avatars are correct
 - [ ] A third child, a duplicate card, `1010010` and `1010010x` are all rejected with a clear message
 - [ ] After a simulated reconnect, every `pending` child becomes `confirmed`
-- [ ] After a simulated power cycle, the robot reports the last child with `activeCardSource: restored`, the app pre-selects them, and a mission finished before any card insert is credited to them
+- [ ] After a simulated power cycle, the robot reports its restored valid `activeProfileId`, the app opens that child, and a mission finished before any card insert is credited to them
 
 ---
 
@@ -122,21 +119,21 @@ Firmware owns this behaviour; the app follows it.
 
 **What it does:** pairs ELXIE to the parent's account once and always shows robot and remote battery, connection and sync state, with last-known values when the robot is away.
 
-**Pairing order:** `hello` → protocol version check → `device_info` → `POST /api/robots/claim` → register pending children → `profile_list_request` → start sync.
+**Pairing order:** GATT notifications → `device.hello` → agreed device claim/session authorization → protected `device.getState` → reconcile backend identities → background sync for the authorized roster. Claim/session authorization remains pending; do not bypass it.
 
 **Tasks**
 
 - [ ] `app/setup/connect`: states Searching, Found, Connecting, Connected, Failed, Retry (chooser opens only on a tap)
 - [ ] Old firmware: show "Update ELXIE" (`app/settings/firmware`) and stop
 - [ ] `POST /api/robots/claim` (409 if owned by another account), `GET /api/robots/mine`, `PATCH /api/robots/[robotId]`, `DELETE /api/robots/[robotId]`
-- [ ] Protocol: `robot_status { battery: { robot, remote?, charging }, state, activeCardId, activeCardSource, unsyncedEvents, firmware }`, sent on connect, every 30 s, and on any change
+- [ ] Device state, selection events and automatic vital `telemetry.status` follow the Companion contract; P3 status starts only after successful local roster sync.
 - [ ] `useRobotStatus()` hook replaces `useBleBattery()`
 - [ ] `components/RobotStatusChip.tsx` in `AppHeader`: robot battery, remote battery, connection dot, unsynced count
 - [ ] `/parent/robot`: name, `robotId`, firmware, batteries, charging, last seen, last sync, Reconnect, Forget
 - [ ] Low battery banner at 20 %; app-side missions blocked at 10 %
 - [ ] Last-known status saved to `robots` on connect and every 5 min
 - [ ] Unsupported browser notice (iOS Safari, desktop Firefox): cloud progress viewable, pairing needs Android Chrome
-- [ ] Full sensor `telemetry` kept for Diagnostics only (via `telemetry_config`)
+- [ ] Sensor readings use `telemetry.subscribe` under the existing Free Ride capability and ownership rules.
 
 **Simulator controls:** robot battery, remote battery and "remote off", charging, robot state, old firmware, robot owned by another account, drop connection mid-pairing.
 
@@ -152,25 +149,20 @@ Firmware owns this behaviour; the app follows it.
 
 **What it does:** moves every event in the robot's log to the parent's account so it counts exactly once, even after days offline, repeated delivery, no internet on the phone, or a robot reset.
 
-**Tasks: protocol** (replaces `results_sync` for missions; `results_sync` stays under `legacyGames`)
+**Tasks: protocol**
 
-- [ ] `time_set { epochMs }` after `hello_ack`
-- [ ] `progress_sync_request { epoch, sinceSeq }`
-- [ ] `progress_events { epoch, events, hasMore, highSeq }`: at most 20 per page, also pushed live
-- [ ] `progress_events_ack { epoch, upToSeq }`
-- [ ] `progress_snapshot_request { cardId }` / `progress_snapshot { cardId, missions }`
-- [ ] `progress_restore { cardId, missions }` (parent-confirmed, after a robot reset only)
-- [ ] Event fields: `epoch`, `seq`, `cardId`, `missionId`, `kind` (`complete` | `another` | `bonus` | `milestone`), `milestone`, `robotTime`, `uptimeMs`, `bootCount`
-- [ ] Rewrite §20–21 of `docs/firmware/Communication_JSON_Contract.md`
+- [ ] Use `sync.begin`, `sync.page`, `sync.finish` and `sync.ackCloud` exactly as defined by the firmware-owned Companion contract.
+- [ ] Keep pages attributed to their manifest profile while physical selection changes; commit the full roster locally before finishing.
+- [ ] Handle pinned revisions, generation changes, snapshot replacement and independent per-child cursors.
 
 **Tasks: app and server**
 
 - [ ] `lib/sync/outbox.ts`: IndexedDB `elxie_outbox`; acknowledge the robot only after a durable write
-- [ ] `lib/sync/robotSync.ts`: sync on connect and when `unsyncedEvents > 0`
+- [ ] `lib/sync/robotSync.ts`: sync on connect and when a manual refresh is requested
 - [ ] Upload retry: 5 s, 30 s, 2 min, then on `online` and on app start
 - [ ] `POST /api/sync/events`, `POST /api/sync/snapshot`, `GET /api/robots/[robotId]/sync-state`, `POST /api/sync/restore-intent`
-- [ ] `progress_events` collection, unique (`robotId`, `epoch`, `seq`)
-- [ ] `mission_progress` collection, unique (`robotId`, `cardId`, `missionId`); OR-merge (only set flags that are true)
+- [ ] robot-confirmed sync records collection, unique (`robotId`, `epoch`, `seq`)
+- [ ] `mission_progress` collection, unique (`robotId`, `cardId`, `missionId`); apply authoritative generation/revision snapshots and deltas
 - [ ] `robots` gets `syncEpoch`, `syncHighSeq`, `lastSyncAt`
 - [ ] `lib/progress/merge.ts` with unit tests
 - [ ] New epoch: keep the old mirror, offer the parent a restore
@@ -205,7 +197,7 @@ Firmware owns this behaviour; the app follows it.
 - [ ] `/journal`: stamps, discoveries, Licence after 4.7
 - [ ] `/free-play`: explanations only, unlocked by milestones
 - [ ] Remove every "Start" and "Pretend ELXIE reports" button from child screens (simulator only)
-- [ ] Live celebration on a pushed `progress_events` for the active child
+- [ ] Live celebration on a pushed robot-confirmed sync records for the active child
 - [ ] Waiting-for-sync items show a clock icon
 - [ ] Retire `app/playground/*` after the exit checks pass
 
@@ -224,7 +216,7 @@ Firmware owns this behaviour; the app follows it.
 
 **Tasks**
 
-- [ ] Protocol: `card_program_request` / `card_program`, `program_upload` (max 5 cards from F, L, R, S, B, H), `rule_upload { rule: { if, then }, guard? }`, `rule_loaded` / `program_loaded`, `rule_triggered`
+- [ ] Agree future mission/program operations in the firmware-owned contract before integration; the earlier unnamespaced proposals are retired.
 - [ ] `components/missions/RuleBuilder.tsx` and `components/missions/CardBlocks.tsx` (from the prototype)
 - [ ] Routes `/mission/2.6/blocks`, `/mission/3.3`, `/mission/3.4`, `/mission/3.5`, open only when the adventure is unlocked
 - [ ] 3.3 opens with the child's 2.6 program as blocks
@@ -237,7 +229,7 @@ Firmware owns this behaviour; the app follows it.
 
 **Done when**
 
-- [ ] All four flows complete in Test mode with stars only from `progress_events`
+- [ ] All four flows complete in Test mode with stars only from robot-confirmed sync records
 - [ ] Real robot: a rule triggers first try in 9 of 10 attempts; a malformed rule is rejected with `INVALID_VALUE`
 
 ---
@@ -291,18 +283,18 @@ Firmware owns this behaviour; the app follows it.
 
 | Phase | The robot must provide |
 | --- | --- |
-| 1 | Card reader events, `profile_list`, `profile_register`, 2 profile slots, last active profile in flash restored at boot, slot 1 fallback, `activeCardSource` |
-| 2 | `robot_status` |
-| 3 | Event log with `epoch` and `seq` in flash, `time_set`, paged sync, snapshot, `progress_restore` |
-| 5 | `card_program`, `program_upload`, `rule_upload`, `rule_triggered`, safety stop over rules |
+| 1 | Authorized profile linking, durable physical selection, protected device state and revisioned selection events; no first-child fallback |
+| 2 | `device.hello`, authorized `device.getState`, vital `telemetry.status` after successful roster sync |
+| 3 | Pinned roster sync, per-child revisions, snapshot recovery and separate local/cloud completion |
+| 5 | Agreed firmware-owned mission/program operations and safety stop over rules |
 | 7 | `program_save` / `program_list` / `program_delete`, weekly and My Mission milestones |
 
-The app side of each phase can be finished in Test mode first. A phase is released only when its firmware part passes the shared fixtures in `docs/protocol-fixtures/`.
+The app side of each phase can be finished in Test mode first. A phase is released only when its firmware part passes the shared fixtures in `elxie-firmware/contracts/fixtures/`.
 
 ## Testing
 
 - [ ] Unit: `tsx --test` (existing `npm run test`)
-- [ ] Protocol conformance: JSON fixtures in `docs/protocol-fixtures/`, replayed against `SimRobot` and real firmware
+- [ ] Protocol conformance: JSON fixtures in `elxie-firmware/contracts/fixtures/`, replayed against `SimRobot` and real firmware
 - [ ] API: `tsx --test` with `mongodb-memory-server` (new dev dependency)
 - [ ] End to end: Playwright in Test mode (new dev dependency), one spec per phase's "Done when" list
 - [ ] Hardware: manual checklist in `docs/testing-and-release/RELEASE_READINESS.md`, Android Chrome

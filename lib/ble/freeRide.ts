@@ -1,5 +1,7 @@
 import { readDeviceState, type Battery, type DeviceState, type Owner } from "./deviceState";
 import type { ProductChannel } from "./productChannel";
+import { BleError, bleErrorCode, bleErrorMessage } from "./errors";
+import { logBle } from "./diagnostics";
 
 type Session = { sessionId: string; leaseMs: number; sessionIdleMs: number };
 type Sample = { seq: number; uptimeMs: number };
@@ -81,7 +83,7 @@ export class FreeRide {
   }
 
   private request<T = unknown>(name: string, data = {}): Promise<T> {
-    if (!this.connected) return Promise.reject(new Error("ELXIE disconnected"));
+    if (!this.connected) return Promise.reject(new BleError("DISCONNECTED", "ELXIE disconnected"));
     const epoch = this.generation;
     const current = () => epoch === this.generation ||
       !["activity.startFreeRide", "control.acquire", "feedback.honk", "feedback.setLedColor"].includes(name);
@@ -154,10 +156,11 @@ export class FreeRide {
     this.update({ driving: false, sensors: null, stale: false });
   }
 
-  private async recover(error: unknown) {
+  private async recover(error: unknown, action: "control" | "feedback" = "control") {
     this.invalidate();
     if (!this.connected) return;
-    this.update({ error: error instanceof Error ? error.message : "ELXIE control failed" });
+    logBle("warn", "free_ride.failed", { operation: action, code: bleErrorCode(error) });
+    this.update({ error: bleErrorMessage(error, action) });
     try { await this.refresh(); }
     catch { this.update({ error: "Robot state unavailable. Reconnect ELXIE.", enabled: false }); }
   }
@@ -308,7 +311,7 @@ export class FreeRide {
         }
       } finally { this.sendingColor = false; }
     } catch (error) {
-      if (this.session === session) await this.recover(error);
+      if (this.session === session) await this.recover(error, "feedback");
       throw error;
     }
   }

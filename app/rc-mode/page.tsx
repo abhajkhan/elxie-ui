@@ -42,7 +42,7 @@ export default function RcModePage() {
     <SubPageHeader title="Free ride" subtitle="Robot controller" backHref="/"
       onBack={rideState.driving ? () => { void askToLeave(); } : undefined} />
     <div className="elxie-ride-content elxie-stack">
-      <ControlPanel mode="free-ride" appearance="companion" />
+      <ControlPanel />
     </div>
     {canAsk && !rideState.driving && exit === "none" && <EntryPrompt />}
     {canAsk && exit === "asking" && (rideState.driving || rideState.busy) &&

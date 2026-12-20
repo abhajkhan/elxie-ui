@@ -2,7 +2,7 @@
 import { useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Bluetooth, LoaderCircle, X } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
-import { CompanionAuthorizationUnavailable } from "@/lib/ble/deviceState";
+import { bleErrorMessage } from "@/lib/ble/errors";
 import { LoginGreetingActive } from "./LoginSession";
 import { ElxieRobot } from "@/components/ui/ElxieRobot";
 import { Button, IconButton } from "@/components/ui/primitives";
@@ -30,8 +30,7 @@ function ConnectionDialog({ close, connect, connecting, lost }: { close: () => v
       {error && <p role="alert" style={{ color: "var(--elxie-danger)" }}>{error}</p>}
       <Button fullWidth disabled={!supported || connecting} icon={connecting ? <LoaderCircle className="animate-spin" /> : <Bluetooth />} onClick={() => {
         setError("");
-        void connect().catch(error => setError(error instanceof CompanionAuthorizationUnavailable
-          ? error.message : "Could not connect. Check that ELXIE is on and try again."));
+        void connect().catch(error => setError(bleErrorMessage(error)));
       }}>{connecting ? "Connecting…" : "Connect robot"}</Button>
       <Button fullWidth variant="outline" onClick={close}>Explore without robot</Button>
     </div>
