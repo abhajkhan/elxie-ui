@@ -7,10 +7,16 @@ import { BleError } from "@/lib/ble/errors";
 import { initialRide, type RideState } from "@/lib/ble/freeRide";
 import { ProtocolClient } from "@/lib/ble/protocolClient";
 import type { VmChannel } from "@/lib/ble/transport";
+import { useAuth } from "@clerk/nextjs";
+import { missionStorage } from "@/lib/ble/missionCache";
+import { missionSyncError, type MissionView } from "@/lib/ble/missionSync";
 
 export type BleStatus = "disconnected" | "connecting" | "connected";
 
 type ConnectionSnapshot = {
+  missionView: MissionView | null;
+  missionStatus: string;
+  retryMissionSync: () => void;
   profileLinkSupported: boolean;
   beginProfileLink: (robotId: string) => Promise<{ linkId: string; cardId: string }>;
   linkProfile: (robotId: string, input: { linkId: string; profileId: string; name: string }, cardId: string) => Promise<{ profileId: string; cardId: string }>;
@@ -47,6 +53,12 @@ const ControlContext = createContext<ControlSnapshot | null>(null);
 const VmContext = createContext<VmChannel | null>(null);
 
 export function BleProvider({ children }: { children: ReactNode }) {
+  const { userId } = useAuth();
+  const [missionView, setMissionView] = useState<MissionView | null>(null);
+  const [missionParent, setMissionParent] = useState<string | null>(null);
+  const [missionStatus, setMissionStatus] = useState("Progress has not synced yet.");
+  const [missionAttempt, setMissionAttempt] = useState(0);
+  const retryMissionSync = useCallback(() => setMissionAttempt(n => n + 1), []);
   const clientRef = useRef<ProtocolClient | null>(null);
   const [profileLinkSupported, setProfileLinkSupported] = useState(false);
   const [companion, setCompanion] = useState<CompanionState | null>(null);
@@ -59,6 +71,78 @@ export function BleProvider({ children }: { children: ReactNode }) {
   const [rideState, setRideState] = useState(initialRide);
   const [vmChannel, setVmChannel] = useState<VmChannel | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(true);
+  const progressRobot = companion?.companion.robotId;
+  const progressGeneration = companion?.companion.generation;
+
+  useEffect(() => {
+    let cancelled = false;
+    let running = false;
+    const current = () => !cancelled;
+    async function sync() {
+      if (running || !userId) return;
+      running = true;
+      let storage: ReturnType<typeof missionStorage> | undefined;
+      try {
+        // This hint selects an offline cache only; server pairing still gates every sync.
+        let cachedRobot: string | null = null;
+        try { cachedRobot = localStorage.getItem(`elxie_mission_robot_${userId}`); } catch {}
+        if (cachedRobot && (!progressRobot || cachedRobot === progressRobot)) {
+          const cached = await missionStorage(userId, cachedRobot).load();
+          if (cancelled) return;
+          setMissionParent(userId);
+          setMissionView(!progressGeneration || cached?.view.generation === progressGeneration ? cached?.view ?? null : null);
+        }
+        let robotId: string | undefined;
+        try {
+          const response = await fetch("/api/children", { cache: "no-store" });
+          if (!response.ok) throw new Error("Couldn’t verify your family’s robot. Retry when online.");
+          robotId = (await response.json()).robotId;
+        } catch (error) {
+          // Cached pairing selects local data only. Firmware still authorizes its roster,
+          // and the backend independently checks trusted pairing before any upload.
+          if (!cachedRobot || (progressRobot && cachedRobot !== progressRobot)) throw error;
+          robotId = cachedRobot;
+        }
+        if (cancelled) return;
+        if (!robotId || (progressRobot && robotId !== progressRobot)) {
+          setMissionView(null);
+          setMissionStatus("Pair this robot with your family before syncing progress.");
+          return;
+        }
+        storage = missionStorage(userId, robotId);
+        try { localStorage.setItem(`elxie_mission_robot_${userId}`, robotId); } catch {}
+        const saved = await storage.load();
+        if (cancelled) return;
+        setMissionParent(userId);
+        setMissionView(!progressGeneration || saved?.view.generation === progressGeneration ? saved?.view ?? null : null);
+        const client = clientRef.current;
+        if (status !== "connected" || !client) {
+          setMissionStatus("Offline · Showing the last saved robot progress.");
+          return;
+        }
+        if (!client.supportsMissionSync()) {
+          setMissionStatus("This firmware does not advertise sync.progress. Update ELXIE’s firmware.");
+          return;
+        }
+        setMissionStatus("Syncing mission progress…");
+        await client.syncMissions(robotId, storage, current);
+        if (!cancelled) setMissionStatus("Mission progress saved on this device and in the cloud.");
+      } catch (error) {
+        if (!cancelled) setMissionStatus(missionSyncError(error));
+      } finally {
+        if (storage && !cancelled) {
+          try {
+            const saved = await storage.load();
+            if (!cancelled) setMissionView(!progressGeneration || saved?.view.generation === progressGeneration ? saved?.view ?? null : null);
+          } catch { if (!cancelled) setMissionStatus("Couldn’t open saved progress. Free browser storage and retry."); }
+        }
+        running = false;
+      }
+    }
+    void sync();
+    window.addEventListener("online", sync);
+    return () => { cancelled = true; window.removeEventListener("online", sync); };
+  }, [userId, status, progressRobot, progressGeneration, missionAttempt]);
 
   useEffect(() => {
     if (status !== "connected") return;
@@ -169,10 +253,13 @@ export function BleProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const connection = useMemo<ConnectionSnapshot>(() => ({
+    missionView: missionParent === userId && (!progressRobot || missionView?.robotId === progressRobot) &&
+      (!progressGeneration || missionView?.generation === progressGeneration) ? missionView : null,
+    missionStatus, retryMissionSync,
     profileLinkSupported, beginProfileLink, linkProfile,
     companion, companionSwitch, companionError, status, connectionLost, deviceName: info?.name ?? null, firmwareVersion: info?.firmware ?? null,
     isModalOpen, openModal, closeModal, connect, disconnect,
-  }), [profileLinkSupported, companion, companionSwitch, companionError, status, connectionLost, info, isModalOpen, openModal, closeModal, connect, disconnect, beginProfileLink, linkProfile]);
+  }), [missionParent, userId, progressRobot, progressGeneration, missionView, missionStatus, retryMissionSync, profileLinkSupported, companion, companionSwitch, companionError, status, connectionLost, info, isModalOpen, openModal, closeModal, connect, disconnect, beginProfileLink, linkProfile]);
   const { robotBatteryPct, remoteBatteryPct } = rideState;
   const battery = useMemo<BatterySnapshot>(() => ({
     robot: robotBatteryPct, remote: remoteBatteryPct,

@@ -95,7 +95,7 @@ export class FreeRide {
     this.update({ capabilities: caps, enabled: this.allowControl && caps.includes("activity.freeRide") && caps.includes("control.app") });
     await this.refresh(snapshot);
     const groups = ["status", ...(this.state.enabled ? ["sensors"] : [])]
-      .filter(group => caps.includes("telemetry." + group));
+      .filter(group => caps.includes("telemetry." + group) && !(group === "status" && caps.includes("sync.progress")));
     if (groups.length) await this.request("telemetry.subscribe", { groups });
   }
 

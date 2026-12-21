@@ -6,6 +6,7 @@ import { ProductChannel } from "./productChannel";
 import { BleTransport } from "./transport";
 import { BleError, ProductResponseError, bleErrorCode } from "./errors";
 import { logBle } from "./diagnostics";
+import { pullMissions, flushMissionCloud, uploadMissionView, type MissionStorage, type MissionView, type CloudReceipt } from "./missionSync";
 
 export class ProtocolClient {
   private readonly product: ProductChannel;
@@ -13,6 +14,9 @@ export class ProtocolClient {
   readonly ride: FreeRide;
   private capabilities: string[] = [];
   private robotId: string | null = null;
+  private progressGeneration: string | null = null;
+  private progressEpoch = 0;
+  private progressQueue: Promise<unknown> = Promise.resolve();
   private stopCompanion?: () => void;
   private rejectCompanion?: (error: unknown) => void;
   onCompanionState: (state: CompanionState | null, switched: boolean) => void = () => {};
@@ -54,6 +58,8 @@ export class ProtocolClient {
         companion = await new Promise<CompanionState>((resolve, reject) => {
           this.rejectCompanion = reject;
           this.stopCompanion = watchCompanionState(this.product, (state, switched) => {
+            if (this.progressGeneration !== (state?.companion.generation ?? null)) this.progressEpoch++;
+            this.progressGeneration = state?.companion.generation ?? null;
             this.onCompanionState(state, switched);
             if (state) { this.rejectCompanion = undefined; resolve(state); }
           }, error => { this.rejectCompanion = undefined; this.onCompanionError(error); reject(error); });
@@ -75,6 +81,22 @@ export class ProtocolClient {
   }
 
   supportsProfileLink() { return this.isHandshakeComplete() && this.capabilities.includes("profile.link"); }
+
+  supportsMissionSync() { return this.isHandshakeComplete() && this.capabilities.includes("sync.progress"); }
+
+  syncMissions(robotId: string, storage: MissionStorage, current: () => boolean = () => true,
+    upload: (view: MissionView) => Promise<CloudReceipt[]> = uploadMissionView) {
+    const epoch = this.progressEpoch;
+    const valid = () => current() && epoch === this.progressEpoch && this.isHandshakeComplete() && this.robotId === robotId;
+    const run = this.progressQueue.catch(() => {}).then(async () => {
+      if (!this.supportsMissionSync()) throw new BleError("UNSUPPORTED", "This firmware does not advertise sync.progress.");
+      if (!valid()) throw new ProductResponseError("INVALID_STATE", true);
+      await pullMissions(this.product, robotId, storage, valid);
+      await flushMissionCloud(this.product, storage, upload, valid);
+    });
+    this.progressQueue = run;
+    return run;
+  }
 
   private requireProfileLink(robotId: string) {
     if (!this.supportsProfileLink()) throw new BleError("UNSUPPORTED", "This firmware does not advertise profile.link. Update ELXIE’s firmware.");
@@ -101,6 +123,8 @@ export class ProtocolClient {
   }
 
   private clearSession() {
+    this.progressEpoch++;
+    this.progressGeneration = null;
     this.isHandshakeDone = false;
     this.capabilities = [];
     this.robotId = null;

@@ -477,3 +477,55 @@ test("card linking preserves every firmware error and supplies actionable parent
     assert.doesNotMatch(message, /Couldn’t connect/);
   }
 });
+
+test("Scenario #3 accepts hello 1.1, gates sync.progress, skips P3 status subscription, and ignores card changes while paging", async t => {
+  let cache: import("./missionSync").MissionCache | undefined;
+  let confirmed = false;
+  const transport = new RobotTransport(request => {
+    if (request.name === "device.hello") return { type: "res", ok: true, data: {
+      protocol: { major: 1, minor: 1 }, firmware: "1.1", capabilities: ["profile.active", "sync.progress", "telemetry.status"],
+    } };
+    if (request.name === "device.getState") return { type: "res", ok: true, data: { ...snapshot,
+      companion: { robotId: "robot", name: "ELXIE", generation: "2", selectionRevision: "1", activeProfileId: "101" },
+    } };
+    if (request.name === "sync.begin") return { type: "res", ok: true, data: {
+      syncId: "sync", generation: "2", throughRevision: "4", profiles: ["101", "202"].map(profileId => ({ profileId, mode: "snapshot", recordCount: 1, unlockedAdventures: [1] })),
+    } };
+    if (request.name === "sync.page") {
+      transport.emit({ v: 1, type: "event", name: "profile.changed", data: { generation: "2", selectionRevision: "2", activeProfileId: "202" } });
+      return { type: "res", ok: true, data: { ...(request.data as object), record: {
+        missionId: "1.1", revision: "4", bestStars: 1, objectives: { completion: false, anotherApproach: false, bonus: true },
+      } } };
+    }
+    if (request.name === "sync.finish") {
+      assert.equal(cache?.view.profiles.length, 2);
+      return { type: "res", ok: true, data: { statusStreaming: true } };
+    }
+    if (request.name === "sync.ackCloud") { assert.equal(confirmed, true); return { type: "res", ok: true, data: request.data }; }
+    throw new Error("Unexpected P3 request: " + request.name);
+  });
+  const client = new ProtocolClient(transport);
+  t.after(() => client.disconnect());
+  await client.connect();
+  assert.equal(client.supportsMissionSync(), true);
+  await client.syncMissions("robot", {
+    async load() { return cache && structuredClone(cache); },
+    async commit(next, previous) { assert.deepEqual(cache, previous); cache = structuredClone(next); },
+  }, () => true, async view => { confirmed = true; return view.profiles.map(p => ({ generation: view.generation, profileId: p.profileId, throughRevision: p.revision })); });
+  assert.deepEqual(cache?.view.profiles.map(p => p.profileId), ["101", "202"]);
+  assert.deepEqual(cache?.pendingCloud, []);
+  assert.equal(transport.requests.some(r => r.name === "telemetry.subscribe"), false);
+  assert.equal(transport.requests.some(r => r.name?.startsWith("control.")), false);
+});
+
+test("Scenario #3 sends no sync request without sync.progress capability", async t => {
+  const transport = new RobotTransport(productResponse);
+  const client = new ProtocolClient(transport);
+  t.after(() => client.disconnect());
+  await client.connect();
+  assert.equal(client.supportsMissionSync(), false);
+  await assert.rejects(client.syncMissions("robot", {
+    async load() { assert.fail("cache read without capability"); }, async commit() { assert.fail("cache written without capability"); },
+  }), /sync.progress/);
+  assert.equal(transport.requests.some(r => r.name?.startsWith("sync.")), false);
+});
