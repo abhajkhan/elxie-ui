@@ -11,14 +11,14 @@ const kids = [
   { childId: "c2", name: "Leo", card: "B" as const, robotRegistration: "pending" as const },
 ];
 
-function database(records: FamilyRecord[]) {
+function database(records: FamilyRecord[], matchedCount = 1) {
   const writes: { filter: object; change: { $set: Partial<FamilyRecord> } }[] = [];
   const collection = {
     async findOne(filter: { _id?: string | { $ne: string }; pairedRobotId?: string }) {
       if (typeof filter._id === "string") return records.find(r => r._id === filter._id) ?? null;
       return records.find(r => r.pairedRobotId === filter.pairedRobotId && r._id !== (filter._id as { $ne: string } | undefined)?.$ne) ?? null;
     },
-    async updateOne(filter: object, change: { $set: Partial<FamilyRecord> }) { writes.push({ filter, change }); return { matchedCount: 1 }; },
+    async updateOne(filter: object, change: { $set: Partial<FamilyRecord> }) { writes.push({ filter, change }); return { matchedCount }; },
   } as unknown as Collection<FamilyRecord>;
   return { writes, get: async () => collection };
 }
@@ -65,4 +65,22 @@ test("rejects mismatched ownership and bad associations without writing", async 
     assert.ok(status === 400 || status === 404);
   }
   assert.deepEqual(db.writes, []);
+});
+
+
+test("service provisioning cannot replace a reserved identity or race a newer profile write", async () => {
+  const db = database([{ _id: "p", pairedRobotId: "4242", children: [
+    { ...kids[0], robotProfileId: "90", profileLink: { robotId: "4242", linkId: "saved", cardId: "card", name: "Maya" } },
+  ] }]);
+  assert.equal((await handleRobotPairing(post(good), TOKEN, db.get)).status, 409);
+  assert.equal(db.writes.length, 0);
+  const response = await handleRobotPairing(post({ ...good, profiles: [{ childId: "c1", robotProfileId: "90" }] }), TOKEN, db.get);
+  assert.equal(response.status, 200);
+  assert.ok("children" in db.writes[0].filter);
+});
+
+
+test("service pairing returns a conflict when its conditional profile write loses a race", async () => {
+  const db = database([{ _id: "p", pairedRobotId: "4242", children: structuredClone(kids) }], 0);
+  assert.equal((await handleRobotPairing(post(good), TOKEN, db.get)).status, 409);
 });

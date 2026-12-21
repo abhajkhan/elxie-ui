@@ -4,13 +4,15 @@ import { FreeRide } from "./freeRide";
 import { helloDevice, watchCompanionState, type CompanionState } from "./deviceState";
 import { ProductChannel } from "./productChannel";
 import { BleTransport } from "./transport";
-import { BleError, bleErrorCode } from "./errors";
+import { BleError, ProductResponseError, bleErrorCode } from "./errors";
 import { logBle } from "./diagnostics";
 
 export class ProtocolClient {
   private readonly product: ProductChannel;
   private isHandshakeDone = false;
   readonly ride: FreeRide;
+  private capabilities: string[] = [];
+  private robotId: string | null = null;
   private stopCompanion?: () => void;
   private rejectCompanion?: (error: unknown) => void;
   onCompanionState: (state: CompanionState | null, switched: boolean) => void = () => {};
@@ -58,6 +60,8 @@ export class ProtocolClient {
         });
       }
       await this.ride.connect(hello.capabilities, companion);
+      this.capabilities = hello.capabilities;
+      this.robotId = companion?.companion.robotId ?? null;
       if (!this.isConnected()) throw new BleError("DISCONNECTED", "Bluetooth disconnected during setup");
       this.isHandshakeDone = true;
       logBle("info", "connection.ready");
@@ -70,6 +74,27 @@ export class ProtocolClient {
     }
   }
 
+  supportsProfileLink() { return this.isHandshakeComplete() && this.capabilities.includes("profile.link"); }
+
+  private requireProfileLink(robotId: string) {
+    if (!this.supportsProfileLink()) throw new BleError("UNSUPPORTED", "This firmware does not advertise profile.link. Update ELXIE’s firmware.");
+    if (this.robotId !== robotId) throw new ProductResponseError("UNAUTHORIZED", false);
+  }
+
+  async beginProfileLink(robotId: string) {
+    this.requireProfileLink(robotId);
+    return this.product.request<{ linkId: string; cardId: string }>("profile.beginLink");
+  }
+
+  async linkProfile(robotId: string, input: { linkId: string; profileId: string; name: string }, cardId: string) {
+    this.requireProfileLink(robotId);
+    const result = await this.product.request<{ profileId: string; cardId: string }>("profile.link", input);
+    if (result.profileId !== input.profileId || result.cardId !== cardId) {
+      throw new BleError("INVALID_RESPONSE", "ELXIE’s reply did not match the reserved profile and card.");
+    }
+    return result;
+  }
+
   disconnect() {
     this.clearSession();
     this.transport.disconnect();
@@ -77,6 +102,8 @@ export class ProtocolClient {
 
   private clearSession() {
     this.isHandshakeDone = false;
+    this.capabilities = [];
+    this.robotId = null;
     this.rejectCompanion?.(new BleError("DISCONNECTED", "ELXIE disconnected during state read"));
     this.rejectCompanion = undefined;
     this.stopCompanion?.();

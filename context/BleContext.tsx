@@ -11,6 +11,9 @@ import type { VmChannel } from "@/lib/ble/transport";
 export type BleStatus = "disconnected" | "connecting" | "connected";
 
 type ConnectionSnapshot = {
+  profileLinkSupported: boolean;
+  beginProfileLink: (robotId: string) => Promise<{ linkId: string; cardId: string }>;
+  linkProfile: (robotId: string, input: { linkId: string; profileId: string; name: string }, cardId: string) => Promise<{ profileId: string; cardId: string }>;
   companion: CompanionState | null;
   companionSwitch: number;
   companionError: string | null;
@@ -45,6 +48,7 @@ const VmContext = createContext<VmChannel | null>(null);
 
 export function BleProvider({ children }: { children: ReactNode }) {
   const clientRef = useRef<ProtocolClient | null>(null);
+  const [profileLinkSupported, setProfileLinkSupported] = useState(false);
   const [companion, setCompanion] = useState<CompanionState | null>(null);
   const [companionSwitch, setCompanionSwitch] = useState(0);
   const switchSequence = useRef(0);
@@ -71,6 +75,7 @@ export function BleProvider({ children }: { children: ReactNode }) {
 
   const clearConnection = useCallback(() => {
     setStatus("disconnected");
+    setProfileLinkSupported(false);
     setInfo(null);
     setCompanion(null);
     setCompanionSwitch(0);
@@ -116,6 +121,7 @@ export function BleProvider({ children }: { children: ReactNode }) {
       }
       ready = true;
       setInfo(device);
+      setProfileLinkSupported(client.supportsProfileLink());
       setVmChannel(client.getVmChannel());
       setStatus("connected");
       setIsModalOpen(false);
@@ -153,10 +159,20 @@ export function BleProvider({ children }: { children: ReactNode }) {
     await clientRef.current.ride.feedback("feedback.honk", { durationMs: 400 });
   }, []);
 
+  const beginProfileLink = useCallback(async (robotId: string) => {
+    if (!clientRef.current) throw new BleError("DISCONNECTED", "ELXIE disconnected");
+    return clientRef.current.beginProfileLink(robotId);
+  }, []);
+  const linkProfile = useCallback(async (robotId: string, input: { linkId: string; profileId: string; name: string }, cardId: string) => {
+    if (!clientRef.current) throw new BleError("DISCONNECTED", "ELXIE disconnected");
+    return clientRef.current.linkProfile(robotId, input, cardId);
+  }, []);
+
   const connection = useMemo<ConnectionSnapshot>(() => ({
+    profileLinkSupported, beginProfileLink, linkProfile,
     companion, companionSwitch, companionError, status, connectionLost, deviceName: info?.name ?? null, firmwareVersion: info?.firmware ?? null,
     isModalOpen, openModal, closeModal, connect, disconnect,
-  }), [companion, companionSwitch, companionError, status, connectionLost, info, isModalOpen, openModal, closeModal, connect, disconnect]);
+  }), [profileLinkSupported, companion, companionSwitch, companionError, status, connectionLost, info, isModalOpen, openModal, closeModal, connect, disconnect, beginProfileLink, linkProfile]);
   const { robotBatteryPct, remoteBatteryPct } = rideState;
   const battery = useMemo<BatterySnapshot>(() => ({
     robot: robotBatteryPct, remote: remoteBatteryPct,

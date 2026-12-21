@@ -39,6 +39,13 @@ export function bleErrorMessage(error: unknown, action: "connect" | "control" | 
     case "REQUEST_TIMEOUT": return "ELXIE didn’t answer in time. Check the connection and try again.";
     case "WRITE_FAILED": return "Couldn’t send the command to ELXIE. Check the connection and try again.";
     case "INVALID_RESPONSE": return "ELXIE sent an unexpected reply. Reconnect and check its firmware if this continues.";
+    case "CARD_NOT_PRESENT": return "Insert the child’s physical profile card into ELXIE, then detect it again.";
+    case "CARD_CHANGED": return "The card was removed or changed. Insert the correct card and start a new link.";
+    case "CARD_IN_USE": return "This physical card is already linked to another child. Use an unlinked card.";
+    case "PROFILE_LIMIT": return "ELXIE already has two linked profiles. Check the robot’s existing profiles.";
+    case "LINK_EXPIRED": return "The card link expired. Detect the card again to start a new link.";
+    case "INVALID_PROFILE": return "ELXIE rejected this profile association. Keep the pending profile and check the existing robot link.";
+    case "STORAGE_FAILURE": return "ELXIE couldn’t save the link. Keep the card inserted and retry; the profile stays pending until confirmed.";
     case "BUSY": return "ELXIE is busy. Finish the current activity and try again.";
     case "CONTROL_DENIED": return "ELXIE didn’t grant app control. Check the current controller and try again.";
     case "SESSION_EXPIRED": return "App control expired. Take control again before driving.";

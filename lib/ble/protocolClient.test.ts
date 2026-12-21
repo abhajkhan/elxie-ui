@@ -396,3 +396,84 @@ test("disconnect during the initial companion read settles connect and clears th
   assert.equal(settled, true);
   await rejected;
 });
+
+function linkingTransport(link: (request: Request) => object | undefined, capabilities = ["profile.active", "profile.link"]) {
+  return new RobotTransport(request => {
+    if (request.name === "device.hello") return { type: "res", ok: true, data: {
+      protocol: { major: 1, minor: 1 }, firmware: "pass1", capabilities,
+    } };
+    if (request.name === "device.getState") return { type: "res", ok: true, data: { ...snapshot, companion: {
+      robotId: "real-robot", name: "ELXIE", generation: "1", selectionRevision: "0", activeProfileId: null,
+    } } };
+    return link(request);
+  });
+}
+
+test("profile linking requires an advertised capability and the matching connected robot", async t => {
+  const transport = linkingTransport(() => assert.fail("Link command sent without capability"), ["profile.active"]);
+  const client = new ProtocolClient(transport);
+  t.after(() => client.disconnect());
+  await client.connect();
+  assert.equal(client.supportsProfileLink(), false);
+  await assert.rejects(client.beginProfileLink("real-robot"), error => bleErrorCode(error) === "UNSUPPORTED");
+  const enabled = new ProtocolClient(linkingTransport(() => assert.fail("Link sent to wrong robot")));
+  t.after(() => enabled.disconnect());
+  await enabled.connect();
+  assert.equal(enabled.supportsProfileLink(), true);
+  await assert.rejects(enabled.beginProfileLink("another-robot"), error => bleErrorCode(error) === "UNAUTHORIZED");
+  enabled.disconnect();
+  assert.equal(enabled.supportsProfileLink(), false);
+});
+
+test("a lost durable link reply is retried with the identical saved tuple after reconnect", async t => {
+  let committed: unknown;
+  let loseReply = true;
+  const input = { linkId: "saved-link", profileId: "8542", name: "Maya" };
+  const transport = linkingTransport(request => {
+    if (request.name === "profile.beginLink") return { type: "res", ok: true, data: { linkId: input.linkId, cardId: "physical-card" } };
+    assert.equal(request.name, "profile.link");
+    assert.deepEqual(request.data, input);
+    if (!committed) committed = request.data; // durable firmware write precedes reply
+    assert.deepEqual(request.data, committed);
+    return loseReply ? undefined : { type: "res", ok: true, data: { profileId: input.profileId, cardId: "physical-card" } };
+  });
+  const client = new ProtocolClient(transport);
+  t.after(() => client.disconnect());
+  await client.connect();
+  assert.deepEqual(await client.beginProfileLink("real-robot"), { linkId: input.linkId, cardId: "physical-card" });
+  const pending = client.linkProfile("real-robot", input, "physical-card");
+  const rejected = assert.rejects(pending, error => bleErrorCode(error) === "DISCONNECTED");
+  client.disconnect();
+  await rejected;
+  assert.deepEqual(committed, input);
+  loseReply = false;
+  await client.connect();
+  assert.deepEqual(await client.linkProfile("real-robot", input, "physical-card"), { profileId: input.profileId, cardId: "physical-card" });
+  assert.equal(transport.requests.filter(request => request.name === "profile.beginLink").length, 1);
+  assert.equal(transport.requests.filter(request => request.name === "profile.link").length, 2);
+  assert.ok(transport.requests.every(request => !request.name?.startsWith("sync.fixture") && !request.name?.startsWith("activity.")));
+});
+
+test("mismatched durable replies cannot confirm a reserved card or profile", async t => {
+  for (const result of [{ profileId: "99", cardId: "card" }, { profileId: "42", cardId: "other" }]) {
+    const client = new ProtocolClient(linkingTransport(() => ({ type: "res", ok: true, data: result })));
+    t.after(() => client.disconnect());
+    await client.connect();
+    await assert.rejects(client.linkProfile("real-robot", { linkId: "link", profileId: "42", name: "Maya" }, "card"),
+      error => bleErrorCode(error) === "INVALID_RESPONSE");
+  }
+});
+
+test("card linking preserves every firmware error and supplies actionable parent messages", async t => {
+  for (const code of ["CARD_NOT_PRESENT", "CARD_CHANGED", "CARD_IN_USE", "PROFILE_LIMIT", "LINK_EXPIRED", "INVALID_PROFILE", "STORAGE_FAILURE", "BUSY"]) {
+    const client = new ProtocolClient(linkingTransport(() => ({ type: "res", ok: false, error: { code, retryable: false } })));
+    t.after(() => client.disconnect());
+    await client.connect();
+    const operation = code === "CARD_NOT_PRESENT" ? client.beginProfileLink("real-robot")
+      : client.linkProfile("real-robot", { linkId: "link", profileId: "42", name: "Maya" }, "card");
+    await assert.rejects(operation, error => bleErrorCode(error) === code);
+    const message = bleErrorMessage(new ProductResponseError(code, false));
+    assert.ok(message.length > 30);
+    assert.doesNotMatch(message, /Couldn’t connect/);
+  }
+});

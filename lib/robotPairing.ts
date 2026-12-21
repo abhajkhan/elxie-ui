@@ -65,21 +65,21 @@ export async function handleRobotPairing(
     if (children.filter(child => wanted.has(child.childId)).length !== wanted.size) {
       return reply(404, { error: "Unknown child." });
     }
-    // A confirmed association is permanent here; changing it needs a deliberate reset elsewhere.
+    // Reserved and confirmed identities are stable; changing one needs a deliberate reset elsewhere.
     for (const child of family.children) {
       const profileId = wanted.get(child.childId);
-      if (profileId && child.robotRegistration === "confirmed" && child.robotProfileId !== profileId) {
-        return reply(409, { error: "Child is already linked to another robot profile." });
+      if (profileId && child.robotProfileId && child.robotProfileId !== profileId) {
+        return reply(409, { error: "Child already has a reserved or confirmed robot profile." });
       }
     }
-    const used = children.filter(c => c.robotRegistration === "confirmed").map(c => c.robotProfileId);
+    const used = children.flatMap(c => c.robotProfileId ? [c.robotProfileId] : []);
     if (new Set(used).size !== used.length) return reply(409, { error: "Robot profile is already linked to another child." });
 
     const result = await families.updateOne(
-      { _id: parentId, $or: [{ pairedRobotId: { $exists: false } }, { pairedRobotId: robotId }] },
+      { _id: parentId, children: family.children, $or: [{ pairedRobotId: { $exists: false } }, { pairedRobotId: robotId }] },
       { $set: { pairedRobotId: robotId, children } },
     );
-    if (!result.matchedCount) return reply(409, { error: "Family is paired with another robot." });
+    if (!result.matchedCount) return reply(409, { error: "Family pairing or profiles changed. Reload and retry." });
     return reply(200, { robotId, children: children.map(({ childId, robotProfileId, robotRegistration }) => ({ childId, robotProfileId, robotRegistration })) });
   } catch {
     return reply(503, { error: "Couldn’t save the robot pairing. Please try again." });

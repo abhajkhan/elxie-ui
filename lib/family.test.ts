@@ -48,3 +48,16 @@ test("legacy pairing preferences never authorize a robot", () => {
   assert.equal(authorizedRobotId({ pairedRobotId: "paired" }, "paired"), "paired");
   assert.equal(authorizedRobotId({ pairedRobotId: "paired" }), "paired");
 });
+
+
+test("a reserved ID and a legacy child ID never select an unconfirmed child", () => {
+  const family: Family = { robotId: "real", children: [
+    { childId: "legacy", name: "A", card: "A", robotRegistration: "confirmed" },
+    { childId: "pending", name: "B", card: "B", robotProfileId: "987", robotRegistration: "pending" },
+  ] };
+  assert.equal(resolveActiveChild(family, { robotId: "real", activeProfileId: "legacy" }), null);
+  assert.equal(resolveActiveChild(family, { robotId: "real", activeProfileId: "987" }), null);
+  family.children[1].robotRegistration = "confirmed";
+  assert.equal(resolveActiveChild(family, { robotId: "real", activeProfileId: "987" }), family.children[1]);
+  assert.equal(resolveActiveChild(family, { robotId: "4242001", activeProfileId: "987" }), null);
+});

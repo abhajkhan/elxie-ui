@@ -1,10 +1,12 @@
 export const cards = { A: "Owl", B: "Turtle" } as const;
 export type Card = keyof typeof cards;
+export type ProfileLink = { robotId: string; linkId: string; cardId: string; name: string };
 export type Child = {
   childId: string;
   name: string;
   card: Card;
-  robotProfileId?: string; // Server-confirmed physical profile association.
+  robotProfileId?: string; // Reserved identity; usable only after durable confirmation.
+  profileLink?: ProfileLink;
   robotRegistration: "pending" | "confirmed";
 };
 export type Family = { children: Child[]; robotId?: string };
@@ -31,7 +33,7 @@ export function authorizedRobotId(record: { pairedRobotId?: string } | null, req
 
 export function resolveActiveChild(family: Family, companion?: { robotId: string; activeProfileId: string | null }) {
   if (!companion || !companion.activeProfileId || family.robotId !== companion.robotId) return null;
-  return family.children.find(child => (child.robotProfileId ?? child.childId) === companion.activeProfileId && child.robotRegistration === "confirmed") ?? null;
+  return family.children.find(child => child.robotProfileId === companion.activeProfileId && child.robotRegistration === "confirmed") ?? null;
 }
 
 export function activeChildPrompt(family: Family, companion?: { robotId: string; activeProfileId: string | null }) {
