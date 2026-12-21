@@ -247,3 +247,37 @@ test("delta cannot cross generation, roll its cursor backward, or replay records
     assert.deepEqual(db.data, before);
   }
 });
+
+test("account filter: every manifest page is served, but only own children are stored, uploaded and acknowledged", async () => {
+  const db = memory(); const r = robot();
+  const own = (id: string) => id === "101";
+  r.intercept(name => {
+    if (name === "sync.finish") assert.deepEqual(db.data?.view.profiles.map(p => p.profileId), ["101"]);
+  });
+  const result = await pullMissions(r.channel, "robot", db.storage, () => true, own);
+  // The wire transfer completed: both children's pages, then finish.
+  assert.deepEqual(r.requests.filter(q => q.name === "sync.page").map(q => q.data.profileId), ["101", "101", "202"]);
+  assert.equal(r.requests.at(-1)?.name, "sync.finish");
+  assert.deepEqual(result.pendingCloud, ["101"]);
+  assert.equal(JSON.stringify(db.data).includes("202"), false);
+  const uploaded: string[][] = [];
+  await flushMissionCloud(r.channel, db.storage, async view => {
+    uploaded.push(view.profiles.map(p => p.profileId));
+    return receipts({ ...result, view });
+  }, () => true, own);
+  assert.deepEqual(uploaded, [["101"]]);
+  assert.deepEqual(r.requests.filter(q => q.name === "sync.ackCloud").map(q => q.data.profileId), ["101"]);
+  // The next begin sends a cursor only for the kept child; the other is a snapshot again.
+  const next = robot([entry("101", "delta", 0), entry("202")]);
+  await pullMissions(next.channel, "robot", db.storage, () => true, own);
+  assert.deepEqual((next.requests[0].data.cursors as { profileId: string }[]).map(c => c.profileId), ["101"]);
+});
+
+test("a change to an unmatched selection mid-transfer stops before anything is stored or uploaded", async () => {
+  const db = memory(); const r = robot();
+  let matched = true;
+  r.intercept((name, data) => { if (name === "sync.page" && data.profileId === "202") matched = false; });
+  await assert.rejects(pullMissions(r.channel, "robot", db.storage, () => matched, id => id === "101"), /interrupted/);
+  assert.equal(db.data, undefined);
+  assert.equal(r.requests.some(q => q.name === "sync.finish"), false);
+});

@@ -7,7 +7,7 @@ import { ArrowLeft, Bluetooth } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
 import { bleErrorCode, bleErrorMessage } from "@/lib/ble/errors";
 import { CardChoice, ProfilePicker } from "./ProfileCards";
-import { cards, activeChildPrompt, resolveActiveChild, type Card, type Child, type Family } from "@/lib/family";
+import { activeChildPrompt, activeSelectionKind, cardLabel, resolveActiveChild, robotCards, type Card, type Child, type Family } from "@/lib/family";
 import { Button, IconButton } from "./ui/primitives";
 import ProfileHome from "./ProfileHome";
 import auth from "./ui/AuthScreen.module.css";
@@ -28,8 +28,11 @@ const fixtureFamily: Family = {
     { childId: "fixture-arun", robotProfileId: "202", name: "Arun", card: "B", robotRegistration: "confirmed" },
   ],
 };
+const NEW_CHILD = "new";
+const TAP_WAIT_MS = 30_000;
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-async function requestFamily(options: RequestInit): Promise<Family> {
+async function requestFamily(options: RequestInit): Promise<Family & { childId?: string }> {
   const response = await fetch("/api/children", { cache: "no-store", ...options });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || "Couldn’t load profiles.");
@@ -50,16 +53,22 @@ export default function FamilySetup({ parentId, home, children }: {
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState("");
   const [card, setCard] = useState<Card>("A");
+  const [linkChild, setLinkChild] = useState<string>(NEW_CHILD);
   const [detected, setDetected] = useState<{ linkId: string; cardId: string; robotId: string } | null>(null);
+  const [waitingTap, setWaitingTap] = useState(false);
+  const detectRun = useRef(0);
   const [linkStatus, setLinkStatus] = useState("");
   const [restartChild, setRestartChild] = useState<string | null>(null);
   const recovering = useRef(false);
   const recoveryKey = useRef("");
-  function addChild() {
+  function addChild(childId = NEW_CHILD) {
     if (busy) return;
+    detectRun.current++;
+    setWaitingTap(false);
     setDetected(null);
     setName("");
-    setCard(family.children.some(child => child.card === "A") ? "B" : "A");
+    setLinkChild(childId);
+    setCard("A");
     go("add");
   }
   const [seenSelection, setSeenSelection] = useState("");
@@ -71,8 +80,12 @@ export default function FamilySetup({ parentId, home, children }: {
   const fixture = process.env.NODE_ENV === "development" && connected && identity?.robotId === fixtureFamily.robotId;
   const displayFamily = fixture ? fixtureFamily : family;
   const activeChild = resolveActiveChild(displayFamily, identity);
-  const selection = identity ? `${identity.robotId}/${identity.generation}/${identity.selectionRevision}` : "";
-  const currentStep = connected && existing && selection && selection !== seenSelection && step !== "loading" && step !== "add" && !busy ? "home" : step;
+  const selectionKind = activeSelectionKind(displayFamily, identity);
+  // Initial state and every profile.changed: no active child opens Add child; any other
+  // selection opens Home, which shows the matching child or the occupied message.
+  const selection = identity ? `${identity.robotId}/${identity.generation}/${identity.selectionRevision}/${identity.activeProfileId}` : "";
+  const currentStep = connected && selection && selection !== seenSelection && step !== "loading" && step !== "add" && !busy
+    ? (selectionKind === "none" && !fixture ? "add" : "home") : step;
   const selectedChild = connected ? activeChild : family.children.find(child => child.childId === selectedId && child.robotRegistration === "confirmed") ?? null;
   const prompt = connected ? ble.companionError ?? activeChildPrompt(displayFamily, identity) : null;
 
@@ -93,6 +106,11 @@ export default function FamilySetup({ parentId, home, children }: {
     setSeenSelection(selection);
     setStep(next);
   }
+  // Keep the screen an automatic selection change opened while an action runs.
+  function pin() {
+    setSeenSelection(selection);
+    setStep(currentStep);
+  }
 
   async function patch(body: object) {
     return requestFamily({ method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -105,10 +123,11 @@ export default function FamilySetup({ parentId, home, children }: {
     setLinkStatus("Link not confirmed. Play stays unavailable for this child. Retry after checking the card and connection.");
   }
 
+  // Confirm only after the robot returns the reserved profile and card IDs.
   async function finishLink(child: Child) {
     const latest = await requestFamily({});
     const current = latest.children.find(item => item.childId === child.childId);
-    if (!current || latest.robotId !== child.profileLink?.robotId) throw new Error("Reload the family’s paired profile before retrying.");
+    if (!current || current.profileLink?.linkId !== child.profileLink?.linkId) throw new Error("Profiles changed. Reload and retry the link.");
     if (current.robotRegistration === "confirmed") { setFamily(latest); return; }
     child = current;
     const link = child.profileLink;
@@ -120,14 +139,15 @@ export default function FamilySetup({ parentId, home, children }: {
     const confirmed = await patch({ action: "confirmLink", childId: child.childId, robotId: link.robotId,
       linkId: link.linkId, profileId: receipt.profileId, cardId: receipt.cardId });
     setFamily(confirmed);
-    setLinkStatus(`${child.name}’s card link is confirmed. Insert their card to select them on ELXIE.`);
+    setLinkStatus(`${child.name} is linked to the ${cardLabel(receipt.cardId)}.`);
     setRestartChild(null);
+    ble.retryMissionSync();  // refresh the account roster used for progress sync
   }
 
   // Replay the saved commit, never infer success from a selected ID or a fixture cache.
   useEffect(() => {
     if (!connected) { recoveryKey.current = ""; return; }
-    if (!identity || family.robotId !== identity.robotId || !ble.profileLinkSupported) return;
+    if (!identity || !ble.profileLinkSupported || fixture) return;
     const key = `${parentId}/${identity.robotId}`;
     if (busy || step === "loading" || recoveryKey.current === key || recovering.current) return;
     recoveryKey.current = key;
@@ -137,8 +157,8 @@ export default function FamilySetup({ parentId, home, children }: {
       try {
         const latest = await requestFamily({});
         setFamily(latest);
-        if (latest.robotId !== identity.robotId) throw new Error("This robot is not paired with your family.");
-        for (const child of latest.children.filter(child => child.robotRegistration === "pending" && child.profileLink)) {
+        // Replay only this robot's uncertain commits; the robot answers a committed link again.
+        for (const child of latest.children.filter(child => child.robotRegistration === "pending" && child.profileLink?.robotId === identity.robotId)) {
           try { await finishLink(child); }
           catch (e) { linkError(e, child.childId); break; }
         }
@@ -148,53 +168,84 @@ export default function FamilySetup({ parentId, home, children }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [connected, identity?.robotId, family, ble.profileLinkSupported, parentId, busy, step]);
 
+  // Touch enrollment: a begin without a card opens the robot's short touch window. Keep asking
+  // until the tap presents a card, the window closes, or the parent cancels. A tap saves nothing.
   async function detectCard() {
-    setBusy(true); setError(""); setDetected(null);
+    pin();
+    const run = ++detectRun.current;
+    setBusy(true); setError(""); setDetected(null); setWaitingTap(false);
     try {
-      if (!identity || family.robotId !== identity.robotId) throw new Error("Connect your family’s paired ELXIE first.");
-      const result = await ble.beginProfileLink(identity.robotId);
-      setDetected({ ...result, robotId: identity.robotId });
-      setLinkStatus("Card detected. Enter the child’s name, then link while keeping this card inserted.");
-    } catch (e) { linkError(e); }
-    finally { setBusy(false); }
+      if (!identity) throw new Error("Connect ELXIE first.");
+      const robotId = identity.robotId;
+      const deadline = Date.now() + TAP_WAIT_MS;
+      for (;;) {
+        try {
+          const result = await ble.beginProfileLink(robotId);
+          if (run !== detectRun.current) return;
+          setDetected({ ...result, robotId });
+          setLinkStatus(`Read the ${cardLabel(result.cardId)}. ${linkChild === NEW_CHILD ? "Enter the child’s name, then link." : "Link to save it on ELXIE."}`);
+          return;
+        } catch (e) {
+          if (run !== detectRun.current) return;
+          if (bleErrorCode(e) !== "CARD_NOT_PRESENT" || Date.now() > deadline) throw e;
+          setWaitingTap(true);
+          setLinkStatus("Waiting for a tap… Tap ELXIE’s head once.");
+          await sleep(800);
+          if (run !== detectRun.current) return;
+        }
+      }
+    } catch (e) { if (run === detectRun.current) linkError(e); }
+    finally { if (run === detectRun.current) { setWaitingTap(false); setBusy(false); } }
   }
 
-  async function linkExisting(child: Child, restart = false) {
+  function cancelDetect() {
+    detectRun.current++;
+    setWaitingTap(false);
+    setDetected(null);
+    setBusy(false);
+    setLinkStatus("Card detection cancelled. ELXIE releases the card when its short window ends or on disconnect.");
+  }
+
+  async function reserveAndLink(child: Child, found: { linkId: string; cardId: string; robotId: string }) {
+    const data = await patch({ action: "reserveLink", robotId: found.robotId, childId: child.childId,
+      linkId: found.linkId, cardId: found.cardId, previousLinkId: child.profileLink?.linkId });
+    setFamily(data);
+    const reserved = data.children.find(item => item.childId === child.childId);
+    if (!reserved?.profileLink || reserved.profileLink.linkId !== found.linkId || reserved.profileLink.robotId !== found.robotId) {
+      throw new Error("Profiles changed. Reload and start the card detection again.");
+    }
+    await finishLink(reserved);
+  }
+
+  async function linkExisting(child: Child) {
     setBusy(true); setError("");
-    try {
-      let reserved = child;
-      if (!child.profileLink || restart) {
-        if (!identity || family.robotId !== identity.robotId) throw new Error("Connect your family’s paired ELXIE first.");
-        const result = await ble.beginProfileLink(identity.robotId);
-        const data = await patch({ action: "reserveLink", robotId: identity.robotId, childId: child.childId,
-          ...result, previousLinkId: child.profileLink?.linkId });
-        setFamily(data);
-        reserved = data.children.find(item => item.childId === child.childId)!;
-      }
-      if (reserved.robotRegistration !== "confirmed") await finishLink(reserved);
-    } catch (e) { linkError(e, child.childId); }
+    try { await finishLink(child); }
+    catch (e) { linkError(e, child.childId); }
     finally { setBusy(false); }
   }
 
   async function save() {
+    pin();
     setBusy(true); setError("");
     let savedChild: Child | undefined;
     try {
       if (connected && (!detected || detected.robotId !== identity?.robotId || !ble.profileLinkSupported)) {
-        throw new Error("Detect the physical profile card before linking.");
+        throw new Error("Detect a card on ELXIE before linking.");
       }
-      let data = await requestFamily({
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, card }),
-      });
-      savedChild = data.children.find(child => child.card === card)!;
-      setFamily(data);
-      if (connected && detected && savedChild.robotRegistration !== "confirmed") {
-        data = await patch({ action: "reserveLink", childId: savedChild.childId,
-          robotId: detected.robotId, linkId: detected.linkId, cardId: detected.cardId });
+      if (linkChild === NEW_CHILD) {
+        const data = await requestFamily({
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, card: detected ? robotCards[detected.cardId] ?? card : card }),
+        });
+        savedChild = data.children.find(child => child.childId === data.childId);
+        if (!savedChild) throw new Error("Couldn’t save the child. Reload and try again.");
         setFamily(data);
-        savedChild = data.children.find(child => child.childId === savedChild!.childId)!;
-        await finishLink(savedChild);
-      } else setLinkStatus("Profile saved as pending. Connect ELXIE and link its physical card before play.");
+      } else {
+        savedChild = family.children.find(child => child.childId === linkChild);
+        if (!savedChild) throw new Error("Choose a child to link.");
+      }
+      if (connected && detected) await reserveAndLink(savedChild, detected);
+      else setLinkStatus("Profile saved as pending. Connect ELXIE and link a card before play.");
       onSelect(savedChild.childId);
       setName(""); setDetected(null);
       go("home");
@@ -252,8 +303,8 @@ export default function FamilySetup({ parentId, home, children }: {
       content = <>
         <ol className={styles.steps}>
           <li>Connect ELXIE now or later.</li>
-          <li>Name your child’s profile and choose their physical card.</li>
-          <li>Insert the matching card into ELXIE to select a linked profile.</li>
+          <li>Add your child, then tap ELXIE’s head once to link a card.</li>
+          <li>Tap ELXIE’s head at the home screen to switch between two linked children.</li>
         </ol>
         <Button onClick={() => go("connect")}>Let’s start</Button>
       </>;
@@ -262,7 +313,7 @@ export default function FamilySetup({ parentId, home, children }: {
       content = connected ? <>
         <h2 className="elxie-section-title">Connected to {ble.deviceName}</h2>
         {prompt && <p role="status">{prompt}</p>}
-        <Button disabled={busy} onClick={() => go(existing ? "home" : "add")}>Continue</Button>
+        <Button disabled={busy} onClick={() => go(selectionKind === "none" ? "add" : "home")}>Continue</Button>
         <Button disabled={busy} variant="outline" onClick={ble.disconnect}>Disconnect</Button>
       </> : <>
         <p role="status">{connecting ? "Choose ELXIE in the Bluetooth window and wait for the connection."
@@ -273,47 +324,65 @@ export default function FamilySetup({ parentId, home, children }: {
         {!existing && <Button disabled={connecting} variant="outline" onClick={() => { go("add"); }}>Connect later</Button>}
       </>;
       break;
-    case "add":
+    case "add": {
+      const choosing = linkChild !== NEW_CHILD;
       content = <form className={`elxie-stack ${styles.profileForm}`} onSubmit={event => { event.preventDefault(); void save(); }}>
-        <p>Two children can share ELXIE. Each needs their own profile card.</p>
-        {connected && <>
-          <p>Insert the child’s unlinked physical card and keep it inserted until confirmation.</p>
-          <Button type="button" disabled={busy || !ble.profileLinkSupported || family.robotId !== identity?.robotId} onClick={detectCard}>
-            {detected ? "Detect card again" : "Detect physical card"}
-          </Button>
+        <p>Each ELXIE can link two children. Your account can have more.</p>
+        {connected && existing && <label>Child to link
+          <select disabled={busy} value={linkChild} onChange={event => setLinkChild(event.target.value)}>
+            <option value={NEW_CHILD}>New child</option>
+            {family.children.map(child => <option key={child.childId} value={child.childId}>
+              {child.name}{child.robotRegistration === "confirmed" && child.profileLink?.robotId === identity?.robotId ? " · linked on this ELXIE" : ""}
+            </option>)}
+          </select>
+        </label>}
+        {(!connected || !choosing) && <label>Child’s name or nickname
+          <input disabled={busy} required maxLength={14} autoComplete="off" placeholder="Enter a name" value={name} onChange={event => setName(event.target.value)} />
+        </label>}
+        {connected ? <>
+          <p>Detect a card, then tap ELXIE’s head once. ELXIE uses its next free card: Owl (12), then Turtle (13).</p>
+          {waitingTap ? <>
+            <p role="status">Waiting for a tap… Tap ELXIE’s head once.</p>
+            <Button type="button" variant="outline" onClick={cancelDetect}>Cancel</Button>
+          </> : <Button type="button" disabled={busy || !ble.profileLinkSupported} onClick={detectCard}>
+            {detected ? "Detect card again" : "Detect card"}
+          </Button>}
+          {detected && <p role="status">Card read: {cardLabel(detected.cardId)}. Not saved yet.</p>}
           {!ble.profileLinkSupported && <p role="status">This firmware does not advertise profile.link. Update ELXIE’s firmware.</p>}
-          {family.robotId !== identity?.robotId && <p role="status">This robot is not paired with your family. Complete ownership pairing first.</p>}
+        </> : <>
+          <CardChoice value={card} onChange={setCard} />
+          <p className={styles.registration}>ELXIE must confirm a card link before it can use this profile.</p>
         </>}
-        <label>Child’s name or nickname
-          <input disabled={busy || (connected && !detected)} required maxLength={14} autoComplete="off" placeholder="Enter a name" value={name} onChange={event => setName(event.target.value)} />
-        </label>
-        <CardChoice profiles={family.children} value={card} onChange={setCard} />
-        <p className={styles.registration}>Save the profile for the {cards[card]} card. ELXIE must confirm the physical card link before it can use this profile.</p>
-        <Button className={styles.saveProfile} type="submit" disabled={busy || !name.trim() || (connected && !detected)}>{busy ? "Linking…" : connected ? "Link physical card" : "Save pending profile"}</Button>
+        <Button className={styles.saveProfile} type="submit"
+          disabled={busy || (!choosing && !name.trim()) || (connected && !detected)}>
+          {busy && !waitingTap ? "Linking…" : connected ? "Link card" : "Save pending profile"}</Button>
       </form>;
       break;
+    }
     case "profiles":
       return <ProfilePicker profiles={family.children} onBack={() => go("home")}
-        onPick={id => { onSelect(id); go("home"); }} onAdd={addChild}
-        onConnect={!identity || identity.robotId !== family.robotId ? () => go("connect") : undefined} />;
+        onPick={id => { onSelect(id); go("home"); }} onAdd={() => addChild()}
+        onConnect={!connected ? () => go("connect") : undefined} />;
     case "home":
       return children(<>
         {error && <p role="alert">{error}</p>}
         {prompt && <p role="status">{prompt}</p>}
         {switchPopup}
         {linkStatus && <p role="status">{linkStatus}</p>}
+        {connected && (selectionKind === "none" || selectionKind === "unmatched") && !fixture &&
+          <Button disabled={busy} onClick={() => addChild()}>Add or link a child</Button>}
         {family.children.filter(child => child.robotRegistration === "pending").map(child => <div key={child.childId}>
-          <p>{child.name} · Physical card link pending</p>
-          <Button disabled={busy || !connected || !ble.profileLinkSupported || family.robotId !== identity?.robotId}
-            onClick={() => linkExisting(child)}>{child.profileLink ? "Retry confirmation" : `Link ${child.name}’s card`}</Button>
-          {restartChild === child.childId && <Button disabled={busy || !connected} variant="outline"
-            onClick={() => linkExisting(child, true)}>Detect card and start a new link</Button>}
+          <p>{child.name} · Card link pending</p>
+          {child.profileLink?.robotId === identity?.robotId && <Button disabled={busy || !connected || !ble.profileLinkSupported}
+            onClick={() => linkExisting(child)}>Retry confirmation</Button>}
+          {(restartChild === child.childId || child.profileLink?.robotId !== identity?.robotId) && <Button disabled={busy || !connected || !ble.profileLinkSupported} variant="outline"
+            onClick={() => addChild(child.childId)}>Detect a card and start a new link</Button>}
           {!connected && <Button disabled={busy} onClick={() => go("connect")}>Connect to link card</Button>}
           {connected && !ble.profileLinkSupported && <p>This firmware does not advertise profile.link. Update ELXIE’s firmware.</p>}
         </div>)}
         {existing ? <ProfileHome family={family}
           selectedId={selectedChild?.childId ?? null} onSwitch={() => { if (!busy) go("profiles"); }}
-          onAdd={addChild} />
+          onAdd={connected ? () => addChild() : undefined} />
           : <div className="elxie-modal-heading"><Button variant="outline" onClick={() => { go("loading"); setAttempt(attempt + 1); }}>Reload profiles</Button><SettingsLock /></div>}
       </>);
   }

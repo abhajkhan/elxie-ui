@@ -6,7 +6,7 @@ import { ProductChannel } from "./productChannel";
 import { BleTransport } from "./transport";
 import { BleError, ProductResponseError, bleErrorCode } from "./errors";
 import { logBle } from "./diagnostics";
-import { pullFixtureMissions, pullMissions, flushMissionCloud, uploadMissionView, type MissionStorage, type MissionView, type CloudReceipt } from "./missionSync";
+import { pullFixtureMissions, pullMissions, flushMissionCloud, uploadMissionView, type MissionStorage, type MissionView, type CloudReceipt, type ProfileFilter } from "./missionSync";
 
 export class ProtocolClient {
   private readonly product: ProductChannel;
@@ -91,7 +91,7 @@ export class ProtocolClient {
   supportsMissionSync() { return this.isHandshakeComplete() && this.capabilities.includes("sync.progress"); }
 
   syncMissions(robotId: string, storage: MissionStorage, current: () => boolean = () => true,
-    upload: (view: MissionView) => Promise<CloudReceipt[]> = uploadMissionView) {
+    upload: (view: MissionView) => Promise<CloudReceipt[]> = uploadMissionView, keep: ProfileFilter = () => true) {
     const epoch = this.progressEpoch;
     const valid = () => current() && epoch === this.progressEpoch && this.isHandshakeComplete() && this.robotId === robotId;
     const run = this.progressQueue.catch(() => {}).then(async () => {
@@ -101,8 +101,8 @@ export class ProtocolClient {
         await pullFixtureMissions(this.product, storage, valid);
         return;
       }
-      await pullMissions(this.product, robotId, storage, valid);
-      await flushMissionCloud(this.product, storage, upload, valid);
+      await pullMissions(this.product, robotId, storage, valid, keep);
+      await flushMissionCloud(this.product, storage, upload, valid, keep);
     });
     this.progressQueue = run;
     return run;

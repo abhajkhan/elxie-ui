@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { ArrowLeft, Check, Plus } from "lucide-react";
-import { cards, type Card, type Child } from "@/lib/family";
+import { cardLabel, cards, type Card, type Child } from "@/lib/family";
 import { Button, IconButton } from "./ui/primitives";
 import styles from "./FamilySetup.module.css";
 
@@ -17,22 +17,20 @@ function Portrait({ card }: { card: Card }) {
   </span>;
 }
 
-export function CardChoice({ profiles, value, onChange }: {
-  profiles: Child[];
+// Avatar only. Siblings may share one; the robot card is chosen when ELXIE links the child.
+export function CardChoice({ value, onChange }: {
   value: Card;
   onChange: (card: Card) => void;
 }) {
   return <fieldset>
-    <legend>Choose a profile card</legend>
+    <legend>Choose an avatar</legend>
     <div className={styles.grid}>
       {(["A", "B"] as const).map(card => {
-        const owner = profiles.find(profile => profile.card === card);
         return <button type="button" key={card} className={`${styles.player} ${styles.choice}`}
-          disabled={!!owner} aria-pressed={value === card} onClick={() => onChange(card)}>
+          aria-pressed={value === card} onClick={() => onChange(card)}>
           <Portrait card={card} />
           {value === card && <span className={styles.selected} aria-hidden="true"><Check strokeWidth={4} /></span>}
           <strong>{cards[card]}</strong>
-          <small>{owner ? `Used by ${owner.name}` : `Card ${card}`}</small>
         </button>;
       })}
     </div>
@@ -55,9 +53,9 @@ export function ProfilePicker({ profiles, onPick, onAdd, onBack, onConnect }: {
           onClick={() => onPick(child.childId)}>
           <Portrait card={child.card} />
           <strong>{child.name}</strong>
-          <small>{cards[child.card]} · Card {child.card}</small>
+          <small>{child.robotRegistration === "confirmed" && child.profileLink ? cardLabel(child.profileLink.cardId) : "Not linked yet"}</small>
         </button>)}
-        {profiles.length === 1 && <button type="button" className={styles.player} onClick={onAdd}>
+        {<button type="button" className={styles.player} onClick={onAdd}>
           <span className={styles.portrait}><Plus aria-hidden="true" /></span>
           <strong>Add a child</strong>
           <small>Grown-ups</small>
@@ -65,7 +63,7 @@ export function ProfilePicker({ profiles, onPick, onAdd, onBack, onConnect }: {
       </div>
     </div>
     <footer className="elxie-stack justify-items-center">
-      <p>To switch players on ELXIE, insert the matching profile card.</p>
+      <p>To switch between two linked children on ELXIE, tap its head once at the home screen.</p>
       {onConnect && <Button variant="outline" onClick={onConnect}>Set up family robot</Button>}
     </footer>
   </main>;

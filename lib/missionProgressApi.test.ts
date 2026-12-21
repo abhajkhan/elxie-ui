@@ -10,20 +10,24 @@ const view = (revision = "9007199254740993", generation = "2"): MissionView => (
   { profileId: "202", revision, unlockedAdventures: [], missions: [] },
 ] });
 function database() {
-  const record: ProgressFamily = { _id: "parent", pairedRobotId: "robot", children: [
-    { childId: "a", card: "A", name: "Maya", robotProfileId: "101", robotRegistration: "confirmed" },
-    { childId: "b", card: "B", name: "Arun", robotProfileId: "202", robotRegistration: "confirmed" },
+  // No pairedRobotId: progress is accepted for the account's own confirmed children only.
+  const link = (cardId: string) => ({ robotId: "robot", linkId: "l" + cardId, cardId, name: "x" });
+  const record: ProgressFamily = { _id: "parent", children: [
+    { childId: "a", card: "A", name: "Maya", robotProfileId: "101", robotRegistration: "confirmed", profileLink: link("12") },
+    { childId: "b", card: "B", name: "Arun", robotProfileId: "202", robotRegistration: "confirmed", profileLink: link("13") },
   ] };
   let fail = false; let conflict = false; let writes = 0;
   const collection = {
     async findOne(filter: object) { assert.deepEqual(filter, { _id: "parent" }); return structuredClone(record); },
-    async updateOne(filter: Record<string, unknown>, change: { $set: { missionProgress: MissionView } }, options: object) {
+    async updateOne(filter: Record<string, unknown>, change: { $set: Record<string, MissionView> }, options: object) {
       assert.deepEqual(options, { writeConcern: { w: "majority", j: true } });
       assert.deepEqual(filter.children, record.children);
-      assert.deepEqual(filter.missionProgress, record.missionProgress ?? { $exists: false });
+      assert.equal("pairedRobotId" in filter, false);
+      assert.deepEqual(Object.keys(change.$set), ["robotProgress.robot"]);
+      assert.deepEqual(filter["robotProgress.robot"], record.robotProgress?.robot ?? { $exists: false });
       if (fail) throw new Error("disk failure");
       if (conflict) return { acknowledged: true, matchedCount: 0 };
-      record.missionProgress = structuredClone(change.$set.missionProgress);
+      record.robotProgress = { ...record.robotProgress, robot: structuredClone(change.$set["robotProgress.robot"]) };
       writes++;
       return { acknowledged: true, matchedCount: 1 };
     },
@@ -48,15 +52,15 @@ test("durable receipt covers each child, replay is idempotent, and backend retur
   const response = await handleMissionProgress(request(), "parent", db.get);
   assert.equal(response.headers.get("Cache-Control"), "private, no-store");
   assert.deepEqual((await response.json()).view, view());
-  assert.deepEqual(db.record.missionProgress?.profiles[0].missions[0].objectives, { completion: false, anotherApproach: true, bonus: false });
+  assert.deepEqual(db.record.robotProgress?.robot?.profiles[0].missions[0].objectives, { completion: false, anotherApproach: true, bonus: false });
 });
 
-test("backend rejects unauthenticated, unpaired, unmapped, pending and fixture uploads", async () => {
+test("backend rejects unauthenticated, other-robot, unmapped (other parent), pending and fixture uploads", async () => {
   const unauth = await handleMissionProgress(request(view()), null, async () => assert.fail("unauthorized DB access"));
   assert.equal(unauth.status, 401);
-  for (const kind of ["unpaired", "unmapped", "pending", "fixture"]) {
+  for (const kind of ["otherRobot", "unmapped", "pending", "fixture"]) {
     const db = database(); const payload = view();
-    if (kind === "unpaired") db.record.pairedRobotId = "other";
+    if (kind === "otherRobot") db.record.children[0].profileLink!.robotId = "other";
     if (kind === "unmapped") payload.profiles[0].profileId = "unknown";
     if (kind === "pending") db.record.children[0].robotRegistration = "pending";
     if (kind === "fixture") payload.robotId = "4242001";
@@ -72,7 +76,7 @@ test("failure or concurrent pairing/profile/progress update returns no durable c
     const res = await handleMissionProgress(request(view()), "parent", db.get);
     assert.equal(res.status, kind === "failure" ? 503 : 409);
     assert.equal((await res.json()).confirmed, undefined);
-    assert.equal(db.record.missionProgress, undefined);
+    assert.equal(db.record.robotProgress?.robot, undefined);
   }
 });
 
@@ -82,7 +86,7 @@ test("per-child revisions are monotonic; newer generation snapshots replace miss
   assert.equal((await handleMissionProgress(request(view("1")), "parent", db.get)).status, 409);
   const reset = view("0", "3"); reset.profiles = [];
   assert.equal((await handleMissionProgress(request(reset), "parent", db.get)).status, 200);
-  assert.deepEqual(db.record.missionProgress, reset);
+  assert.deepEqual(db.record.robotProgress?.robot, reset);
   assert.equal((await handleMissionProgress(request(view()), "parent", db.get)).status, 409);
   const newRoster = view("2", "3"); newRoster.profiles = [];
   assert.equal((await handleMissionProgress(request(newRoster), "parent", db.get)).status, 200);
@@ -97,6 +101,17 @@ test("equivalent reordered retry is accepted and unknown fields are excluded fro
   const reordered = view(); reordered.profiles.reverse(); reordered.profiles[1].unlockedAdventures = [2, 1];
   const res = await handleMissionProgress(request({ ...reordered, clientAssignedAwards: 1000 }), "parent", db.get);
   assert.equal(res.status, 200);
-  assert.equal("clientAssignedAwards" in db.record.missionProgress!, false);
-  assert.equal(db.record.missionProgress?.profiles[0].missions[0].bestStars, 3);
+  assert.equal("clientAssignedAwards" in db.record.robotProgress!.robot, false);
+  assert.equal(db.record.robotProgress?.robot?.profiles[0].missions[0].bestStars, 3);
+});
+
+test("a different or absent pairing never blocks; GET returns only the account's own children", async () => {
+  const db = database();
+  db.record.pairedRobotId = "someone-elses-robot";
+  assert.equal((await handleMissionProgress(request(view()), "parent", db.get)).status, 200);
+  db.record.children[1].robotRegistration = "pending";
+  const res = await handleMissionProgress(request(), "parent", db.get);
+  assert.deepEqual((await res.json()).view.profiles.map((p: { profileId: string }) => p.profileId), ["101"]);
+  const bad = new Request("https://app.test/api/robot/progress?robotId=a.b");
+  assert.equal((await handleMissionProgress(bad, "parent", db.get)).status, 400);
 });

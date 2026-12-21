@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, Users } from "lucide-react";
-import { cards, type Family } from "@/lib/family";
+import { cardLabel, cards, type Family } from "@/lib/family";
 import { Animal } from "./ProfileCards";
 import { SettingsLock } from "./SettingsAccess";
 import { Button, IconButton } from "./ui/primitives";
@@ -22,7 +22,7 @@ export default function ProfileHome({ family, selectedId, onSwitch, onAdd }: Pro
     {onSwitch && <Button variant="outline" onClick={onSwitch}>View family profiles</Button>}
     <SettingsLock />
   </section>;
-  const cardName = cards[child.card];
+  const cardName = child.robotRegistration === "confirmed" && child.profileLink ? cardLabel(child.profileLink.cardId) : cards[child.card];
 
   return <section className="elxie-stack" aria-label="Child profile">
     <div className={styles.explorer}>
@@ -34,7 +34,7 @@ export default function ProfileHome({ family, selectedId, onSwitch, onAdd }: Pro
       {onSwitch && <IconButton label="Switch profiles" title="Switch profiles" icon={<Users />} onClick={onSwitch} />}
       <SettingsLock />
     </div>
-    {onAdd && family.children.length === 1 && <Button variant="outline" icon={<Plus />} onClick={onAdd}>Add a second child</Button>}
-    {child.robotRegistration === "confirmed" && <MissionProgress robotId={family.robotId} profileId={child.robotProfileId} />}
+    {onAdd && <Button variant="outline" icon={<Plus />} onClick={onAdd}>Add or link a child</Button>}
+    {child.robotRegistration === "confirmed" && <MissionProgress robotId={child.profileLink?.robotId ?? family.robotId} profileId={child.robotProfileId} />}
   </section>;
 }

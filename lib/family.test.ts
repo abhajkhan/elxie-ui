@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { activeChildPrompt, authorizedRobotId, parseChild, parseRobotId, resolveActiveChild, type Family } from "./family";
+import { OCCUPIED_MESSAGE, activeChildPrompt, activeSelectionKind, cardLabel, confirmedProfileIds, parseChild, parseRobotId, resolveActiveChild, type Family } from "./family";
 
 test("only a nickname and a supported card come from the client", () => {
   for (const card of ["A", "B"]) {
@@ -26,31 +26,36 @@ test("device IDs are bounded strings", () => {
   for (const id of [" ", "a".repeat(129), null, { $ne: "" }]) assert.equal(parseRobotId(id), null);
 });
 
-test("active children require a matching paired robot and confirmed identity; no first-child or fixture alias fallback", () => {
-  const family: Family = { robotId: "real-robot", children: [
-    { childId: "child-a", robotProfileId: "300", name: "A", card: "A", robotRegistration: "confirmed" },
-    { childId: "child-b", name: "B", card: "B", robotRegistration: "pending" },
+test("active selection: null opens Add child, an own confirmed child matches, anything else is occupied; no first-child fallback", () => {
+  const link = (cardId: string) => ({ robotId: "real-robot", linkId: "l" + cardId, cardId, name: "x" });
+  const family: Family = { children: [
+    { childId: "child-a", robotProfileId: "300", name: "A", card: "A", robotRegistration: "confirmed", profileLink: link("12") },
+    { childId: "child-b", robotProfileId: "301", name: "B", card: "B", robotRegistration: "pending", profileLink: link("13") },
   ] };
   assert.equal(resolveActiveChild(family, { robotId: "real-robot", activeProfileId: "300" }), family.children[0]);
-  for (const activeProfileId of [null, "unknown", "101", "202", "child-b"]) {
-    assert.equal(resolveActiveChild(family, { robotId: "real-robot", activeProfileId }), null);
-    assert.match(activeChildPrompt(family, { robotId: "real-robot", activeProfileId })!, activeProfileId === null ? /Insert a linked profile card/ : /not linked/);
-  }
-  assert.equal(resolveActiveChild(family, { robotId: "other", activeProfileId: "300" }), null);
-  assert.equal(resolveActiveChild(family), null);
   assert.equal(activeChildPrompt(family, { robotId: "real-robot", activeProfileId: "300" }), null);
+  assert.equal(activeSelectionKind(family, { robotId: "real-robot", activeProfileId: null }), "none");
+  assert.match(activeChildPrompt(family, { robotId: "real-robot", activeProfileId: null })!, /Add or link a child/);
+  for (const activeProfileId of ["unknown", "101", "301", "child-b"]) {
+    assert.equal(resolveActiveChild(family, { robotId: "real-robot", activeProfileId }), null);
+    assert.equal(activeChildPrompt(family, { robotId: "real-robot", activeProfileId }), OCCUPIED_MESSAGE);
+  }
+  assert.equal(OCCUPIED_MESSAGE, "This robot is already occupied with other parent");
+  // The link's robot scopes the match; no account pairing is consulted.
+  assert.equal(resolveActiveChild(family, { robotId: "other", activeProfileId: "300" }), null);
+  assert.equal(activeSelectionKind(family), "unknown");
+  assert.deepEqual([...confirmedProfileIds(family, "real-robot")], ["300"]);
+  assert.deepEqual([...confirmedProfileIds(family, "other")], []);
 });
 
-test("legacy pairing preferences never authorize a robot", () => {
-  assert.equal(authorizedRobotId(null, "forged"), null);
-  assert.equal(authorizedRobotId({}, "forged"), null);
-  assert.equal(authorizedRobotId({ pairedRobotId: "paired" }, "forged"), null);
-  assert.equal(authorizedRobotId({ pairedRobotId: "paired" }, "paired"), "paired");
-  assert.equal(authorizedRobotId({ pairedRobotId: "paired" }), "paired");
+test("robot card codes are labelled with the stable Owl and Turtle codes", () => {
+  assert.equal(cardLabel("12"), "Owl card (12)");
+  assert.equal(cardLabel("13"), "Turtle card (13)");
+  assert.equal(cardLabel("20"), "Card 20");
 });
-
 
 test("a reserved ID and a legacy child ID never select an unconfirmed child", () => {
+  // Legacy service-paired records without a link fall back to family.robotId for scoping.
   const family: Family = { robotId: "real", children: [
     { childId: "legacy", name: "A", card: "A", robotRegistration: "confirmed" },
     { childId: "pending", name: "B", card: "B", robotProfileId: "987", robotRegistration: "pending" },

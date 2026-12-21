@@ -12,6 +12,7 @@ import { companionFixtureStorage } from "@/lib/robot/mockSync/cache";
 import { productionRobotId } from "@/lib/ble/missionSync";
 import { missionStorage } from "@/lib/ble/missionCache";
 import { missionSyncError, type MissionView } from "@/lib/ble/missionSync";
+import { activeSelectionKind, confirmedProfileIds, type Family } from "@/lib/family";
 
 export type BleStatus = "disconnected" | "connecting" | "connected";
 
@@ -78,6 +79,33 @@ export function BleProvider({ children }: { children: ReactNode }) {
   const [isModalOpen, setIsModalOpen] = useState(true);
   const progressRobot = companion?.companion.robotId;
   const progressGeneration = companion?.companion.generation;
+  // The signed-in account's children decide what is kept: robot pairing is not required.
+  const [accountFamily, setAccountFamily] = useState<{ parent: string; family: Family } | null>(null);
+  const family = accountFamily && accountFamily.parent === userId ? accountFamily.family : null;
+  const selectionKind = family && companion ? activeSelectionKind(family, companion.companion) : "unknown";
+  const keepIds = family && progressRobot ? [...confirmedProfileIds(family, progressRobot)].sort().join(",") : "";
+
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    const key = `elxie_family_${userId}`;
+    void (async () => {
+      try {
+        const response = await fetch("/api/children", { cache: "no-store" });
+        if (!response.ok) throw new Error("profiles unavailable");
+        const data: Family = await response.json();
+        if (cancelled) return;
+        setAccountFamily({ parent: userId, family: data });
+        try { localStorage.setItem(key, JSON.stringify(data)); } catch {}
+      } catch {
+        // Offline: the last confirmed roster selects local data only; the backend rechecks uploads.
+        let cached: Family | null = null;
+        try { cached = JSON.parse(localStorage.getItem(key) ?? "null"); } catch {}
+        if (!cancelled && cached && Array.isArray(cached.children)) setAccountFamily({ parent: userId, family: cached });
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [userId, missionAttempt, status]);
 
   useEffect(() => {
     let cancelled = false;
@@ -101,49 +129,35 @@ export function BleProvider({ children }: { children: ReactNode }) {
           if (!cancelled) setMissionStatus("Fixture progress saved on this device.");
           return;
         }
-        // This hint selects an offline cache only; server pairing still gates every sync.
+        // This hint selects an offline cache only. Pairing is not required for sync.
         let cachedRobot: string | null = null;
         try { cachedRobot = localStorage.getItem(`elxie_mission_robot_${userId}`); } catch {}
-        if (cachedRobot && (!progressRobot || cachedRobot === progressRobot)) {
-          const cached = await missionStorage(userId, cachedRobot).load();
-          if (cancelled) return;
-          setMissionParent(userId);
-          setMissionView(!progressGeneration || cached?.view.generation === progressGeneration ? cached?.view ?? null : null);
-        }
-        let robotId: string | undefined;
-        try {
-          const response = await fetch("/api/children", { cache: "no-store" });
-          if (!response.ok) throw new Error("Couldn’t verify your family’s robot. Retry when online.");
-          robotId = (await response.json()).robotId;
-        } catch (error) {
-          // Cached pairing selects local data only. Firmware still authorizes its roster,
-          // and the backend independently checks trusted pairing before any upload.
-          if (!cachedRobot || (progressRobot && cachedRobot !== progressRobot)) throw error;
-          robotId = cachedRobot;
-        }
-        if (cancelled) return;
-        if (!robotId || (progressRobot && robotId !== progressRobot)) {
-          setMissionView(null);
-          setMissionStatus("Pair this robot with your family before syncing progress.");
-          return;
-        }
+        const robotId = progressRobot ?? cachedRobot;
+        if (!robotId) return;
         storage = missionStorage(userId, robotId);
-        try { localStorage.setItem(`elxie_mission_robot_${userId}`, robotId); } catch {}
         const saved = await storage.load();
         if (cancelled) return;
         setMissionParent(userId);
         setMissionView(!progressGeneration || saved?.view.generation === progressGeneration ? saved?.view ?? null : null);
         const client = clientRef.current;
-        if (status !== "connected" || !client) {
+        if (status !== "connected" || !client || !progressRobot) {
           setMissionStatus("Offline · Showing the last saved robot progress.");
+          return;
+        }
+        if (selectionKind !== "matched") {
+          // No matching active child: nothing is pulled, stored, uploaded or acknowledged.
+          setMissionStatus(selectionKind === "unmatched" ? "Progress sync skipped: ELXIE’s active child is not on this account."
+            : selectionKind === "none" ? "Progress sync waits until a child is selected on ELXIE." : "Loading your family profiles…");
           return;
         }
         if (!client.supportsMissionSync()) {
           setMissionStatus("This firmware does not advertise sync.progress. Update ELXIE’s firmware.");
           return;
         }
+        try { localStorage.setItem(`elxie_mission_robot_${userId}`, progressRobot); } catch {}
+        const keep = new Set(keepIds.split(",").filter(Boolean));
         setMissionStatus("Syncing mission progress…");
-        await client.syncMissions(robotId, storage, current);
+        await client.syncMissions(progressRobot, storage, current, undefined, id => keep.has(id));
         if (!cancelled) setMissionStatus("Mission progress saved on this device and in the cloud.");
       } catch (error) {
         if (!cancelled) setMissionStatus(missionSyncError(error));
@@ -160,7 +174,8 @@ export function BleProvider({ children }: { children: ReactNode }) {
     void sync();
     window.addEventListener("online", sync);
     return () => { cancelled = true; window.removeEventListener("online", sync); };
-  }, [userId, status, progressRobot, progressGeneration, missionAttempt]);
+    // A change to an unmatched selection or the account roster cancels in-flight work via `current`.
+  }, [userId, status, progressRobot, progressGeneration, missionAttempt, selectionKind, keepIds]);
 
   useEffect(() => {
     if (status !== "connected") return;

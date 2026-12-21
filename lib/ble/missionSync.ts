@@ -73,27 +73,39 @@ export function missionSyncError(error: unknown) {
   }
 }
 
-/** Each run stages all children, commits once, then finishes. Active selection is irrelevant. */
+/** Child IDs the app may keep; others are paged and discarded. */
+export type ProfileFilter = (profileId: string) => boolean;
+const keepAll: ProfileFilter = () => true;
+
+/**
+ * Each run pages every manifest record (the wire transfer completes as required), then commits
+ * once and finishes. Only records for `keep` profiles (the signed-in account's confirmed children)
+ * are persisted and queued for upload; unmatched records never reach the cache or the queue.
+ * This filter governs app storage and upload only. It is not BLE access control: the firmware
+ * still sends its whole roster to any connected client.
+ */
 export async function pullMissions(channel: Pick<ProductChannel, "request">, robotId: string, storage: MissionStorage,
-  current: () => boolean = () => true): Promise<MissionCache> {
+  current: () => boolean = () => true, keep: ProfileFilter = keepAll): Promise<MissionCache> {
   if (!productionRobotId(robotId)) throw new ProductResponseError("INVALID_PROFILE", false);
-  return pullMissionView(channel, robotId, storage, current, false);
+  return pullMissionView(channel, robotId, storage, current, false, keep);
 }
 
 /** Same paging/commit/finish flow, fixed synthetic identity, no upload queue. */
 export function pullFixtureMissions(channel: Pick<ProductChannel, "request">, storage: MissionStorage,
   current: () => boolean = () => true) {
-  return pullMissionView(channel, "4242001", storage, current, true);
+  return pullMissionView(channel, "4242001", storage, current, true, keepAll);
 }
 
 async function pullMissionView(channel: Pick<ProductChannel, "request">, robotId: string, storage: MissionStorage,
-  current: () => boolean, fixture: boolean): Promise<MissionCache> {
+  current: () => boolean, fixture: boolean, keep: ProfileFilter): Promise<MissionCache> {
   const check = () => { if (!current()) throw new BleError("DISCONNECTED", "Progress transfer interrupted. Reconnect and retry."); };
   const saved = await storage.load();
   check();
   if (saved && (!(fixture ? isFixtureMissionView(saved.view) : isMissionView(saved.view)) || saved.view.robotId !== robotId))
     throw new ProductResponseError("STORAGE_FAILURE", true);
-  let cached = saved?.view.robotId === robotId ? saved.view : undefined;
+  // Cursors only for kept children: the robot sends a snapshot for any child without one.
+  let cached = saved?.view.robotId === robotId
+    ? { ...saved.view, profiles: saved.view.profiles.filter(p => keep(p.profileId)) } : undefined;
   async function begin() {
     return channel.request<Manifest>("sync.begin", {
       generation: cached?.generation ?? null,
@@ -132,6 +144,7 @@ async function pullMissionView(channel: Pick<ProductChannel, "request">, robotId
       seen.add(page.record.missionId);
       missions.set(page.record.missionId, page.record);
     }
+    if (!keep(entry.profileId)) continue;  // paged to complete the transfer, never stored
     profiles.push({ profileId: entry.profileId, revision: manifest.throughRevision,
       unlockedAdventures: entry.unlockedAdventures, missions: [...missions.values()] });
   }
@@ -146,14 +159,18 @@ async function pullMissionView(channel: Pick<ProductChannel, "request">, robotId
 
 /** Pending uploads survive offline errors, lost acknowledgements and reconnects. */
 export async function flushMissionCloud(channel: Pick<ProductChannel, "request">, storage: MissionStorage,
-  upload: (view: MissionView) => Promise<CloudReceipt[]>, current: () => boolean = () => true) {
+  upload: (view: MissionView) => Promise<CloudReceipt[]>, current: () => boolean = () => true, keep: ProfileFilter = keepAll) {
   const saved = await storage.load();
   if (!saved?.cloudPending || !current()) return;
   if (!isMissionView(saved.view)) throw new ProductResponseError("INVALID_PROFILE", false);
-  const receipts = await upload(saved.view);
+  // Upload and acknowledge only children that still belong to this account.
+  const uploading = saved.pendingCloud.filter(keep);
+  const view = { ...saved.view, profiles: saved.view.profiles.filter(p => keep(p.profileId)) };
+  if (saved.pendingCloud.length && !uploading.length) return;  // an empty roster still records removal
+  const receipts = await upload(view);
   if (!current()) return;
   const pending = new Set(saved.pendingCloud);
-  for (const id of saved.pendingCloud) {
+  for (const id of uploading) {
     const profile = saved.view.profiles.find(p => p.profileId === id)!;
     const expected = { generation: saved.view.generation, profileId: id, throughRevision: profile.revision };
     if (!receipts.some(r => r.generation === expected.generation && r.profileId === id && r.throughRevision === profile.revision)) {
@@ -166,7 +183,7 @@ export async function flushMissionCloud(channel: Pick<ProductChannel, "request">
     }
     pending.delete(id);
   }
-  if (current()) await storage.commit({ ...saved, pendingCloud: [...pending], cloudPending: false }, saved);
+  if (current()) await storage.commit({ ...saved, pendingCloud: [...pending], cloudPending: pending.size > 0 }, saved);
 }
 
 export async function uploadMissionView(view: MissionView): Promise<CloudReceipt[]> {

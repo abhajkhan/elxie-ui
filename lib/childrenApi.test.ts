@@ -21,54 +21,52 @@ function request(method: string, body?: object) {
   });
 }
 
-test("POST/PATCH deny robot preferences without trusted pairing and never write on mismatch", async () => {
+test("no robot pairing is needed: any signed-in parent may reserve and confirm their own child's link on any robot", async () => {
   for (const pairedRobotId of [undefined, "different"]) {
-    const db = database({ _id: "parent", children: [], robotId: "forged", pairedRobotId });
-    for (const method of ["POST", "PATCH"]) {
-      const response = await handleChildrenRequest(request(method, {
-        name: "Maya", card: "A", robotId: "forged", pairedRobotId: "forged",
-      }), "parent", db.get);
-      assert.equal(response.status, 403);
-      assert.deepEqual(await response.json(), { error: "UNAUTHORIZED", code: "UNAUTHORIZED" });
-      assert.deepEqual(db.writes, []);
-    }
-    const response = await handleChildrenRequest(request("GET"), "parent", db.get);
-    assert.equal((await response.json()).robotId, pairedRobotId);
-    assert.equal(response.headers.get("Cache-Control"), "private, no-store");
+    const db = linkDatabase(pairedRobotId);
+    assert.equal((await patchLink(db, reserve)).status, 200);
+    const reserved = db.read().children[0];
+    assert.equal(reserved.robotRegistration, "pending");
+    assert.equal(reserved.profileLink?.robotId, "paired");
+    assert.equal((await patchLink(db, { action: "confirmLink", robotId: "paired", childId: "c1", linkId: "link-1",
+      cardId: "physical-card-1", profileId: reserved.robotProfileId })).status, 200);
+    assert.equal(db.read().children[0].robotRegistration, "confirmed");
+    assert.equal(db.read().pairedRobotId, pairedRobotId);
   }
 });
 
-test("matching server pairing permits POST/PATCH without accepting ownership or physical links from clients", async () => {
-  const db = database({ _id: "parent", children: [], pairedRobotId: "paired", robotId: "legacy" });
-  const patch = await handleChildrenRequest(request("PATCH", { robotId: "paired" }), "parent", db.get);
-  assert.equal(patch.status, 200);
-  assert.equal((await patch.json()).robotId, "paired");
-  assert.deepEqual(db.writes, []);
+test("PATCH needs a robot ID for scoping and a child of the signed-in account; signed-out access stops before DB", async () => {
+  const db = linkDatabase();
+  assert.equal((await patchLink(db, { ...reserve, robotId: undefined })).status, 400);
+  assert.equal((await patchLink(db, { ...reserve, robotId: "4242001" })).status, 400);
+  assert.equal((await patchLink(db, { ...reserve, childId: "another-parents-child" })).status, 404);
+  assert.equal(db.read().children[0].profileLink, undefined);
+  const signedOut = await handleChildrenRequest(request("PATCH", reserve), null,
+    async () => assert.fail("DB accessed without authentication"));
+  assert.equal(signedOut.status, 401);
+});
+
+test("profile creation accepts no ownership or link fields from clients and allows more than two children", async () => {
+  const db = database(null);
   const post = await handleChildrenRequest(request("POST", {
     name: "Maya", card: "A", robotId: "paired", pairedRobotId: "forged", robotProfileId: "101", robotRegistration: "confirmed",
   }), "parent", db.get);
   assert.equal(post.status, 200);
   const result = await post.json();
-  assert.equal(result.robotId, "paired");
   assert.equal(result.children[0].robotRegistration, "pending");
   assert.equal(result.children[0].robotProfileId, undefined);
+  assert.equal(result.childId, result.children[0].childId);
   assert.ok(db.writes.every(write => !JSON.stringify(write).includes("pairedRobotId")));
-});
 
-test("ordinary profile creation remains available without pairing; signed-out access stops before DB", async () => {
-  const db = database(null);
-  const response = await handleChildrenRequest(request("POST", { name: "Maya", card: "A" }), "parent", db.get);
-  assert.equal(response.status, 200);
-  assert.equal((await response.json()).robotId, undefined);
-  const signedOut = await handleChildrenRequest(request("PATCH", { robotId: "paired" }), null,
-    async () => assert.fail("DB accessed without authentication"));
-  assert.equal(signedOut.status, 401);
+  const three = linkDatabase();
+  const third = await handleChildrenRequest(request("POST", { name: "Third", card: "A" }), "parent", three.get);
+  assert.equal(third.status, 200);
+  assert.equal(three.read().children.length, 3);
 });
-
 
 // Models Mongo's conditional whole-document writes, including stale-read rejection.
-function linkDatabase() {
-  let record: FamilyRecord = { _id: "parent", pairedRobotId: "paired", children: [
+function linkDatabase(pairedRobotId?: string) {
+  let record: FamilyRecord = { _id: "parent", ...(pairedRobotId && { pairedRobotId }), children: [
     { childId: "c1", name: "Maya", card: "A", robotRegistration: "pending" },
     { childId: "c2", name: "Leo", card: "B", robotRegistration: "pending" },
   ] };
@@ -78,11 +76,16 @@ function linkDatabase() {
     async findOne() { return structuredClone(record); },
     async updateOne(filter: { children?: FamilyRecord["children"]; pairedRobotId?: string }, change: { $set: Partial<FamilyRecord> }) {
       if (failWrite) throw new Error("DB unavailable");
-      if (conflict || filter.pairedRobotId !== record.pairedRobotId || JSON.stringify(filter.children) !== JSON.stringify(record.children)) {
+      assert.equal("pairedRobotId" in filter, false);
+      if (conflict || JSON.stringify(filter.children) !== JSON.stringify(record.children)) {
         return { matchedCount: 0 };
       }
       record = { ...record, ...structuredClone(change.$set) };
       return { matchedCount: 1 };
+    },
+    async findOneAndUpdate(_filter: object, change: { $push: { children: FamilyRecord["children"][number] } }) {
+      record = { ...record, children: [...record.children, structuredClone(change.$push.children)] };
+      return structuredClone(record);
     },
   } as unknown as Collection<FamilyRecord>;
   return { get: async () => collection, read: () => structuredClone(record),
@@ -135,10 +138,10 @@ test("only an exact durable receipt confirms a reservation, and confirmation ret
   assert.deepEqual(db.read(), confirmed);
 });
 
-test("physical cards cannot be reserved twice, and concurrent writes cannot overwrite newer children", async () => {
+test("the robot decides card occupancy; profile IDs stay distinct; concurrent writes cannot overwrite newer children", async () => {
   const db = linkDatabase();
   await patchLink(db, reserve);
-  assert.equal((await patchLink(db, { ...reserve, childId: "c2", linkId: "link-2" })).status, 409);
+  // An uncertain reservation never blocks: a stale commit replay fails at the robot instead.
   assert.equal((await patchLink(db, { ...reserve, childId: "c2", linkId: "link-2", cardId: "second-card" })).status, 200);
   assert.notEqual(db.read().children[0].robotProfileId, db.read().children[1].robotProfileId);
   const before = db.read();
@@ -165,5 +168,24 @@ test("retrying child creation after a lost response returns the same child and p
   assert.equal(response.status, 200);
   assert.deepEqual((await response.json()).children, before.children);
   assert.deepEqual(db.read(), before);
-  assert.equal((await handleChildrenRequest(request("POST", { name: "Different", card: "A" }), "parent", db.get)).status, 409);
+  // Siblings may share an avatar.
+  assert.equal((await handleChildrenRequest(request("POST", { name: "Different", card: "A" }), "parent", db.get)).status, 200);
+});
+
+test("a robot card code sets the avatar, and an explicit relink of a confirmed child is pending until its receipt", async () => {
+  const db = linkDatabase();
+  await patchLink(db, { ...reserve, cardId: "13" });
+  const first = db.read().children[0];
+  assert.equal(first.card, "B");
+  await patchLink(db, { action: "confirmLink", robotId: "paired", childId: "c1", linkId: "link-1", cardId: "13", profileId: first.robotProfileId });
+  assert.equal(db.read().children[0].robotRegistration, "confirmed");
+  // A new robot link without naming the current one leaves the confirmed link untouched.
+  assert.equal((await patchLink(db, { ...reserve, robotId: "robot-2", linkId: "link-9", cardId: "12" })).status, 200);
+  assert.equal(db.read().children[0].robotRegistration, "confirmed");
+  assert.equal((await patchLink(db, { ...reserve, robotId: "robot-2", linkId: "link-9", cardId: "12", previousLinkId: "link-1" })).status, 200);
+  const relinked = db.read().children[0];
+  assert.equal(relinked.robotRegistration, "pending");
+  assert.equal(relinked.robotProfileId, first.robotProfileId);
+  assert.deepEqual(relinked.profileLink, { robotId: "robot-2", linkId: "link-9", cardId: "12", name: "Maya" });
+  assert.equal(relinked.card, "A");
 });
