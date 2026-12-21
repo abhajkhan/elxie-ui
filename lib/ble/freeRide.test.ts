@@ -121,6 +121,7 @@ test("confirmed grant, held input, idle keepalive, feedback and confirmed releas
   sim.ride.releaseSteering();
   assert.equal(drive.current(), false);
   assert.equal(sim.names().at(-1), "control.stop");
+  await flush(); // Feedback waits for the stop acknowledgement.
   await sim.ride.feedback("feedback.honk", {});
   await sim.ride.feedback("feedback.setLedColor", { r: 0, g: 255, b: 1 });
   assert.equal(await sim.ride.confirmControl("app"), false);
@@ -535,6 +536,236 @@ const sensorFrame = (seq = 1, fields = {}) => ({
 });
 const sensorRequests = (sim: ReturnType<typeof simulation>) => sim.sent.filter(frame =>
   frame.name.startsWith("telemetry.") && (frame.data.groups as string[])?.includes("sensors"));
+
+test("drive clamps and rounds wire coordinates, rejects invalid input and wraps sequence", async t => {
+  const sim = simulation();
+  t.after(sim.disconnect);
+  await sim.connect();
+  await sim.ride.confirmControl("app");
+  const before = sim.sent.length;
+  sim.ride.steer(NaN, 1);
+  sim.ride.steer(0, Infinity);
+  assert.equal(sim.sent.length, before);
+  // Seed the boundary without sending 65,535 physical writes.
+  Reflect.set(sim.ride, "sequence", 65535);
+  sim.ride.steer(2, -0.1236);
+  assert.deepEqual(sim.sent.at(-1)?.data, { sessionId: "s17", seq: 65535, x: 1000, y: -124 });
+  await flush();
+  sim.ride.steer(0, 0);
+  assert.equal(sim.sent.at(-1)?.data.seq, 0);
+  assert.equal(sim.sent.at(-1)?.data.x, 0);
+  assert.equal(sim.sent.at(-1)?.data.y, 0);
+});
+
+test("stop blocks input and keepalives until acknowledgement; lost stop never replays drive", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  for (const lost of [false, true]) {
+    const sim = simulation();
+    t.after(sim.disconnect);
+    await sim.connect();
+    await sim.ride.confirmControl("app");
+    sim.ride.steer(0, 1);
+    const drive = sim.sent.at(-1)!;
+    await flush();
+    sim.replies.delete("control.stop");
+    const stopped = sim.ride.stop();
+    const request = sim.sent.at(-1)! as typeof sim.sent[number] & { id: string };
+    assert.equal(request.urgent, true);
+    assert.equal(drive.current(), false);
+    const count = sim.sent.length;
+    sim.ride.steer(1, 1);
+    t.mock.timers.tick(1000);
+    await flush();
+    assert.equal(sim.sent.length, count);
+    if (lost) t.mock.timers.tick(3000);
+    else sim.receive({ v: 1, type: "res", id: request.id, ok: true, data: {} });
+    await stopped;
+    sim.receive({ v: 1, type: "res", id: request.id, ok: true, data: {} });
+    const settled = sim.sent.length;
+    if (lost) {
+      assert.equal(sim.names().at(-1), "device.getState");
+      assert.equal(sim.state.driving, false);
+      sim.ride.steer(1, 1);
+      assert.equal(sim.sent.length, settled);
+    } else {
+      assert.equal(sim.state.driving, true);
+      sim.ride.steer(1, 0);
+      assert.equal(sim.sent.length, settled + 1);
+      assert.equal(sim.sent.at(-1)?.data.y, 0);
+    }
+    sim.disconnect();
+  }
+});
+
+test("elapsed motion lease discards the held gesture; elapsed idle session requires acquisition", async t => {
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  const sim = simulation();
+  t.after(sim.disconnect);
+  sim.replies.set("control.acquire", { sessionId: "clock", previousOwner: "remote", leaseMs: 300, sessionIdleMs: 1200 });
+  await sim.connect();
+  await sim.ride.confirmControl("app");
+  sim.ride.steer(0, 1);
+  await flush();
+  now = 300;
+  sim.ride.steer(1, 1);
+  assert.equal(sim.names().at(-1), "control.stop");
+  await flush();
+  const count = sim.sent.filter(frame => frame.name === "control.drive").length;
+  assert.equal(count, 1);
+  sim.ride.steer(1, 0); // Fresh gesture after stop acknowledgement.
+  await flush();
+  assert.equal(sim.sent.at(-1)?.data.y, 0);
+  now = 1500;
+  sim.ride.steer(0, 1);
+  await flush();
+  assert.equal(sim.state.driving, false);
+  assert.equal(sim.names().at(-1), "device.getState");
+  assert.equal(sim.sent.filter(frame => frame.name === "control.drive").length, count + 1);
+});
+
+test("head-touch stop and lease events cancel queued drive and require fresh input", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const sim = simulation();
+  t.after(sim.disconnect);
+  await sim.connect();
+  await sim.ride.confirmControl("app");
+  for (const reason of ["stop", "leaseExpired"]) {
+    sim.ride.steer(0, 1);
+    const drive = sim.sent.at(-1)!;
+    const reset = sim.state.reset;
+    sim.receive({ v: 1, type: "event", name: "control.stopped", data: { reason } });
+    await flush();
+    assert.equal(drive.current(), false);
+    assert.equal(sim.state.reset, reset + 1);
+    assert.equal(sim.state.driving, true);
+    const count = sim.sent.length;
+    t.mock.timers.tick(100);
+    await flush();
+    assert.equal(sim.sent.length, count);
+  }
+});
+
+test("feedback requires ownership, activity and capability; payload bounds stay on the shared validator", async t => {
+  const sim = simulation();
+  t.after(sim.disconnect);
+  await sim.connect();
+  await assert.rejects(sim.ride.feedback("feedback.setLedColor", { r: 1, g: 2, b: 3 }));
+  await sim.ride.confirmControl("app");
+  await sim.ride.feedback("feedback.honk", {});
+  for (const durationMs of [50, 1000]) await sim.ride.feedback("feedback.honk", { durationMs });
+  await sim.ride.feedback("feedback.setLedColor", { r: 0, g: 255, b: 128 });
+  for (const durationMs of [49, 1001, 50.5]) assert.throws(() => encode("feedback.honk", { durationMs }, "h"));
+  for (const r of [-1, 256, 1.5]) assert.throws(() => encode("feedback.setLedColor", { r, g: 0, b: 0 }, "l"));
+  sim.receive({ v: 1, type: "event", name: "device.stateChanged", data: { activity: "idle" } });
+  const count = sim.sent.length;
+  await assert.rejects(sim.ride.feedback("feedback.honk", {}));
+  assert.equal(sim.sent.length, count);
+  await sim.ride.confirmControl("app");
+  sim.receive({ v: 1, type: "event", name: "control.ownerChanged", data: { owner: "remote", reason: "released" } });
+  await assert.rejects(sim.ride.feedback("feedback.setLedColor", { r: 0, g: 0, b: 0 }));
+  const limited = simulation();
+  t.after(limited.disconnect);
+  const hello = limited.replies.get("device.hello") as { capabilities: string[] };
+  limited.replies.set("device.hello", { ...hello, capabilities: hello.capabilities.filter(cap => !cap.startsWith("feedback.")) });
+  await limited.connect();
+  await limited.ride.confirmControl("app");
+  await assert.rejects(limited.ride.feedback("feedback.honk", {}));
+  await assert.rejects(limited.ride.feedback("feedback.setLedColor", { r: 0, g: 0, b: 0 }));
+});
+
+test("LED samples coalesce; stop cancels pending color and stale feedback failure cannot revoke fresh input", async t => {
+  const sim = simulation();
+  t.after(sim.disconnect);
+  await sim.connect();
+  await sim.ride.confirmControl("app");
+  sim.replies.delete("feedback.setLedColor");
+  const first = sim.ride.feedback("feedback.setLedColor", { r: 1, g: 0, b: 0 });
+  const request = sim.sent.at(-1)! as typeof sim.sent[number] & { id: string };
+  await sim.ride.feedback("feedback.setLedColor", { r: 2, g: 0, b: 0 });
+  await sim.ride.feedback("feedback.setLedColor", { r: 3, g: 0, b: 0 });
+  assert.equal(sim.names().filter(name => name === "feedback.setLedColor").length, 1);
+  sim.receive({ v: 1, type: "res", id: request.id, ok: true, data: {} });
+  await flush();
+  const latest = sim.sent.at(-1)! as typeof sim.sent[number] & { id: string };
+  assert.equal(latest.data.r, 3);
+  await sim.ride.feedback("feedback.setLedColor", { r: 4, g: 0, b: 0 });
+  await sim.ride.stop();
+  sim.ride.steer(1, 0);
+  const fresh = sim.sent.at(-1)!;
+  sim.receive({ v: 1, type: "res", id: latest.id, ok: false, error: { code: "CONTROL_DENIED", retryable: false } });
+  await assert.rejects(first, /CONTROL_DENIED/);
+  assert.equal(sim.state.driving, true);
+  assert.equal(fresh.current(), true);
+  assert.equal(sim.names().filter(name => name === "feedback.setLedColor").length, 2);
+});
+
+test("lost honk reply is not retried and cannot resume motion", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const sim = simulation();
+  t.after(sim.disconnect);
+  await sim.connect();
+  await sim.ride.confirmControl("app");
+  sim.replies.delete("feedback.honk");
+  const honk = assert.rejects(sim.ride.feedback("feedback.honk", {}), /timed out/);
+  await sim.ride.feedback("feedback.honk", {}); // Duplicate press while awaiting reply.
+  sim.ride.steer(0, 1);
+  const drive = sim.sent.at(-1)!;
+  t.mock.timers.tick(4000);
+  await honk;
+  assert.equal(sim.names().filter(name => name === "feedback.honk").length, 1);
+  assert.equal(drive.current(), false);
+  assert.equal(sim.state.driving, false);
+  assert.equal(sim.names().at(-1), "device.getState");
+});
+
+test("a stalled drive write expires at the lease without sending another direction", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  const held = Promise.withResolvers<void>();
+  const sim = simulation(true, () => held.promise);
+  t.after(sim.disconnect);
+  await sim.connect();
+  await sim.ride.confirmControl("app");
+  sim.ride.steer(0, 1);
+  const drive = sim.sent.at(-1)!;
+  now = 300;
+  t.mock.timers.tick(75);
+  await flush();
+  assert.equal(sim.names().at(-1), "control.stop");
+  assert.equal(drive.current(), false);
+  held.resolve();
+  await flush();
+  assert.equal(sim.names().filter(name => name === "control.drive").length, 1);
+  sim.ride.steer(1, 0);
+  assert.equal(sim.sent.at(-1)?.data.y, 0);
+});
+
+test("stop remains universal with sync and sensor requests pending and status traffic arriving", async t => {
+  const sim = simulation(false);
+  t.after(sim.disconnect);
+  await sim.connect();
+  sim.replies.delete("sync.begin");
+  sim.replies.delete("telemetry.subscribe");
+  const sync = assert.rejects(sim.product.request("sync.begin", { generation: null, cursors: [] }));
+  sim.ride.openPage();
+  const count = sim.sent.length;
+  await sim.ride.stop();
+  assert.equal(sim.sent.length, count + 1);
+  assert.equal(sim.sent.at(-1)?.name, "control.stop");
+  assert.equal(sim.sent.at(-1)?.urgent, true);
+  assert.deepEqual(sim.sent.at(-1)?.data, {});
+  sim.receive(valid.find(item => item.note === "status telemetry")!.frame);
+  sim.receive(sensorFrame());
+  assert.equal(sim.state.robotBatteryPct, 76);
+  assert.equal(sim.state.driving, false);
+  assert.equal(sim.product.hasPending("sync.begin"), true);
+  assert.equal(sim.product.hasPending("telemetry.subscribe"), true);
+  assert.ok(!sim.names().includes("control.acquire"));
+  sim.disconnect();
+  await sync;
+});
 
 test("sensors follow page entry, pending, grant, stop, loss, reacquisition and page exit", async t => {
   const sim = simulation();

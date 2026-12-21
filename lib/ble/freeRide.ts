@@ -1,6 +1,6 @@
 import { readDeviceState, type Battery, type DeviceState, type Owner } from "./deviceState";
 import type { ProductChannel } from "./productChannel";
-import { BleError, bleErrorCode, bleErrorMessage } from "./errors";
+import { BleError, ProductResponseError, bleErrorCode, bleErrorMessage } from "./errors";
 import { logBle } from "./diagnostics";
 
 type Session = { sessionId: string; leaseMs: number; sessionIdleMs: number };
@@ -40,6 +40,7 @@ export class FreeRide {
   private gestureMoved = false;
   private lastSent = 0;
   private writing = false;
+  private stopsPending = 0;
   private latestColor?: object;
   private sendingColor = false;
   private connected = false;
@@ -272,22 +273,18 @@ export class FreeRide {
   private schedule() {
     clearTimeout(this.pulse);
     const session = this.session;
-    if (!session || this.paused) return;
+    if (!session || this.paused || this.stopsPending) return;
     const moving = this.vector.x || this.vector.y;
     const interval = moving ? Math.max(50, Math.min(75, session.leaseMs / 2)) : session.sessionIdleMs / 2;
     this.pulse = setTimeout(() => {
       if (this.session !== session) return;
-      if (moving && performance.now() - this.lastSent >= session.leaseMs) {
-        void this.stop();
-        return;
-      }
       this.transmit();
     }, interval);
   }
 
   private transmit() {
     const session = this.session;
-    if (!session || this.paused) return;
+    if (!session || this.paused || this.stopsPending || !this.freshControl()) return;
     if (!this.writing) {
       const epoch = this.generation;
       const now = performance.now();
@@ -312,7 +309,7 @@ export class FreeRide {
   }
 
   steer(dx: number, dy: number) {
-    if (!this.session || this.paused || !Number.isFinite(dx) || !Number.isFinite(dy)) return;
+    if (!this.session || this.paused || this.stopsPending || !Number.isFinite(dx) || !Number.isFinite(dy) || !this.freshControl()) return;
     const scale = (n: number) => Math.round(Math.max(-1, Math.min(1, n)) * 1000);
     const idle = !this.vector.x && !this.vector.y;
     this.vector = { x: scale(dx), y: scale(dy) };
@@ -334,10 +331,35 @@ export class FreeRide {
   }
 
   async stop() {
+    const session = this.session;
+    this.stopsPending++;
     this.neutral();
-    this.schedule();
-    try { await this.request("control.stop"); }
-    catch (error) { await this.recover(error); }
+    clearTimeout(this.pulse);
+    try {
+      await this.request("control.stop");
+      if (this.session === session) this.lastSent = performance.now();
+    }
+    catch (error) { if (this.session === session) await this.recover(error); }
+    finally {
+      this.stopsPending--;
+      this.schedule();
+    }
+  }
+
+  private freshControl() {
+    const session = this.session;
+    if (!session) return false;
+    const elapsed = performance.now() - this.lastSent;
+    if (elapsed >= session.sessionIdleMs) {
+      void this.recover(new ProductResponseError("SESSION_EXPIRED", false));
+      return false;
+    }
+    if ((this.vector.x || this.vector.y) && elapsed >= session.leaseMs) {
+      // Browser suspension or a blocked write must end the old gesture.
+      void this.stop();
+      return false;
+    }
+    return true;
   }
 
   pauseForExit() {
@@ -365,8 +387,11 @@ export class FreeRide {
 
   async feedback(name: "feedback.honk" | "feedback.setLedColor", data: object) {
     const cap = name === "feedback.honk" ? name : "feedback.led";
-    if (!this.session || this.paused || !this.state.capabilities.includes(cap)) throw new Error("Feedback unavailable");
+    if (!this.session || this.paused || this.stopsPending || !this.freshControl() ||
+      this.state.owner !== "app" || this.state.activity !== "freeRide" ||
+      !this.state.capabilities.includes(cap)) throw new Error("Feedback unavailable");
     const session = this.session;
+    const epoch = this.generation;
     try {
       if (name === "feedback.honk") {
         if (!this.channel.hasPending(name)) await this.request(name, data);
@@ -377,14 +402,14 @@ export class FreeRide {
       if (this.sendingColor) return;
       this.sendingColor = true;
       try {
-        while (this.latestColor && this.session === session) {
+        while (this.latestColor && this.session === session && this.generation === epoch) {
           const color = this.latestColor;
           this.latestColor = undefined;
           await this.request(name, color);
         }
       } finally { this.sendingColor = false; }
     } catch (error) {
-      if (this.session === session) await this.recover(error, "feedback");
+      if (this.session === session && this.generation === epoch) await this.recover(error, "feedback");
       throw error;
     }
   }
