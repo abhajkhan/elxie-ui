@@ -13,12 +13,12 @@ type Sensors = Sample & {
 
 export type RideState = DeviceState & {
   capabilities: string[]; sensors: Sensors | null; stale: boolean;
-  enabled: boolean; driving: boolean; busy: boolean; reset: number; error: string | null;
+  enabled: boolean; driving: boolean; exited: boolean; busy: boolean; reset: number; error: string | null;
 };
 const unavailable = { robotBatteryPct: null, remoteBatteryPct: null, remoteConnected: null };
 export const initialRide: RideState = {
   ...unavailable, activity: "idle", owner: "none", capabilities: [], sensors: null,
-  stale: false, enabled: false, driving: false, busy: false, reset: 0, error: null,
+  stale: false, enabled: false, driving: false, exited: false, busy: false, reset: 0, error: null,
 };
 
 const SENSOR_TTL = 600; // Three missed 5 Hz periods.
@@ -153,7 +153,7 @@ export class FreeRide {
     clearTimeout(this.pulse);
     clearTimeout(this.sensorTimer);
     this.neutral();
-    this.update({ driving: false, sensors: null, stale: false });
+    this.update({ driving: false, exited: false, sensors: null, stale: false });
   }
 
   private async recover(error: unknown, action: "control" | "feedback" = "control") {
@@ -205,7 +205,7 @@ export class FreeRide {
   private schedule() {
     clearTimeout(this.pulse);
     const session = this.session;
-    if (!session) return;
+    if (!session || this.paused) return;
     const moving = this.vector.x || this.vector.y;
     const interval = moving ? Math.max(50, Math.min(75, session.leaseMs / 2)) : session.sessionIdleMs / 2;
     this.pulse = setTimeout(() => {
@@ -220,13 +220,13 @@ export class FreeRide {
 
   private transmit() {
     const session = this.session;
-    if (!session) return;
+    if (!session || this.paused) return;
     if (!this.writing) {
       const epoch = this.generation;
       const now = performance.now();
       this.lastSent = now;
       this.writing = true;
-      const current = () => this.session === session && this.generation === epoch;
+      const current = () => !this.paused && this.session === session && this.generation === epoch;
       // Send the centre sample before any direction from the other side of
       // the pad, even when a preceding Bluetooth write is still in progress.
       const neutral = this.neutralPending;
@@ -282,12 +282,18 @@ export class FreeRide {
     if (!this.session && this.state.busy) this.invalidate();
   }
 
-  resume() { this.paused = false; }
+  resume() {
+    // Cancelling the exit dialog allows fresh input. Actual page/tab exit
+    // requires a confirmed release and a new acquisition before driving.
+    if (this.state.exited) return;
+    this.paused = false;
+    this.schedule();
+  }
 
   leave() {
     if (!this.session && !this.state.busy) return;
-    this.invalidate();
-    void this.stop();
+    void this.pauseForExit();
+    if (this.session) this.update({ exited: true });
   }
 
   async feedback(name: "feedback.honk" | "feedback.setLedColor", data: object) {

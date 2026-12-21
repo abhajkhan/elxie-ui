@@ -36,7 +36,7 @@ export function ControlPrompt({ target, onCancel, onConfirmed }: {
       {acquiring ? "Use app joystick" : remoteAvailable ? "Switch to remote" : "Release app control"}
     </Button>
     <Button fullWidth variant="outline" disabled={rideState.busy} onClick={cancel}>
-      {acquiring ? "Not now" : "Stay on joystick"}
+      {acquiring ? "Not now" : rideState.exited ? "Decide later" : "Stay on joystick"}
     </Button>
   </Modal>;
 }

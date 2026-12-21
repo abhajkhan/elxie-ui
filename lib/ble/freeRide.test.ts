@@ -7,6 +7,7 @@ import { encode, maxFrameBytes, validFrame } from "./product";
 import { FreeRide, initialRide } from "./freeRide";
 import { ProductChannel } from "./productChannel";
 import { helloDevice } from "./deviceState";
+import { ProductResponseError, bleErrorMessage } from "./errors";
 
 function read(lines: string) {
   const out: string[] = [];
@@ -51,6 +52,7 @@ function simulation(enabled = true, onDrive?: () => Promise<void> | undefined) {
   const sent: { name: string; data: Record<string, unknown>; current: () => boolean; urgent: boolean }[] = [];
   let state = initialRide;
   const replies = new Map<string, object>();
+  const errors = new Map<string, string>();
   for (const item of valid) {
     if (!item.since && item.to && item.frame.ok) replies.set(item.to, item.frame.data!);
   }
@@ -60,6 +62,11 @@ function simulation(enabled = true, onDrive?: () => Promise<void> | undefined) {
     const frame = JSON.parse(raw);
     sent.push({ ...frame, current, urgent });
     if (frame.name === "control.drive" && onDrive) await onDrive();
+    const code = errors.get(frame.name);
+    if (code) {
+      product.receiveLine(JSON.stringify({ v: 1, type: "res", id: frame.id, ok: false, error: { code, retryable: false } }));
+      return;
+    }
     const data = replies.get(frame.name);
     if (data) product.receiveLine(JSON.stringify({ v: 1, type: "res", id: frame.id, ok: true, data }));
   });
@@ -67,9 +74,10 @@ function simulation(enabled = true, onDrive?: () => Promise<void> | undefined) {
   const ride = new FreeRide(product, enabled);
   ride.onChange = next => { state = next; };
   return {
-    ride, replies, sent, get state() { return state; }, names: () => sent.map(s => s.name),
+    ride, replies, errors, product, sent, get state() { return state; }, names: () => sent.map(s => s.name),
     receive: (frame: object) => product.receiveLine(JSON.stringify(frame)),
     connect: async () => { await ride.connect((await helloDevice(product)).capabilities); },
+    reconnect: async () => { product.open(); await ride.connect((await helloDevice(product)).capabilities); },
     disconnect: () => { product.close(); ride.disconnect(); },
   };
 }
@@ -121,6 +129,29 @@ test("confirmed grant, held input, idle keepalive, feedback and confirmed releas
   assert.equal(sim.state.owner, "remote");
   t.mock.timers.tick(1500);
   assert.equal(sim.names().at(-1), "control.release");
+});
+
+test("remote-started Free Ride stays remote-owned until confirmation; release follows the reported owner", async t => {
+  for (const owner of ["remote", "none"] as const) {
+    const sim = simulation();
+    t.after(sim.disconnect);
+    sim.replies.set("device.getState", { ...initialRide, activity: "freeRide", owner: "remote",
+      remoteConnected: true, robotBatteryPct: 80, remoteBatteryPct: 60 });
+    sim.replies.set("control.release", { activity: "idle", owner });
+    await sim.connect();
+    sim.ride.resume();
+    sim.ride.steer(1, 0);
+    assert.equal(sim.state.owner, "remote");
+    assert.ok(!sim.names().includes("control.acquire"));
+    assert.equal(await sim.ride.confirmControl("app"), true);
+    assert.equal(sim.state.owner, "app");
+    assert.ok(!sim.names().includes("activity.startFreeRide"));
+    assert.equal(await sim.ride.confirmControl("remote"), true);
+    assert.equal(sim.state.owner, owner);
+    assert.equal(sim.state.activity, "idle");
+    assert.equal(sim.state.driving, false);
+    assert.equal(await sim.ride.confirmControl("remote"), false);
+  }
 });
 
 test("a held drag crosses centre without losing capture, and releasing still sends stop", async t => {
@@ -323,7 +354,7 @@ test("Web Bluetooth product-only handshake and split notifications share one lin
   assert.deepEqual(state, initialRide);
 });
 
-test("Back stops held input and keeps only neutral refresh until a new gesture or confirmed release", async t => {
+test("Back stops all drive frames until cancellation with fresh input or confirmed release", async t => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const sim = simulation();
   const { ride } = sim;
@@ -336,12 +367,13 @@ test("Back stops held input and keeps only neutral refresh until a new gesture o
   assert.equal(moving.current(), false);
   assert.equal(sim.names().at(-1), "control.stop");
   assert.equal(sim.state.driving, true);
+  const stoppedCount = sim.sent.length;
   t.mock.timers.tick(5000);
-  assert.deepEqual(sim.sent.at(-1)?.data, { sessionId: "s17", seq: 1, x: 0, y: 0 });
+  assert.equal(sim.sent.length, stoppedCount);
   assert.ok(!sim.names().includes("control.release"));
   await new Promise(resolve => setImmediate(resolve));
   ride.steer(-1, 0);
-  assert.equal(sim.sent.at(-1)?.data.x, 0);
+  assert.equal(sim.sent.length, stoppedCount);
   ride.resume();
   ride.steer(-1, 0);
   assert.equal(sim.sent.at(-1)?.data.x, -1000);
@@ -349,6 +381,129 @@ test("Back stops held input and keeps only neutral refresh until a new gesture o
   assert.equal(await ride.confirmControl("remote"), true);
   assert.deepEqual(sim.names().slice(-2), ["control.stop", "control.release"]);
   assert.equal(sim.state.driving, false);
+});
+
+test("page or tab exit requires confirmed release, a new session and fresh input on re-entry", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const pending = Promise.withResolvers<void>();
+  const sim = simulation(true, () => pending.promise);
+  t.after(sim.disconnect);
+  await sim.connect();
+  await sim.ride.confirmControl("app");
+  sim.ride.steer(1, 1);
+  const oldDrive = sim.sent.at(-1)!;
+  sim.ride.leave();
+  assert.equal(oldDrive.current(), false);
+  assert.equal(sim.state.exited, true);
+  assert.equal(sim.names().at(-1), "control.stop");
+  const count = sim.sent.length;
+  sim.ride.resume();
+  sim.ride.steer(-1, -1);
+  pending.resolve();
+  await new Promise(resolve => setImmediate(resolve));
+  t.mock.timers.tick(6000);
+  assert.equal(sim.sent.length, count);
+  assert.equal(await sim.ride.confirmControl("app"), false);
+  assert.ok(!sim.names().includes("control.release"));
+  assert.equal(await sim.ride.confirmControl("remote"), true);
+  assert.equal(sim.state.exited, false);
+  sim.replies.set("control.acquire", { sessionId: "new", previousOwner: "remote", leaseMs: 300, sessionIdleMs: 10000 });
+  assert.equal(await sim.ride.confirmControl("app"), true);
+  assert.equal(sim.names().at(-1), "control.acquire");
+  sim.ride.steer(0, -1);
+  assert.equal(sim.sent.at(-1)?.data.sessionId, "new");
+  assert.equal(sim.sent.at(-1)?.data.y, -1000);
+  assert.equal(oldDrive.current(), false);
+});
+
+test("disconnect and session expiry revoke input without automatic reacquisition", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  for (const reason of ["sessionExpired", "disconnected"] as const) {
+    const sim = simulation();
+    t.after(sim.disconnect);
+    await sim.connect();
+    await sim.ride.confirmControl("app");
+    sim.ride.steer(1, 0);
+    const old = sim.sent.at(-1)!;
+    if (reason === "disconnected") {
+      sim.disconnect();
+      await sim.reconnect();
+    } else {
+      sim.receive({ v: 1, type: "event", name: "control.ownerChanged", data: { owner: "remote", reason } });
+      sim.receive({ v: 1, type: "event", name: "device.stateChanged", data: { activity: "idle" } });
+    }
+    assert.equal(old.current(), false);
+    assert.equal(sim.state.driving, false);
+    const count = sim.sent.length;
+    sim.ride.resume();
+    sim.ride.steer(1, 0);
+    t.mock.timers.tick(10000);
+    assert.equal(sim.sent.length, count);
+    assert.equal(sim.names().filter(name => name === "control.acquire").length, 1);
+    sim.replies.set("control.acquire", { sessionId: "fresh", previousOwner: "remote", leaseMs: 300, sessionIdleMs: 10000 });
+    assert.equal(await sim.ride.confirmControl("app"), true);
+    assert.equal(sim.names().at(-1), "control.acquire");
+    await new Promise(resolve => setImmediate(resolve));
+    sim.ride.steer(0.5, 0);
+    assert.equal(sim.sent.at(-1)?.data.sessionId, "fresh");
+    sim.disconnect();
+  }
+});
+
+test("acquire and release error codes clear input, reconcile state and never retry control", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  for (const [operation, codes] of [
+    ["activity.startFreeRide", ["INVALID_STATE", "BUSY"]],
+    ["control.acquire", ["INVALID_STATE", "BUSY", "CONTROL_DENIED", "SAFETY_RESTRICTED"]],
+    ["control.release", ["INVALID_STATE", "CONTROL_DENIED", "SESSION_EXPIRED"]],
+  ] as const) {
+    for (const code of codes) {
+      const sim = simulation();
+      t.after(sim.disconnect);
+      await sim.connect();
+      if (operation === "control.release") {
+        await sim.ride.confirmControl("app");
+        sim.ride.steer(1, 0);
+      }
+      sim.errors.set(operation, code);
+      assert.equal(await sim.ride.confirmControl(operation === "control.release" ? "remote" : "app"), false);
+      assert.equal(sim.state.error, bleErrorMessage(new ProductResponseError(code, false), "control"));
+      assert.equal(sim.state.driving, false);
+      assert.equal(sim.state.busy, false);
+      assert.equal(sim.names().at(-1), "device.getState");
+      assert.equal(sim.names().filter(name => name === operation).length, 1);
+      const count = sim.sent.length;
+      sim.ride.steer(1, 1);
+      sim.ride.resume();
+      t.mock.timers.tick(10000);
+      assert.equal(sim.sent.length, count);
+      sim.disconnect();
+    }
+  }
+});
+
+test("P3 connect and pending sync never acquire control or delay urgent stop", async t => {
+  const sim = simulation();
+  t.after(sim.disconnect);
+  const hello = sim.replies.get("device.hello") as { capabilities: string[] };
+  sim.replies.set("device.hello", { ...hello, capabilities: [...hello.capabilities, "sync.progress"] });
+  await sim.connect();
+  sim.ride.resume();
+  sim.ride.leave();
+  assert.ok(!sim.names().includes("activity.startFreeRide"));
+  assert.ok(!sim.names().includes("control.acquire"));
+  assert.ok(!sim.sent.some(frame => frame.name === "telemetry.subscribe" && (frame.data.groups as string[]).includes("status")));
+  sim.replies.delete("sync.begin");
+  const sync = assert.rejects(sim.product.request("sync.begin", { generation: null, cursors: [] }));
+  assert.equal(await sim.ride.confirmControl("app"), true);
+  sim.ride.steer(1, 0);
+  await sim.ride.pauseForExit();
+  assert.equal(sim.names().at(-1), "control.stop");
+  assert.equal(sim.sent.at(-1)?.urgent, true);
+  assert.equal(sim.product.hasPending("sync.begin"), true);
+  assert.equal(await sim.ride.confirmControl("remote"), true);
+  sim.disconnect();
+  await sync;
 });
 
 test("leaving while an acquire is pending cannot activate the joystick", async t => {

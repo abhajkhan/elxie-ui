@@ -10,14 +10,14 @@ import styles from "./ride.module.css";
 
 export default function RcModePage() {
   const router = useRouter();
-  const { status, rideState, pauseForExit, resumeRide } = useBleControls();
+  const { status, rideState, pauseForExit, resumeRide, leaveRide } = useBleControls();
   const [exit, setExit] = useState<"none" | "stopping" | "asking" | "returning">("none");
   const canAsk = status === "connected" && rideState.enabled;
 
   useLayoutEffect(() => {
     resumeRide();
-    return () => { void pauseForExit(); };
-  }, [pauseForExit, resumeRide]);
+    return leaveRide;
+  }, [leaveRide, resumeRide]);
 
   if (exit === "asking" && !rideState.driving && !rideState.busy) setExit("none");
 
@@ -45,7 +45,8 @@ export default function RcModePage() {
       <ControlPanel />
     </div>
     {canAsk && !rideState.driving && exit === "none" && <EntryPrompt />}
-    {canAsk && exit === "asking" && (rideState.driving || rideState.busy) &&
-      <ControlPrompt target="remote" onCancel={stay} onConfirmed={returnHome} />}
+    {canAsk && (exit === "asking" || rideState.exited) && (rideState.driving || rideState.busy) &&
+      <ControlPrompt target="remote" onCancel={rideState.exited ? returnHome : stay}
+        onConfirmed={rideState.exited ? () => setExit("none") : returnHome} />}
   </main>;
 }

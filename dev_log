@@ -1,0 +1,34 @@
+Scenario #6 — Acquire and release Free Ride (2026-12-21)
+Branch: feature/ui-product-device-state; starting SHA: 6e1d72220813ecb01a8ea865b8e14d6807aea805.
+References: firmware COMPANION.md, FREE_RIDE.md and messages.json; contracts remain untouched at 0.3.0.
+
+Changes:
+- lib/ble/freeRide.ts: pause stops all drive scheduling and invalidates queued input immediately; actual page/tab exit retains only the session needed for confirmed release and blocks resume until release and acquisition.
+- app/rc-mode/page.tsx: mark actual unmount as exit; show the release decision on re-entry before another acquisition.
+- components/ride/ControlPrompt.tsx: label deferred release without suggesting that the old joystick session can resume after exit.
+- lib/ble/freeRide.test.ts: cover paused drive cancellation, actual exit and re-entry, expiry/disconnect, remote-started activity, release to remote/none, acquire/release error codes, and stop/control independent of pending P3 sync.
+
+Audit:
+- Connection/state discovery and navigation do not start Free Ride or acquire control. P3 status is not explicitly subscribed when sync.progress is advertised.
+- Existing confirmation dialogs gate acquisition and release. Remote-started Free Ride does not need another activity.startFreeRide; release applies the firmware-reported owner and activity.
+- Drive eligibility is cancelled before urgent stop. Paused exit sends no drive keepalives; cancelling the in-page dialog permits fresh input, while actual exit requires release and a new acquisition.
+- Disconnect/expiry and rejected or uncertain control requests invalidate local input; recovery queries device state without retrying acquisition or replaying motion.
+- Stop uses the urgent transport path and neither acquisition nor release waits for mission sync completion.
+- Production control authorization gating remains unchanged. No authorization/claim messages, tokens, contract changes, fixture cache or profile identity changes were introduced.
+
+Verification on Node v24.24.0:
+- npm test: exit 0; 132 tests passed, 0 failed.
+- npm run lint: exit 0.
+- npm run typecheck (next typegen && tsc --noEmit): exit 0.
+- npm run build: exit 0; production compile, TypeScript and static generation passed.
+- git diff --check: exit 0.
+- Environment preparation: unpacked the existing UI 0.3.0 contract tarball into ignored node_modules because the dependency was absent. No dependency manifests or lockfiles changed. Initial offline npm installation could not resolve cached metadata.
+- Initial sandbox npm test failed because tsx IPC was blocked; the requested npm test passed outside the sandbox. Initial typecheck failed on obsolete playground declarations; preserved the generated .next cache in /tmp/scenario6-next-cache and regenerated it. Initial sandbox build was interrupted (exit 130) after stalling during compilation; the production build passed outside the sandbox.
+
+Firmware handoff checks still needed (not performed; no flashing/deployment):
+- On the Scenario #4 firmware branch, verify connect/navigation/full or interrupted sync leave the owner unchanged and acquisition can proceed independently of sync when otherwise authorized.
+- With supervised robot/remote hardware, confirm takeover stops remote motion, ignores remote input, and waits for fresh app input; confirm release stops motion and returns idle with owner remote or none.
+- Exit/back/tab hide during held and queued input and during sync: observe immediate stop, no subsequent queued drive, and no motion on page re-entry without confirmed release, acquisition and fresh input.
+- Drop BLE and let sessionIdleMs expire while an exit decision is pending: confirm session revocation, idle/owner events, no automatic resume, and remote centre-then-fresh-input behavior.
+- Exercise INVALID_STATE, BUSY, CONTROL_DENIED, SESSION_EXPIRED and SAFETY_RESTRICTED on hardware, including uncertain/lost replies; confirm no replay or automatic acquisition.
+- Protected production hardware acceptance remains gated on the separately deferred BLE session/claim authorization work.
