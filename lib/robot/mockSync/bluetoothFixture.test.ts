@@ -37,7 +37,9 @@ test("fixture transport follows firmware frames across reconnect, interruption a
     { id: "202", name: "Arun", stars: 3, petScore: 63 },
   ]);
   assert.deepEqual(gatt.requests.map((request, index) => ({ ...request, id: frames.frames[index].request.id })),
-    frames.frames.slice(0, 5).map(frame => frame.request));
+    frames.frames.slice(0, 5).map(frame => ({ ...frame.request,
+      ...(frame.request.name === "device.hello" && { data: { ...frame.request.data, protocol: { major: 1, minor: 1 } } }),
+    })));
   assert.ok(gatt.writeLengths.every(length => length <= 20));
   firstConnection.disconnect();
 
@@ -74,4 +76,34 @@ test("fixture line framing bounds the byte stream and recovers after an oversize
     reader.push(new DataView(bytes.buffer, index, 1), line => lines.push(line));
   }
   assert.deepEqual(lines, ["Māya", "1234567"]);
+});
+
+test("fixture transfers expire, reset on new hello, enforce page order and recover from USB revocation", async t => {
+  const gatt = new TestFixtureGatt();
+  t.mock.getter(globalThis, "navigator", () => ({ bluetooth: { requestDevice: async () => gatt } }));
+  const client = new BluetoothFixture(() => {});
+  t.after(() => client.disconnect());
+  await client.connect();
+  assert.deepEqual(gatt.requests[0].data.protocol, { major: 1, minor: 1 });
+  const first = await client.begin();
+  await assert.rejects(client.readPage(first.transferId, 1), /ascending/);
+  await assert.rejects(client.acknowledgeReceipt(first.transferId), /complete/);
+  await client.readPage(first.transferId, 0);
+  const now = Date.now();
+  const clock = t.mock.method(Date, "now", () => now + 30_001);
+  await assert.rejects(client.readPage(first.transferId, 1), /expired/);
+  clock.mock.restore();
+  await client.begin();
+  await client.connect(); // A new hello invalidates even a same-connection transfer.
+  await assert.rejects(client.readPage(first.transferId, 0), /expired/);
+  await client.begin();
+  gatt.revoked = true;
+  await assert.rejects(client.readPage(first.transferId, 0), /INVALID_STATE.*fresh hello/);
+  await assert.rejects(client.begin(), /Connect/);
+  const fresh = new BluetoothFixture(() => {});
+  t.after(() => fresh.disconnect());
+  await fresh.connect();
+  let saves = 0;
+  await pullFixture(fresh, { async save() { saves++; } });
+  assert.equal(saves, 1);
 });

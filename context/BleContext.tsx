@@ -1,6 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { CompanionState } from "@/lib/ble/deviceState";
+import { bleErrorMessage } from "@/lib/ble/errors";
 import { BleError } from "@/lib/ble/errors";
 import { initialRide, type RideState } from "@/lib/ble/freeRide";
 import { ProtocolClient } from "@/lib/ble/protocolClient";
@@ -9,6 +11,9 @@ import type { VmChannel } from "@/lib/ble/transport";
 export type BleStatus = "disconnected" | "connecting" | "connected";
 
 type ConnectionSnapshot = {
+  companion: CompanionState | null;
+  companionSwitch: number;
+  companionError: string | null;
   status: BleStatus;
   connectionLost: boolean;
   deviceName: string | null;
@@ -40,6 +45,10 @@ const VmContext = createContext<VmChannel | null>(null);
 
 export function BleProvider({ children }: { children: ReactNode }) {
   const clientRef = useRef<ProtocolClient | null>(null);
+  const [companion, setCompanion] = useState<CompanionState | null>(null);
+  const [companionSwitch, setCompanionSwitch] = useState(0);
+  const switchSequence = useRef(0);
+  const [companionError, setCompanionError] = useState<string | null>(null);
   const [status, setStatus] = useState<BleStatus>("disconnected");
   const [connectionLost, setConnectionLost] = useState(false);
   const [info, setInfo] = useState<{ name: string; firmware: string } | null>(null);
@@ -63,6 +72,9 @@ export function BleProvider({ children }: { children: ReactNode }) {
   const clearConnection = useCallback(() => {
     setStatus("disconnected");
     setInfo(null);
+    setCompanion(null);
+    setCompanionSwitch(0);
+    setCompanionError(null);
     setRideState(initialRide);
     setVmChannel(null);
   }, []);
@@ -75,6 +87,16 @@ export function BleProvider({ children }: { children: ReactNode }) {
     setConnectionLost(false);
     let ready = false;
 
+    client.onCompanionState = (state, switched) => {
+      if (clientRef.current !== client) return;
+      setCompanion(state);
+      if (state) setCompanionError(null);
+      if (!state) setCompanionSwitch(0);
+      if (switched) setCompanionSwitch(++switchSequence.current);
+    };
+    client.onCompanionError = error => {
+      if (clientRef.current === client) setCompanionError(bleErrorMessage(error));
+    };
     client.ride.onChange = state => {
       if (clientRef.current === client) setRideState(state);
     };
@@ -132,9 +154,9 @@ export function BleProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const connection = useMemo<ConnectionSnapshot>(() => ({
-    status, connectionLost, deviceName: info?.name ?? null, firmwareVersion: info?.firmware ?? null,
+    companion, companionSwitch, companionError, status, connectionLost, deviceName: info?.name ?? null, firmwareVersion: info?.firmware ?? null,
     isModalOpen, openModal, closeModal, connect, disconnect,
-  }), [status, connectionLost, info, isModalOpen, openModal, closeModal, connect, disconnect]);
+  }), [companion, companionSwitch, companionError, status, connectionLost, info, isModalOpen, openModal, closeModal, connect, disconnect]);
   const { robotBatteryPct, remoteBatteryPct } = rideState;
   const battery = useMemo<BatterySnapshot>(() => ({
     robot: robotBatteryPct, remote: remoteBatteryPct,

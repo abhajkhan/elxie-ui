@@ -90,10 +90,10 @@ export class FreeRide {
     return this.channel.request<T>(name, data, { current, urgent: name === "control.stop" });
   }
 
-  async connect(caps: string[]) {
+  async connect(caps: string[], snapshot?: DeviceState) {
     this.connected = true;
     this.update({ capabilities: caps, enabled: this.allowControl && caps.includes("activity.freeRide") && caps.includes("control.app") });
-    await this.refresh();
+    await this.refresh(snapshot);
     const groups = ["status", ...(this.state.enabled ? ["sensors"] : [])]
       .filter(group => caps.includes("telemetry." + group));
     if (groups.length) await this.request("telemetry.subscribe", { groups });
@@ -108,8 +108,8 @@ export class FreeRide {
     this.update(initialRide);
   }
 
-  private async refresh() {
-    const snapshot = await readDeviceState(this.channel);
+  private async refresh(initial?: DeviceState) {
+    const snapshot = initial ?? await readDeviceState(this.channel);
     if (snapshot.owner !== "app" || snapshot.activity !== "freeRide") this.invalidate();
     this.update({ activity: snapshot.activity, owner: snapshot.owner });
     this.battery(snapshot, 0);

@@ -7,7 +7,7 @@ import { ArrowLeft, Bluetooth } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
 import { bleErrorMessage } from "@/lib/ble/errors";
 import { CardChoice, ProfilePicker } from "./ProfileCards";
-import { cards, type Card, type Child, type Family } from "@/lib/family";
+import { cards, activeChildPrompt, resolveActiveChild, type Card, type Child, type Family } from "@/lib/family";
 import { Button, IconButton } from "./ui/primitives";
 import ProfileHome from "./ProfileHome";
 import auth from "./ui/AuthScreen.module.css";
@@ -47,11 +47,17 @@ export default function FamilySetup({ parentId, home, children }: {
     setCard(family.children.some(child => child.card === "A") ? "B" : "A");
     go("add");
   }
-  const [pair, setPair] = useState<string>();
+  const [seenSelection, setSeenSelection] = useState("");
+  const [dismissedSwitch, setDismissedSwitch] = useState(ble.companionSwitch);
   const existing = family.children.length > 0;
   const connected = ble.status === "connected";
   const connecting = ble.status === "connecting";
-  const robotId: string | undefined = undefined; // Stable identity awaits authorized product device state.
+  const identity = ble.companion?.companion;
+  const activeChild = resolveActiveChild(family, identity);
+  const selection = identity ? `${identity.robotId}/${identity.generation}/${identity.selectionRevision}` : "";
+  const currentStep = connected && selection && selection !== seenSelection && step !== "loading" ? "home" : step;
+  const selectedChild = connected ? activeChild : family.children.find(child => child.childId === selectedId) ?? null;
+  const prompt = connected ? ble.companionError ?? activeChildPrompt(family, identity) : null;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -67,21 +73,21 @@ export default function FamilySetup({ parentId, home, children }: {
 
   function go(next: Step) {
     setError("");
+    setSeenSelection(selection);
     setStep(next);
   }
 
-  async function save(method: "POST" | "PATCH") {
+  async function save() {
     setBusy(true);
     setError("");
     try {
       const data = await requestFamily({
-        method, headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(method === "PATCH" ? { robotId } : { name, card, robotId: pair === robotId ? pair : undefined }),
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, card }),
       });
       setFamily(data);
-      if (method === "POST") onSelect(data.children.find(child => child.card === card)?.childId ?? null);
+      onSelect(data.children.find(child => child.card === card)?.childId ?? null);
       setName("");
-      setPair(undefined);
       go("home");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn’t save. Try again.");
@@ -103,19 +109,22 @@ export default function FamilySetup({ parentId, home, children }: {
     }
   }
 
+  const switchPopup = connected && activeChild && ble.companionSwitch > dismissedSwitch && <div role="dialog" aria-modal="true" aria-label="Profile switched">
+          <p>ELXIE switched to {activeChild.name}.</p>
+          <Button onClick={() => setDismissedSwitch(ble.companionSwitch)}>Continue</Button>
+        </div>;
+
   if (!home) {
-    const child = family.children.find(item => item.childId === selectedId)
-      ?? family.children[0];
-    return <ExplorerContext.Provider value={child ?? null}>{children(null)}</ExplorerContext.Provider>;
+    return <ExplorerContext.Provider value={selectedChild}>{prompt && <p role="status">{prompt}</p>}{switchPopup}{children(null)}</ExplorerContext.Provider>;
   }
 
-  const back = step === "connect" ? (existing ? "profiles" : "intro")
-    : step === "add" ? (existing ? "profiles" : "connect") : null;
-  const progress = ["intro", "connect", "add"].indexOf(step);
-  const face = step === "connect" ? (connected ? "excited" : connecting ? "thinking" : error ? "confused" : "curious")
+  const back = currentStep === "connect" ? (existing ? "profiles" : "intro")
+    : currentStep === "add" ? (existing ? "profiles" : "connect") : null;
+  const progress = ["intro", "connect", "add"].indexOf(currentStep);
+  const face = currentStep === "connect" ? (connected ? "excited" : connecting ? "thinking" : error ? "confused" : "curious")
     : "curious";
   let content: ReactNode;
-  switch (step) {
+  switch (currentStep) {
     case "loading":
       content = error ? <>
         <Button onClick={() => { setError(""); setAttempt(attempt + 1); }}>Try again</Button>
@@ -135,13 +144,8 @@ export default function FamilySetup({ parentId, home, children }: {
     case "connect":
       content = connected ? <>
         <h2 className="elxie-section-title">Connected to {ble.deviceName}</h2>
-        {!robotId && <p>You can save a profile now. Linking its physical card needs device authorization, which is not available in this app yet.</p>}
-        {existing && robotId && family.robotId && family.robotId !== robotId && <p>This will replace the saved robot for your family.</p>}
-        <Button disabled={busy} onClick={() => {
-          if (existing && robotId) return void save("PATCH");
-          setPair(robotId);
-          go(existing ? "home" : "add");
-        }}>{existing && robotId ? "Use this ELXIE" : "Continue"}</Button>
+        {prompt && <p role="status">{prompt}</p>}
+        <Button disabled={busy} onClick={() => go(existing ? "home" : "add")}>Continue</Button>
         <Button disabled={busy} variant="outline" onClick={ble.disconnect}>Disconnect</Button>
       </> : <>
         <p role="status">{connecting ? "Choose ELXIE in the Bluetooth window and wait for the connection."
@@ -149,11 +153,11 @@ export default function FamilySetup({ parentId, home, children }: {
         <Button disabled={connecting} icon={<Bluetooth />} onClick={connect}>
           {connecting ? "Connecting…" : error ? "Try again" : "Find ELXIE"}
         </Button>
-        {!existing && <Button disabled={connecting} variant="outline" onClick={() => { setPair(undefined); go("add"); }}>Connect later</Button>}
+        {!existing && <Button disabled={connecting} variant="outline" onClick={() => { go("add"); }}>Connect later</Button>}
       </>;
       break;
     case "add":
-      content = <form className={`elxie-stack ${styles.profileForm}`} onSubmit={event => { event.preventDefault(); void save("POST"); }}>
+      content = <form className={`elxie-stack ${styles.profileForm}`} onSubmit={event => { event.preventDefault(); void save(); }}>
         <p>Two children can share ELXIE. Each needs their own profile card.</p>
         <label>Child’s name or nickname
           <input required maxLength={14} autoComplete="off" placeholder="Enter a name" value={name} onChange={event => setName(event.target.value)} />
@@ -166,27 +170,29 @@ export default function FamilySetup({ parentId, home, children }: {
     case "profiles":
       return <ProfilePicker profiles={family.children} onBack={() => go("home")}
         onPick={id => { onSelect(id); go("home"); }} onAdd={addChild}
-        onConnect={!robotId || robotId !== family.robotId ? () => go("connect") : undefined} />;
+        onConnect={!identity || identity.robotId !== family.robotId ? () => go("connect") : undefined} />;
     case "home":
       return children(<>
         {error && <p role="alert">{error}</p>}
+        {prompt && <p role="status">{prompt}</p>}
+        {switchPopup}
         {existing ? <ProfileHome family={family}
-          selectedId={selectedId} onSwitch={() => go("profiles")}
+          selectedId={selectedChild?.childId ?? null} onSwitch={() => go("profiles")}
           onAdd={addChild} />
           : <div className="elxie-modal-heading"><Button variant="outline" onClick={() => { go("loading"); setAttempt(attempt + 1); }}>Reload profiles</Button><SettingsLock /></div>}
       </>);
   }
 
-  return <main className={`elxie-theme elxie-screen ${styles.screen}`} data-step={step}>
+  return <main className={`elxie-theme elxie-screen ${styles.screen}`} data-step={currentStep}>
     <div className={`elxie-stack ${styles.panel}`}>
       <header>
         {back ? <IconButton variant="ghost" disabled={busy || connecting} label="Back" icon={<ArrowLeft />} onClick={() => go(back)} /> : <span />}
-        <h1 aria-live="polite">{titles[step]}</h1>
+        <h1 aria-live="polite">{titles[currentStep]}</h1>
       </header>
       {progress >= 0 && !existing && <div className={styles.dots} role="img" aria-label={`Step ${progress + 1} of 3`}>
         {[0,1,2].map(index => <i key={index} data-active={index === progress} />)}
       </div>}
-      {step !== "add" && <Image loading="eager" src={`/brand/elxie-${face}.svg`} width={220} height={165} alt="" unoptimized
+      {currentStep !== "add" && <Image loading="eager" src={`/brand/elxie-${face}.svg`} width={220} height={165} alt="" unoptimized
         className={`${auth.robot} ${styles.robot}`} />}
       {error && <p role="alert">{error}</p>}
       {content}

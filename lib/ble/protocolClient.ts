@@ -1,7 +1,7 @@
 "use client";
 
 import { FreeRide } from "./freeRide";
-import { helloDevice, requiresCompanionAuthorization } from "./deviceState";
+import { helloDevice, watchCompanionState, type CompanionState } from "./deviceState";
 import { ProductChannel } from "./productChannel";
 import { BleTransport } from "./transport";
 import { BleError, bleErrorCode } from "./errors";
@@ -11,6 +11,10 @@ export class ProtocolClient {
   private readonly product: ProductChannel;
   private isHandshakeDone = false;
   readonly ride: FreeRide;
+  private stopCompanion?: () => void;
+  private rejectCompanion?: (error: unknown) => void;
+  onCompanionState: (state: CompanionState | null, switched: boolean) => void = () => {};
+  onCompanionError: (error: unknown) => void = () => {};
 
   constructor(private readonly transport = new BleTransport()) {
     // One characteristic write per drive frame keeps steering latency down.
@@ -40,14 +44,24 @@ export class ProtocolClient {
       this.product.open();
       const hello = await helloDevice(this.product);
       logBle("info", "handshake.accepted", { major: hello.protocol.major, minor: hello.protocol.minor });
-      if (requiresCompanionAuthorization(hello)) {
-        throw new BleError("P3_AUTH_REQUIRED", "Companion device authorization is unavailable");
+      if (hello.capabilities.includes("sync.fixture.v1")) {
+        throw new BleError("INVALID_RESPONSE", "Use the isolated Bluetooth fixture screen for this device");
       }
-      await this.ride.connect(hello.capabilities);
+      let companion: CompanionState | undefined;
+      if (hello.capabilities.includes("profile.active")) {
+        companion = await new Promise<CompanionState>((resolve, reject) => {
+          this.rejectCompanion = reject;
+          this.stopCompanion = watchCompanionState(this.product, (state, switched) => {
+            this.onCompanionState(state, switched);
+            if (state) { this.rejectCompanion = undefined; resolve(state); }
+          }, error => { this.rejectCompanion = undefined; this.onCompanionError(error); reject(error); });
+        });
+      }
+      await this.ride.connect(hello.capabilities, companion);
       if (!this.isConnected()) throw new BleError("DISCONNECTED", "Bluetooth disconnected during setup");
       this.isHandshakeDone = true;
       logBle("info", "connection.ready");
-      return { name: this.transport.getDeviceName() ?? "ELXIE", firmware: hello.firmware };
+      return { name: companion?.companion.name ?? this.transport.getDeviceName() ?? "ELXIE", firmware: hello.firmware };
     } catch (error) {
       const code = bleErrorCode(error);
       logBle(code === "NO_DEVICE_SELECTED" ? "debug" : "warn", "connection.failed", { code });
@@ -63,6 +77,11 @@ export class ProtocolClient {
 
   private clearSession() {
     this.isHandshakeDone = false;
+    this.rejectCompanion?.(new BleError("DISCONNECTED", "ELXIE disconnected during state read"));
+    this.rejectCompanion = undefined;
+    this.stopCompanion?.();
+    this.stopCompanion = undefined;
+    this.onCompanionState(null, false);
     this.product.close();
     this.ride.disconnect();
   }

@@ -6,8 +6,8 @@ export type Activity = "idle" | "freeRide" | "game" | "blocks" | "pairing";
 export type Battery = { robotBatteryPct: number | null; remoteBatteryPct: number | null; remoteConnected: boolean | null };
 export type DeviceState = Battery & { activity: Activity; owner: Owner };
 
-type ActiveProfile = { generation: string; selectionRevision: string; activeProfileId: string | null };
-type CompanionIdentity = ActiveProfile & { robotId: string; name: string };
+export type ActiveProfile = { generation: string; selectionRevision: string; activeProfileId: string | null };
+export type CompanionIdentity = ActiveProfile & { robotId: string; name: string };
 export type CompanionState = DeviceState & { companion: CompanionIdentity };
 
 type DeviceHello = {
@@ -24,88 +24,98 @@ export async function helloDevice(channel: ProductChannel) {
   return hello;
 }
 
-export function requiresCompanionAuthorization(hello: DeviceHello) {
-  return hello.capabilities.some(cap => cap === "profile.active" || cap === "profile.link" || cap === "sync.progress");
-}
-
 export function readDeviceState(channel: ProductChannel) {
   return channel.request<DeviceState & { companion?: CompanionIdentity }>("device.getState");
 }
 
-/**
- * Call with an already authorized device channel. The authorization operation
- * itself depends on the firmware claim/session contract.
- */
+/** Firmware remains responsible for authorizing protected reads. */
 export function watchCompanionState(
   channel: ProductChannel,
-  onState: (state: CompanionState | null) => void,
+  onState: (state: CompanionState | null, switched: boolean) => void,
   onError: (error: unknown) => void,
 ) {
   let state: CompanionState | null = null;
-  let buffered: ActiveProfile | undefined;
-  let pending: Promise<void> | undefined;
+  let newest: ActiveProfile | undefined;
+  let published: CompanionIdentity | undefined;
+  let pending = false;
+  let dirty = false;
   let closed = false;
 
-  function isNewer(profile: ActiveProfile, previous: ActiveProfile) {
-    return BigInt(profile.selectionRevision) > BigInt(previous.selectionRevision);
+  const compare = (a: ActiveProfile, b: ActiveProfile) =>
+    a.generation !== b.generation
+      ? BigInt(a.generation) > BigInt(b.generation) ? 1 : -1
+      : BigInt(a.selectionRevision) > BigInt(b.selectionRevision) ? 1
+        : a.selectionRevision === b.selectionRevision ? 0 : -1;
+
+  function publish(snapshot: CompanionState) {
+    const switched = !!published && published.generation === snapshot.companion.generation &&
+      published.activeProfileId !== snapshot.companion.activeProfileId;
+    published = snapshot.companion;
+    state = snapshot;
+    newest = snapshot.companion;
+    onState(snapshot, switched);
   }
 
-  function refresh(retry = true) {
-    if (pending) return;
-    pending = readDeviceState(channel).then(snapshot => {
+  async function refresh(retry = true): Promise<void> {
+    if (closed) return;
+    if (pending) { dirty = true; return; }
+    pending = true;
+    dirty = false;
+    try {
+      const snapshot = await readDeviceState(channel);
       if (closed) return;
       if (!snapshot.companion) throw new Error("Missing ELXIE companion state");
       const companion = snapshot.companion;
-      const profile = buffered;
-      buffered = undefined;
-      // A card can change after the snapshot was made but before it arrived.
-      if (profile && BigInt(profile.generation) > BigInt(companion.generation)) {
+      if (newest && BigInt(companion.generation) < BigInt(newest.generation)) {
         if (!retry) throw new Error("ELXIE device state is from an earlier generation");
-        buffered = profile;
+        dirty = true;
         return;
       }
-      state = {
-        ...snapshot,
-        companion: profile?.generation === companion.generation && isNewer(profile, companion)
-          ? { ...companion, ...profile }
-          : companion,
-      };
-      onState(state);
-    }).catch(error => {
-      buffered = undefined;
+      const selected = newest?.generation === companion.generation && compare(newest, companion) > 0
+        ? { ...companion, ...newest } : companion;
+      if (state && state.companion.generation !== selected.generation) {
+        state = null;
+        onState(null, false);
+      }
+      publish({ ...snapshot, companion: selected });
+    } catch (error) {
       if (closed) return;
+      state = null;
+      onState(null, false);
+      dirty = false;
       if (error instanceof ProductResponseError && error.code === "UNAUTHORIZED") {
         closed = true;
         unsubscribe();
-        if (state) onState(null);
+        unsubscribeState();
       }
       onError(error);
-    }).finally(() => {
-      pending = undefined;
-      if (!closed && buffered) refresh(false);
-    });
+    } finally {
+      pending = false;
+      if (!closed && dirty) void refresh(false);
+    }
   }
 
   const unsubscribe = channel.subscribe<ActiveProfile>("profile.changed", profile => {
-    if (state && profile.generation === state.companion.generation) {
-      if (!isNewer(profile, state.companion)) return;
-      state = { ...state, companion: { ...state.companion, ...profile } };
-      onState(state);
+    if (newest) {
+      const order = compare(profile, newest);
+      if (order < 0) return;
+      if (order === 0) {
+        if (profile.activeProfileId !== newest.activeProfileId) void refresh();
+        return;
+      }
+    }
+    const gap = newest?.generation === profile.generation &&
+      BigInt(profile.selectionRevision) > BigInt(newest.selectionRevision) + BigInt(1);
+    newest = profile;
+    if (state && profile.generation === state.companion.generation && !gap) {
+      publish({ ...state, companion: { ...state.companion, ...profile } });
       return;
     }
-    const generation = BigInt(profile.generation);
-    if (state && generation < BigInt(state.companion.generation)) return;
-    if (state) {
-      state = null;
-      onState(null);
-    }
-    if (!buffered || generation > BigInt(buffered.generation) ||
-        (profile.generation === buffered.generation && isNewer(profile, buffered))) buffered = profile;
-    refresh();
+    if (state) { state = null; onState(null, false); }
+    if (!pending) void refresh();
   });
-  refresh();
-  return () => {
-    closed = true;
-    unsubscribe();
-  };
+  // This event has no selection cursor in 0.3.0; read authoritative state again.
+  const unsubscribeState = channel.subscribe("device.stateChanged", () => { void refresh(); });
+  void refresh();
+  return () => { closed = true; unsubscribe(); unsubscribeState(); };
 }

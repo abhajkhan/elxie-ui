@@ -80,15 +80,56 @@ test("an explicitly incompatible product robot does not fall back to legacy", as
   assert.deepEqual(transport.requests.map(request => request.name), ["device.hello"]);
 });
 
-test("P3 capability discovery stops before protected device state without authorization", async () => {
+test("P3 discovery reads protected state; firmware authorization errors are preserved", async () => {
   const hello = valid.find(item => item.note === "P3 capabilities")!.frame;
+  const transport = new RobotTransport(request => request.name === "device.hello"
+    ? { type: hello.type, ok: hello.ok, data: hello.data }
+    : { type: "res", ok: false, error: { code: "UNAUTHORIZED", retryable: false } });
+  const client = new ProtocolClient(transport);
+  await assert.rejects(client.connect(), error => error instanceof ProductResponseError && error.code === "UNAUTHORIZED");
+  assert.equal(client.isConnected(), false);
+  assert.deepEqual(transport.requests.map(request => request.name), ["device.hello", "device.getState"]);
+});
+
+test("P3 connects hello 1.1 then state, follows cards, and re-reads on reconnect without switching profiles", async () => {
+  let revision = "1";
   const transport = new RobotTransport(request => {
-    assert.equal(request.name, "device.hello");
-    return { type: hello.type, ok: hello.ok, data: hello.data };
+    if (request.name === "device.hello") {
+      assert.deepEqual(request.data, { client: { name: "elxie-pwa", version: "0.1.0" }, protocol: { major: 1, minor: 1 } });
+      return { type: "res", ok: true, data: { protocol: { major: 1, minor: 1 }, firmware: "p3", capabilities: ["profile.active"] } };
+    }
+    return { type: "res", ok: true, data: { ...snapshot, companion: {
+      robotId: "robot-demo", name: "Family ELXIE", generation: "2", selectionRevision: revision, activeProfileId: "child-a",
+    } } };
   });
   const client = new ProtocolClient(transport);
-  await assert.rejects(client.connect(), (error: unknown) => error instanceof BleError && error.code === "P3_AUTH_REQUIRED");
-  assert.equal(client.isConnected(), false);
+  const observed: (CompanionState | null)[] = [];
+  const switches: boolean[] = [];
+  client.onCompanionState = (state, switched) => { observed.push(state); switches.push(switched); };
+  try {
+    assert.deepEqual(await client.connect(), { name: "Family ELXIE", firmware: "p3" });
+    assert.equal(observed.at(-1)?.companion.activeProfileId, "child-a");
+    assert.equal(switches.at(-1), false);
+    transport.emit({ v: 1, type: "event", name: "profile.changed", data: {
+      generation: "2", selectionRevision: "2", activeProfileId: "child-b",
+    } });
+    assert.equal(observed.at(-1)?.companion.activeProfileId, "child-b");
+    assert.equal(switches.at(-1), true);
+    client.disconnect();
+    assert.equal(observed.at(-1), null);
+    revision = "3";
+    await client.connect();
+    assert.equal(observed.at(-1)?.companion.selectionRevision, "3");
+    assert.deepEqual(transport.requests.map(request => request.name), ["device.hello", "device.getState", "device.hello", "device.getState"]);
+  } finally { client.disconnect(); }
+});
+
+test("fixture capability cannot enter the normal companion connection", async () => {
+  const transport = new RobotTransport(() => ({ type: "res", ok: true, data: {
+    protocol: { major: 1, minor: 1 }, firmware: "fixture", capabilities: ["profile.active", "sync.fixture.v1"],
+  } }));
+  const client = new ProtocolClient(transport);
+  await assert.rejects(client.connect(), error => error instanceof BleError && error.code === "INVALID_RESPONSE");
   assert.deepEqual(transport.requests.map(request => request.name), ["device.hello"]);
 });
 
@@ -255,7 +296,7 @@ test("an authorization error does not expose or retry protected companion state"
   const errors: unknown[] = [];
   const product = new ProductChannel(async line => { sent.push(JSON.parse(line)); });
   product.open();
-  const stop = watchCompanionState(product, () => assert.fail("Protected state exposed"), error => errors.push(error));
+  const stop = watchCompanionState(product, state => assert.equal(state, null), error => errors.push(error));
   t.after(() => { stop(); product.close(); });
 
   receive(product, { v: 1, type: "event", name: "profile.changed",
@@ -269,4 +310,89 @@ test("an authorization error does not expose or retry protected companion state"
   assert.equal(errors.length, 1);
   assert.ok(errors[0] instanceof ProductResponseError);
   assert.equal(errors[0].code, "UNAUTHORIZED");
+});
+
+test("state re-reads cannot regress card selection; gaps and conflicts trigger reads, generation resets clear state", async t => {
+  const sent: Request[] = [];
+  const product = new ProductChannel(async line => { sent.push(JSON.parse(line)); });
+  const observed: (CompanionState | null)[] = [];
+  const switches: boolean[] = [];
+  const errors: unknown[] = [];
+  product.open();
+  const stop = watchCompanionState(product, (state, switched) => { observed.push(state); switches.push(switched); }, error => errors.push(error));
+  t.after(() => { stop(); product.close(); });
+  const settle = () => new Promise<void>(resolve => setImmediate(resolve));
+  const reply = (generation: string, selectionRevision: string, activeProfileId: string | null) => receive(product, {
+    v: 1, type: "res", id: sent.at(-1)!.id, ok: true, data: {
+      ...snapshot, companion: { robotId: "real-robot", name: "ELXIE", generation, selectionRevision, activeProfileId },
+    },
+  });
+  const select = (generation: string, selectionRevision: string, activeProfileId: string | null) => receive(product, {
+    v: 1, type: "event", name: "profile.changed", data: { generation, selectionRevision, activeProfileId },
+  });
+  const refresh = () => receive(product, { v: 1, type: "event", name: "device.stateChanged", data: { activity: "idle" } });
+  reply("2", "5", "a"); await settle();
+  refresh();
+  select("2", "6", "b");
+  reply("2", "5", "a"); await settle();
+  assert.equal(observed.at(-1)?.companion.activeProfileId, "b");
+  assert.equal(switches.filter(Boolean).length, 1);
+
+  select("2", "9", null); // Missed revisions require a fresh snapshot.
+  assert.equal(observed.at(-1), null);
+  reply("2", "9", null); await settle();
+  assert.equal(observed.at(-1)?.companion.activeProfileId, null);
+  select("2", "9", "conflict");
+  reply("2", "9", null); await settle();
+  assert.equal(observed.at(-1)?.companion.activeProfileId, null);
+
+  refresh(); reply("3", "0", "new-generation"); await settle();
+  assert.equal(observed.at(-2), null);
+  assert.equal(observed.at(-1)?.companion.generation, "3");
+  assert.equal(switches.at(-1), false);
+  const count = observed.length;
+  select("2", "999", "old");
+  assert.equal(observed.length, count);
+  refresh(); reply("2", "999", "old"); await settle();
+  reply("3", "0", "new-generation"); await settle();
+  assert.equal(observed.at(-1)?.companion.activeProfileId, "new-generation");
+  assert.deepEqual(errors, []);
+});
+
+test("generation changes during a pending read retry once and never expose an old-generation snapshot", async t => {
+  const requests: Request[] = [];
+  const product = new ProductChannel(async line => { requests.push(JSON.parse(line)); });
+  product.open();
+  const observed: (CompanionState | null)[] = [];
+  const errors: unknown[] = [];
+  const stop = watchCompanionState(product, state => observed.push(state), error => errors.push(error));
+  t.after(() => { stop(); product.close(); });
+  receive(product, { v: 1, type: "event", name: "profile.changed", data: {
+    generation: "4", selectionRevision: "1", activeProfileId: "fresh",
+  } });
+  const reply = () => receive(product, { v: 1, type: "res", id: requests.at(-1)!.id, ok: true, data: {
+    ...snapshot, companion: { robotId: "real-robot", name: "ELXIE", generation: "3", selectionRevision: "99", activeProfileId: "stale" },
+  } });
+  reply(); await new Promise<void>(resolve => setImmediate(resolve));
+  assert.equal(requests.length, 2);
+  reply(); await new Promise<void>(resolve => setImmediate(resolve));
+  assert.deepEqual(observed, [null]);
+  assert.equal(errors.length, 1);
+  assert.equal(requests.length, 2);
+});
+
+test("disconnect during the initial companion read settles connect and clears the watcher", async () => {
+  const transport = new RobotTransport(request => request.name === "device.hello" ? { type: "res", ok: true, data: {
+    protocol: { major: 1, minor: 1 }, firmware: "p3", capabilities: ["profile.active"],
+  } } : undefined);
+  const client = new ProtocolClient(transport);
+  let settled = false;
+  const connection = client.connect().finally(() => { settled = true; });
+  const rejected = assert.rejects(connection, error => error instanceof BleError && error.code === "DISCONNECTED");
+  await new Promise<void>(resolve => setImmediate(resolve));
+  assert.equal(transport.requests.at(-1)?.name, "device.getState");
+  client.disconnect();
+  await new Promise<void>(resolve => setImmediate(resolve));
+  assert.equal(settled, true);
+  await rejected;
 });

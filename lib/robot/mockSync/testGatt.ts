@@ -33,6 +33,8 @@ export class TestFixtureGatt extends EventTarget {
   disconnectOnPage?: number;
   wrongAckRevision = false;
   advertiseCapability = true;
+  revoked = false;
+  notificationsStarted = false;
   private partial = "";
   private readonly tx = new Characteristic();
   private readonly rx = new Characteristic(bytes => this.receive(bytes));
@@ -47,7 +49,10 @@ export class TestFixtureGatt extends EventTarget {
       if (uuid !== BLE_SERVICE_UUID) throw new Error("Fixture only exposes the Nordic UART service");
       return { getCharacteristic: async (characteristic: string) => {
         if (characteristic === BLE_RX_CHARACTERISTIC_UUID) return this.rx;
-        if (characteristic === BLE_TX_CHARACTERISTIC_UUID) return this.tx;
+        if (characteristic === BLE_TX_CHARACTERISTIC_UUID) {
+          this.tx.startNotifications = async () => { this.notificationsStarted = true; };
+          return this.tx;
+        }
         throw new Error("Unexpected fixture characteristic");
       } };
     },
@@ -65,6 +70,7 @@ export class TestFixtureGatt extends EventTarget {
     if (!this.partial.endsWith("\n")) return;
     const request: Request = JSON.parse(this.partial);
     this.partial = "";
+    if (!this.notificationsStarted) throw new Error("Request before notifications");
     this.requests.push(request);
     if (request.name === "sync.fixture.page" && this.disconnectOnPage === request.data.index) {
       this.gatt.disconnect();
@@ -98,6 +104,10 @@ export class TestFixtureGatt extends EventTarget {
         throw new Error("Unexpected fixture request");
     }
 
+    if (this.revoked && request.name !== "device.hello") response = {
+      v: 1, type: "res", id: request.id, ok: false, error: { code: "INVALID_STATE", retryable: false },
+    };
+    if (request.name === "device.hello") this.revoked = false;
     const reply = new TextEncoder().encode(JSON.stringify({ ...response, id: request.id }) + "\n");
     for (let offset = 0; offset < reply.length; offset += 17) this.tx.notify(reply.subarray(offset, offset + 17));
   }

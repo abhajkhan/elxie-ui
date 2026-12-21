@@ -15,7 +15,12 @@ type Props = {
 };
 
 export default function ProfileHome({ family, selectedId, onSwitch, onAdd }: Props) {
-  const child = family.children.find(item => item.childId === selectedId) ?? family.children[0];
+  const child = family.children.find(item => item.childId === selectedId);
+  if (!child) return <section className="elxie-stack" aria-label="Child profile">
+    <p>No child selected.</p>
+    <Button variant="outline" onClick={onSwitch}>View family profiles</Button>
+    <SettingsLock />
+  </section>;
   const cardName = cards[child.card];
 
   return <section className="elxie-stack" aria-label="Child profile">

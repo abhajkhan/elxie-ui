@@ -1,7 +1,13 @@
 import { isOlder, type FixtureSnapshot } from "./snapshot";
+import { fixtureRobotId } from "./bluetoothFixture";
 import { mockRobotId } from "./source";
 
 const storeName = "snapshots";
+
+export function fixtureCacheKey(robotId: string) {
+  if (robotId !== mockRobotId && robotId !== fixtureRobotId) throw new Error("Only fixture snapshots belong in the fixture cache.");
+  return robotId;
+}
 
 function openCache(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -13,6 +19,7 @@ function openCache(): Promise<IDBDatabase> {
 }
 
 export async function loadFixture(robotId = mockRobotId): Promise<FixtureSnapshot | undefined> {
+  fixtureCacheKey(robotId);
   const db = await openCache();
   try {
     return await new Promise((resolve, reject) => {
@@ -26,6 +33,7 @@ export async function loadFixture(robotId = mockRobotId): Promise<FixtureSnapsho
 }
 
 export async function saveFixture(snapshot: FixtureSnapshot): Promise<void> {
+  fixtureCacheKey(snapshot.robotId);
   const db = await openCache();
   try {
     await new Promise<void>((resolve, reject) => {
@@ -41,6 +49,7 @@ export async function saveFixture(snapshot: FixtureSnapshot): Promise<void> {
           store.put(snapshot);
         }
       };
+      transaction.onerror = () => reject(transaction.error);
       transaction.oncomplete = () => resolve();
       transaction.onabort = () => reject(conflict
         ? new Error("Another sync already saved a newer fixture snapshot. Sync again.")
