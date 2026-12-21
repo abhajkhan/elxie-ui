@@ -60,7 +60,14 @@ export function validFrame(frame: unknown, from: "robot" | "app", responseTo?: s
   }
   if (!response) return op.from === from && frame.type === op.type && fieldsMatch(frame.data, op.data);
   if (from !== "robot" || !op.res) return false;
-  if (frame.ok === true) return fieldsMatch(frame.data, op.res);
+  if (frame.ok === true) {
+    // The fixture marker belongs to the separate fixture contract. Preserve it in
+    // the received frame so the client can enforce its development-only gate.
+    if (name === "device.hello" && object(frame.data) && Array.isArray(frame.data.capabilities)) {
+      return fieldsMatch({ ...frame.data, capabilities: frame.data.capabilities.filter(cap => cap !== "sync.fixture.v1") }, op.res);
+    }
+    return fieldsMatch(frame.data, op.res);
+  }
   const error = frame.error;
   return frame.ok === false && object(error) && typeof error.retryable === "boolean"
     && typeof error.code === "string"

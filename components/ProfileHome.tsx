@@ -11,15 +11,15 @@ import MissionProgress from "./MissionProgress";
 type Props = {
   family: Family;
   selectedId: string | null;
-  onSwitch: () => void;
-  onAdd: () => void;
+  onSwitch?: () => void;
+  onAdd?: () => void;
 };
 
 export default function ProfileHome({ family, selectedId, onSwitch, onAdd }: Props) {
   const child = family.children.find(item => item.childId === selectedId);
   if (!child) return <section className="elxie-stack" aria-label="Child profile">
     <p>No child selected.</p>
-    <Button variant="outline" onClick={onSwitch}>View family profiles</Button>
+    {onSwitch && <Button variant="outline" onClick={onSwitch}>View family profiles</Button>}
     <SettingsLock />
   </section>;
   const cardName = cards[child.card];
@@ -31,10 +31,10 @@ export default function ProfileHome({ family, selectedId, onSwitch, onAdd }: Pro
         <span className="elxie-caption">Explorer · {cardName}</span>
         <h1 className="elxie-section-title">{child.name}</h1>
       </div>
-      <IconButton label="Switch profiles" title="Switch profiles" icon={<Users />} onClick={onSwitch} />
+      {onSwitch && <IconButton label="Switch profiles" title="Switch profiles" icon={<Users />} onClick={onSwitch} />}
       <SettingsLock />
     </div>
-    {family.children.length === 1 && <Button variant="outline" icon={<Plus />} onClick={onAdd}>Add a second child</Button>}
+    {onAdd && family.children.length === 1 && <Button variant="outline" icon={<Plus />} onClick={onAdd}>Add a second child</Button>}
     {child.robotRegistration === "confirmed" && <MissionProgress robotId={family.robotId} profileId={child.robotProfileId} />}
   </section>;
 }

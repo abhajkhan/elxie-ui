@@ -109,6 +109,7 @@ type TransportOptions = {
   maxResponseFrameBytes?: number;
   appWriteChunkSize?: number;
   skipVm?: boolean;
+  includeSyncFixture?: boolean;
 };
 
 export class BleTransport {
@@ -181,7 +182,7 @@ export class BleTransport {
     const targetName = deviceName ?? BLE_DEVICE_NAME;
 
     const device = await navigator.bluetooth.requestDevice({
-      filters: [{ name: targetName }],
+      filters: [{ name: targetName }, ...(!deviceName && this.options.includeSyncFixture ? [{ name: "ELXIE Sync Fixture" }] : [])],
       optionalServices: this.options.skipVm ? [BLE_SERVICE_UUID] : [BLE_SERVICE_UUID, BLE_VM_SERVICE_UUID],
     });
 

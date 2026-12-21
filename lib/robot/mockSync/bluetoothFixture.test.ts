@@ -6,6 +6,65 @@ import { LineReader } from "../../ble/lineReader";
 import { BluetoothFixture } from "./bluetoothFixture";
 import { pullFixture, type FixtureSnapshot } from "./snapshot";
 import { TestFixtureGatt } from "./testGatt";
+import type { MissionCache, MissionStorage } from "../../ble/missionSync";
+import type { CompanionState } from "../../ble/deviceState";
+
+test("companion fixture reads state, follows card events and commits both children's pages before finish", async t => {
+  const gatt = new TestFixtureGatt();
+  t.mock.getter(globalThis, "navigator", () => ({ bluetooth: { requestDevice: async () => gatt } }));
+  let saved: MissionCache | undefined;
+  let latest: CompanionState | null = null;
+  const storage: MissionStorage = {
+    async load() { return saved; },
+    async commit(next, previous) { assert.deepEqual(saved, previous); saved = next; },
+  };
+  const profiles = ["101", "202"];
+  gatt.companionReply = request => {
+    switch (request.name) {
+      case "device.hello": return {
+        protocol: { major: 1, minor: 1 }, firmware: "fixture-sync-2",
+        capabilities: ["sync.fixture.v1", "profile.active", "profile.link", "sync.progress", "telemetry.status"],
+      };
+      case "device.getState": return {
+        activity: "idle", owner: "none", robotBatteryPct: 0, remoteBatteryPct: null, remoteConnected: false,
+        companion: { robotId: "4242001", name: gatt.name, generation: "1", selectionRevision: "7", activeProfileId: "101" },
+      };
+      case "sync.begin": return {
+        syncId: "1", generation: "1", throughRevision: "7",
+        profiles: profiles.map(profileId => ({ profileId, mode: "snapshot", recordCount: 1, unlockedAdventures: [1] })),
+      };
+      case "sync.page":
+        if (request.data.profileId === "101") gatt.emit("profile.changed", {
+          generation: "1", selectionRevision: "8", activeProfileId: "202",
+        });
+        return { ...request.data, record: { missionId: "1.1", revision: "7", bestStars: 1,
+          objectives: { completion: true, anotherApproach: false, bonus: false } } };
+      case "sync.finish":
+        assert.equal(saved?.view.profiles.length, 2);
+        return { statusStreaming: true };
+      case "profile.beginLink": return { linkId: "123", cardId: "13" };
+      case "profile.link": return { profileId: request.data.profileId, cardId: "13" };
+      default: return undefined;
+    }
+  };
+  const client = new BluetoothFixture(() => {});
+  client.onCompanionState = state => { latest = state; };
+  t.after(() => client.disconnect());
+  await client.connect();
+  assert.equal(client.supportsCompanion(), true);
+  assert.equal((latest as CompanionState | null)?.companion.activeProfileId, "101");
+  const result = await client.syncCompanion(storage);
+  assert.equal((latest as CompanionState | null)?.companion.activeProfileId, "202");
+  assert.deepEqual(result.view.profiles.map(p => p.profileId), profiles);
+  assert.equal(result.cloudPending, false);
+  assert.deepEqual(gatt.requests.map(r => r.name), ["device.hello", "device.getState", "sync.begin", "sync.page", "sync.page", "sync.finish"]);
+  const link = await client.beginProfileLink();
+  assert.deepEqual(await client.linkProfile({ linkId: link.linkId, profileId: "202", name: "Arun" }, link.cardId),
+    { profileId: "202", cardId: "13" });
+  await assert.rejects(client.linkProfile({ linkId: link.linkId, profileId: "202", name: "Arun" }, "12"), /different child or card/);
+  assert.equal(gatt.requests.some(r => r.name === "sync.ackCloud"), false);
+  assert.ok(gatt.writeLengths.every(length => length <= 20));
+});
 
 test("fixture transport follows firmware frames across reconnect, interruption and a robot update", async t => {
   const gatt = new TestFixtureGatt();

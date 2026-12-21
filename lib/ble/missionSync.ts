@@ -42,7 +42,16 @@ export function productionRobotId(id: unknown): id is string {
 
 /** Reuse the packaged wire schema for backend and disk validation as well as BLE. */
 export function isMissionView(value: unknown): value is MissionView {
-  if (!object(value) || !productionRobotId(value.robotId) || !uint64(value.generation) || !uint64(value.throughRevision) ||
+  return validateMissionView(value, productionRobotId);
+}
+
+/** Synthetic views can only be loaded by the isolated companion fixture cache. */
+export function isFixtureMissionView(value: unknown): value is MissionView {
+  return validateMissionView(value, id => id === "4242001");
+}
+
+function validateMissionView(value: unknown, validRobot: (id: unknown) => boolean): value is MissionView {
+  if (!object(value) || !validRobot(value.robotId) || !uint64(value.generation) || !uint64(value.throughRevision) ||
       !Array.isArray(value.profiles) || value.profiles.length > 2) return false;
   const profiles = value.profiles;
   return profiles.every(p => object(p) && uint64(p.revision) && p.revision === value.throughRevision && Array.isArray(p.missions) && p.missions.length <= 65535 &&
@@ -68,9 +77,22 @@ export function missionSyncError(error: unknown) {
 export async function pullMissions(channel: Pick<ProductChannel, "request">, robotId: string, storage: MissionStorage,
   current: () => boolean = () => true): Promise<MissionCache> {
   if (!productionRobotId(robotId)) throw new ProductResponseError("INVALID_PROFILE", false);
+  return pullMissionView(channel, robotId, storage, current, false);
+}
+
+/** Same paging/commit/finish flow, fixed synthetic identity, no upload queue. */
+export function pullFixtureMissions(channel: Pick<ProductChannel, "request">, storage: MissionStorage,
+  current: () => boolean = () => true) {
+  return pullMissionView(channel, "4242001", storage, current, true);
+}
+
+async function pullMissionView(channel: Pick<ProductChannel, "request">, robotId: string, storage: MissionStorage,
+  current: () => boolean, fixture: boolean): Promise<MissionCache> {
   const check = () => { if (!current()) throw new BleError("DISCONNECTED", "Progress transfer interrupted. Reconnect and retry."); };
   const saved = await storage.load();
   check();
+  if (saved && (!(fixture ? isFixtureMissionView(saved.view) : isMissionView(saved.view)) || saved.view.robotId !== robotId))
+    throw new ProductResponseError("STORAGE_FAILURE", true);
   let cached = saved?.view.robotId === robotId ? saved.view : undefined;
   async function begin() {
     return channel.request<Manifest>("sync.begin", {
@@ -114,7 +136,7 @@ export async function pullMissions(channel: Pick<ProductChannel, "request">, rob
       unlockedAdventures: entry.unlockedAdventures, missions: [...missions.values()] });
   }
   const next: MissionCache = { view: canonicalMissionView({ robotId, generation: manifest.generation, throughRevision: manifest.throughRevision, profiles }),
-    pendingCloud: profiles.map(p => p.profileId), cloudPending: true };
+    pendingCloud: fixture ? [] : profiles.map(p => p.profileId), cloudPending: !fixture };
   check();
   await storage.commit(next, saved);
   check();
@@ -127,6 +149,7 @@ export async function flushMissionCloud(channel: Pick<ProductChannel, "request">
   upload: (view: MissionView) => Promise<CloudReceipt[]>, current: () => boolean = () => true) {
   const saved = await storage.load();
   if (!saved?.cloudPending || !current()) return;
+  if (!isMissionView(saved.view)) throw new ProductResponseError("INVALID_PROFILE", false);
   const receipts = await upload(saved.view);
   if (!current()) return;
   const pending = new Set(saved.pendingCloud);

@@ -133,6 +133,38 @@ test("fixture capability cannot enter the normal companion connection", async ()
   assert.deepEqual(transport.requests.map(request => request.name), ["device.hello"]);
 });
 
+test("development fixture connects and finishes local sync without calling cloud upload", async t => {
+  const transport = new RobotTransport(request => {
+    const replies: Record<string, object> = {
+      "device.hello": { protocol: { major: 1, minor: 1 }, firmware: "fixture-sync-2",
+        capabilities: ["sync.fixture.v1", "profile.active", "profile.link", "sync.progress", "telemetry.status"] },
+      "device.getState": { activity: "idle", owner: "none", remoteConnected: false, robotBatteryPct: 0,
+        remoteBatteryPct: null, companion: { robotId: "4242001", name: "ELXIE Sync Fixture", generation: "1",
+          selectionRevision: "7", activeProfileId: "101" } },
+      "sync.begin": { syncId: "1", generation: "1", throughRevision: "7", profiles: [] },
+      "sync.finish": { statusStreaming: true },
+    };
+    const data = replies[request.name ?? ""];
+    assert.ok(data, request.name);
+    return { type: "res", ok: true, data };
+  });
+  const client = new ProtocolClient(transport, true);
+  t.after(() => client.disconnect());
+  await client.connect();
+  assert.equal(client.supportsProfileLink(), false);
+  let committed = false;
+  await client.syncMissions("4242001", {
+    async load() { return undefined; },
+    async commit(next) {
+      assert.equal(next.view.robotId, "4242001");
+      assert.equal(next.cloudPending, false);
+      committed = true;
+    },
+  }, undefined, async () => assert.fail("Fixture progress reached the cloud upload callback"));
+  assert.ok(committed);
+  assert.deepEqual(transport.requests.map(r => r.name), ["device.hello", "device.getState", "sync.begin", "sync.finish"]);
+});
+
 test("an unanswered product hello times out without sending a legacy request", async t => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const transport = new RobotTransport(() => undefined);

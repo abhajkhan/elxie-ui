@@ -1,3 +1,4 @@
+import { isFixtureMissionView, type MissionCache, type MissionStorage } from "../../ble/missionSync";
 import { isOlder, type FixtureSnapshot } from "./snapshot";
 import { fixtureRobotId } from "./bluetoothFixture";
 import { mockRobotId } from "./source";
@@ -58,4 +59,52 @@ export async function saveFixture(snapshot: FixtureSnapshot): Promise<void> {
   } finally {
     db.close();
   }
+}
+
+
+/** Companion fixture data never enters the production mission database or cloud queue. */
+export function companionFixtureStorage(generation = "1"): MissionStorage {
+  const key = JSON.stringify(["4242001", generation]);
+  function open(): Promise<IDBDatabase> {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open("elxie_companion_fixture_v1", 1);
+      req.onupgradeneeded = () => req.result.createObjectStore("missions");
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  function valid(data: MissionCache | undefined) {
+    return !data || (isFixtureMissionView(data.view) && data.view.generation === generation && data.cloudPending === false &&
+      Array.isArray(data.pendingCloud) && data.pendingCloud.length === 0);
+  }
+  return {
+    async load() {
+      const db = await open();
+      try {
+        return await new Promise<MissionCache | undefined>((resolve, reject) => {
+          const tx = db.transaction("missions");
+          const req = tx.objectStore("missions").get(key);
+          tx.oncomplete = () => valid(req.result) ? resolve(req.result) : reject(new Error("Invalid companion fixture cache."));
+          tx.onabort = tx.onerror = () => reject(tx.error ?? new Error("Could not read fixture cache."));
+        });
+      } finally { db.close(); }
+    },
+    async commit(next, previous) {
+      if (!valid(next)) throw new Error("Only local companion fixture progress belongs in this cache.");
+      const db = await open();
+      try {
+        await new Promise<void>((resolve, reject) => {
+          const tx = db.transaction("missions", "readwrite", { durability: "strict" });
+          const store = tx.objectStore("missions");
+          const req = store.get(key);
+          req.onsuccess = () => {
+            if (JSON.stringify(req.result) !== JSON.stringify(previous)) tx.abort();
+            else store.put(next, key);
+          };
+          tx.oncomplete = () => resolve();
+          tx.onabort = tx.onerror = () => reject(tx.error ?? new Error("Companion fixture cache changed; retry sync."));
+        });
+      } finally { db.close(); }
+    },
+  };
 }

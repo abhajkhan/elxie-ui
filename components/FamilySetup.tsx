@@ -21,6 +21,14 @@ const titles = {
   profiles: "Who’s playing?", add: "Add your child", home: "Home",
 };
 
+const fixtureFamily: Family = {
+  robotId: "4242001",
+  children: [
+    { childId: "fixture-maya", robotProfileId: "101", name: "Maya", card: "A", robotRegistration: "confirmed" },
+    { childId: "fixture-arun", robotProfileId: "202", name: "Arun", card: "B", robotRegistration: "confirmed" },
+  ],
+};
+
 async function requestFamily(options: RequestInit): Promise<Family> {
   const response = await fetch("/api/children", { cache: "no-store", ...options });
   const data = await response.json();
@@ -60,11 +68,13 @@ export default function FamilySetup({ parentId, home, children }: {
   const connected = ble.status === "connected";
   const connecting = ble.status === "connecting";
   const identity = ble.companion?.companion;
-  const activeChild = resolveActiveChild(family, identity);
+  const fixture = process.env.NODE_ENV === "development" && connected && identity?.robotId === fixtureFamily.robotId;
+  const displayFamily = fixture ? fixtureFamily : family;
+  const activeChild = resolveActiveChild(displayFamily, identity);
   const selection = identity ? `${identity.robotId}/${identity.generation}/${identity.selectionRevision}` : "";
   const currentStep = connected && existing && selection && selection !== seenSelection && step !== "loading" && step !== "add" && !busy ? "home" : step;
   const selectedChild = connected ? activeChild : family.children.find(child => child.childId === selectedId && child.robotRegistration === "confirmed") ?? null;
-  const prompt = connected ? ble.companionError ?? activeChildPrompt(family, identity) : null;
+  const prompt = connected ? ble.companionError ?? activeChildPrompt(displayFamily, identity) : null;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -211,6 +221,15 @@ export default function FamilySetup({ parentId, home, children }: {
           <p>ELXIE switched to {activeChild.name}.</p>
           <Button onClick={() => setDismissedSwitch(ble.companionSwitch)}>Continue</Button>
         </div>;
+
+  if (home && fixture) {
+    return children(<>
+      <p>Development fixture · Use USB serial to switch cards.</p>
+      {prompt && <p role="status">{prompt}</p>}
+      {switchPopup}
+      <ProfileHome family={displayFamily} selectedId={activeChild?.childId ?? null} />
+    </>);
+  }
 
   if (!home) {
     return <ExplorerContext.Provider value={selectedChild}>{prompt && <p role="status">{prompt}</p>}{switchPopup}{children(null)}</ExplorerContext.Provider>;

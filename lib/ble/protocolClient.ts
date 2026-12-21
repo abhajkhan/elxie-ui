@@ -6,7 +6,7 @@ import { ProductChannel } from "./productChannel";
 import { BleTransport } from "./transport";
 import { BleError, ProductResponseError, bleErrorCode } from "./errors";
 import { logBle } from "./diagnostics";
-import { pullMissions, flushMissionCloud, uploadMissionView, type MissionStorage, type MissionView, type CloudReceipt } from "./missionSync";
+import { pullFixtureMissions, pullMissions, flushMissionCloud, uploadMissionView, type MissionStorage, type MissionView, type CloudReceipt } from "./missionSync";
 
 export class ProtocolClient {
   private readonly product: ProductChannel;
@@ -22,9 +22,11 @@ export class ProtocolClient {
   onCompanionState: (state: CompanionState | null, switched: boolean) => void = () => {};
   onCompanionError: (error: unknown) => void = () => {};
 
-  constructor(private readonly transport = new BleTransport()) {
+  private fixture = false;
+
+  constructor(private readonly transport = new BleTransport(), private readonly allowFixture = false) {
     // One characteristic write per drive frame keeps steering latency down.
-    this.product = new ProductChannel((line, current, urgent) => transport.write(line, undefined, current, urgent));
+    this.product = new ProductChannel((line, current, urgent) => transport.write(line, this.fixture || (allowFixture && transport.getDeviceName() === "ELXIE Sync Fixture") ? 20 : undefined, current, urgent));
     this.ride = new FreeRide(this.product,
       process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_ELXIE_FREE_RIDE === "true");
 
@@ -50,7 +52,8 @@ export class ProtocolClient {
       this.product.open();
       const hello = await helloDevice(this.product);
       logBle("info", "handshake.accepted", { major: hello.protocol.major, minor: hello.protocol.minor });
-      if (hello.capabilities.includes("sync.fixture.v1")) {
+      this.fixture = hello.capabilities.includes("sync.fixture.v1");
+      if (this.fixture && (!this.allowFixture || !hello.capabilities.includes("profile.active"))) {
         throw new BleError("INVALID_RESPONSE", "Use the isolated Bluetooth fixture screen for this device");
       }
       let companion: CompanionState | undefined;
@@ -64,6 +67,9 @@ export class ProtocolClient {
             if (state) { this.rejectCompanion = undefined; resolve(state); }
           }, error => { this.rejectCompanion = undefined; this.onCompanionError(error); reject(error); });
         });
+      }
+      if (this.fixture && companion?.companion.robotId !== "4242001") {
+        throw new BleError("INVALID_RESPONSE", "Unexpected sync fixture identity");
       }
       await this.ride.connect(hello.capabilities, companion);
       this.capabilities = hello.capabilities;
@@ -80,7 +86,7 @@ export class ProtocolClient {
     }
   }
 
-  supportsProfileLink() { return this.isHandshakeComplete() && this.capabilities.includes("profile.link"); }
+  supportsProfileLink() { return !this.fixture && this.isHandshakeComplete() && this.capabilities.includes("profile.link"); }
 
   supportsMissionSync() { return this.isHandshakeComplete() && this.capabilities.includes("sync.progress"); }
 
@@ -91,6 +97,10 @@ export class ProtocolClient {
     const run = this.progressQueue.catch(() => {}).then(async () => {
       if (!this.supportsMissionSync()) throw new BleError("UNSUPPORTED", "This firmware does not advertise sync.progress.");
       if (!valid()) throw new ProductResponseError("INVALID_STATE", true);
+      if (this.fixture) {
+        await pullFixtureMissions(this.product, storage, valid);
+        return;
+      }
       await pullMissions(this.product, robotId, storage, valid);
       await flushMissionCloud(this.product, storage, upload, valid);
     });
@@ -128,6 +138,7 @@ export class ProtocolClient {
     this.isHandshakeDone = false;
     this.capabilities = [];
     this.robotId = null;
+    this.fixture = false;
     this.rejectCompanion?.(new BleError("DISCONNECTED", "ELXIE disconnected during state read"));
     this.rejectCompanion = undefined;
     this.stopCompanion?.();

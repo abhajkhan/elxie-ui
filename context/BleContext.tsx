@@ -6,8 +6,10 @@ import { bleErrorMessage } from "@/lib/ble/errors";
 import { BleError } from "@/lib/ble/errors";
 import { initialRide, type RideState } from "@/lib/ble/freeRide";
 import { ProtocolClient } from "@/lib/ble/protocolClient";
-import type { VmChannel } from "@/lib/ble/transport";
+import { BleTransport, type VmChannel } from "@/lib/ble/transport";
 import { useAuth } from "@clerk/nextjs";
+import { companionFixtureStorage } from "@/lib/robot/mockSync/cache";
+import { productionRobotId } from "@/lib/ble/missionSync";
 import { missionStorage } from "@/lib/ble/missionCache";
 import { missionSyncError, type MissionView } from "@/lib/ble/missionSync";
 
@@ -86,6 +88,19 @@ export function BleProvider({ children }: { children: ReactNode }) {
       running = true;
       let storage: ReturnType<typeof missionStorage> | undefined;
       try {
+        if (process.env.NODE_ENV === "development" && progressRobot === "4242001" && progressGeneration) {
+          storage = companionFixtureStorage(progressGeneration);
+          const saved = await storage.load();
+          if (cancelled) return;
+          setMissionParent(userId);
+          setMissionView(saved?.view ?? null);
+          const client = clientRef.current;
+          if (status !== "connected" || !client) return;
+          setMissionStatus("Syncing fixture progress…");
+          await client.syncMissions(progressRobot, storage, current);
+          if (!cancelled) setMissionStatus("Fixture progress saved on this device.");
+          return;
+        }
         // This hint selects an offline cache only; server pairing still gates every sync.
         let cachedRobot: string | null = null;
         try { cachedRobot = localStorage.getItem(`elxie_mission_robot_${userId}`); } catch {}
@@ -173,7 +188,8 @@ export function BleProvider({ children }: { children: ReactNode }) {
 
   const connect = useCallback(async () => {
     if (clientRef.current) return;
-    const client = new ProtocolClient();
+    const allowFixture = process.env.NODE_ENV === "development";
+    const client = new ProtocolClient(new BleTransport({ includeSyncFixture: allowFixture }), allowFixture);
     clientRef.current = client;
     setStatus("connecting");
     setConnectionLost(false);
@@ -265,7 +281,7 @@ export function BleProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const connection = useMemo<ConnectionSnapshot>(() => ({
-    missionView: missionParent === userId && (!progressRobot || missionView?.robotId === progressRobot) &&
+    missionView: missionParent === userId && (progressRobot ? missionView?.robotId === progressRobot : productionRobotId(missionView?.robotId)) &&
       (!progressGeneration || missionView?.generation === progressGeneration) ? missionView : null,
     missionStatus, retryMissionSync,
     profileLinkSupported, beginProfileLink, linkProfile,

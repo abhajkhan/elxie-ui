@@ -35,6 +35,7 @@ export class TestFixtureGatt extends EventTarget {
   advertiseCapability = true;
   revoked = false;
   notificationsStarted = false;
+  companionReply?: (request: { name: string; data: Record<string, unknown> }) => Record<string, unknown> | undefined;
   private partial = "";
   private readonly tx = new Characteristic();
   private readonly rx = new Characteristic(bytes => this.receive(bytes));
@@ -64,6 +65,15 @@ export class TestFixtureGatt extends EventTarget {
     },
   };
 
+  emit(name: string, data: object) {
+    this.notify({ v: 1, type: "event", name, data });
+  }
+
+  private notify(frame: object) {
+    const reply = new TextEncoder().encode(JSON.stringify(frame) + "\n");
+    for (let offset = 0; offset < reply.length; offset += 17) this.tx.notify(reply.subarray(offset, offset + 17));
+  }
+
   private receive(bytes: Uint8Array) {
     this.writeLengths.push(bytes.length);
     this.partial += new TextDecoder().decode(bytes);
@@ -79,7 +89,9 @@ export class TestFixtureGatt extends EventTarget {
 
     const [hello, begin, maya, arun, ack, expired, updatedBegin, updatedMaya] = frames.frames;
     let response: Response;
-    switch (request.name) {
+    const companion = this.companionReply?.(request);
+    if (companion) response = { v: 1, type: "res", id: request.id, ok: true, data: companion };
+    else switch (request.name) {
       case "device.hello":
         response = structuredClone(hello.response);
         if (!this.advertiseCapability && response.data) response.data.capabilities = [];
@@ -108,7 +120,6 @@ export class TestFixtureGatt extends EventTarget {
       v: 1, type: "res", id: request.id, ok: false, error: { code: "INVALID_STATE", retryable: false },
     };
     if (request.name === "device.hello") this.revoked = false;
-    const reply = new TextEncoder().encode(JSON.stringify({ ...response, id: request.id }) + "\n");
-    for (let offset = 0; offset < reply.length; offset += 17) this.tx.notify(reply.subarray(offset, offset + 17));
+    this.notify({ ...response, id: request.id });
   }
 }

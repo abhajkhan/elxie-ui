@@ -1,3 +1,6 @@
+import { ProductChannel } from "../../ble/productChannel";
+import { watchCompanionState, type CompanionState } from "../../ble/deviceState";
+import { pullFixtureMissions, type MissionStorage } from "../../ble/missionSync";
 import { BleTransport } from "../../ble/transport";
 import { isUint64, type FixturePage, type FixtureSource, type Transfer } from "./snapshot";
 
@@ -35,6 +38,13 @@ export class BluetoothFixture implements FixtureSource {
   private pending?: Pending;
   private transfer?: Transfer;
   private ready = false;
+  private capabilities: string[] = [];
+  private readonly product: ProductChannel;
+  private stopCompanion?: () => void;
+  private companionGeneration?: string;
+  private companionEpoch = 0;
+  onCompanionState: (state: CompanionState | null) => void = () => {};
+  onCompanionError: (error: unknown) => void = () => {};
   private nextPage = 0;
   private expiresAt = 0;
 
@@ -54,6 +64,7 @@ export class BluetoothFixture implements FixtureSource {
       skipVm: true,
     }),
   ) {
+    this.product = new ProductChannel((line, current, urgent) => transport.write(line, undefined, current, urgent));
     this.unsubscribe = transport.subscribeToMessages(this.receive);
     this.unsubscribeDisconnect = transport.onDisconnect(() => this.disconnect());
   }
@@ -61,6 +72,12 @@ export class BluetoothFixture implements FixtureSource {
   async connect() {
     try {
       this.ready = false;
+      this.companionEpoch++;
+      this.companionGeneration = undefined;
+      this.stopCompanion?.();
+      this.stopCompanion = undefined;
+      this.product.close();
+      this.capabilities = [];
       this.transfer = undefined; // A new hello invalidates the previous transfer.
       await this.transport.connect(deviceName, this.abort.signal);
       const data = await this.request("cmd", "device.hello", {
@@ -71,7 +88,27 @@ export class BluetoothFixture implements FixtureSource {
           !Array.isArray(data.capabilities) || !data.capabilities.includes(capability)) {
         throw new Error("This device did not advertise the supported ELXIE sync fixture.");
       }
+      this.capabilities = data.capabilities.filter((value): value is string => typeof value === "string");
+      this.product.open();
       this.ready = true;
+      if (this.supportsCompanion()) {
+        await new Promise<void>((resolve, reject) => {
+          this.stopCompanion = watchCompanionState(this.product, state => {
+            if (state && state.companion.robotId !== fixtureRobotId) {
+              const error = new Error("Companion state is not from the synthetic fixture.");
+              this.onCompanionError(error);
+              reject(error);
+              this.disconnect();
+              return;
+            }
+            const generation = state?.companion.generation;
+            if (this.companionGeneration !== generation) this.companionEpoch++;
+            this.companionGeneration = generation;
+            this.onCompanionState(state);
+            if (state) resolve();
+          }, error => { this.onCompanionError(error); reject(error); });
+        });
+      }
     } catch (err) {
       this.disconnect();
       throw err;
@@ -81,6 +118,11 @@ export class BluetoothFixture implements FixtureSource {
   disconnect() {
     if (this.abort.signal.aborted) return;
     this.ready = false;
+    this.companionEpoch++;
+    this.stopCompanion?.();
+    this.stopCompanion = undefined;
+    this.product.close();
+    this.onCompanionState(null);
     this.transfer = undefined;
     this.abort.abort();
     this.pending?.reject(new Error("Bluetooth fixture disconnected."));
@@ -88,6 +130,35 @@ export class BluetoothFixture implements FixtureSource {
     this.unsubscribeDisconnect();
     this.transport.disconnect();
     this.onDisconnected();
+  }
+
+  supportsCompanion() {
+    return this.ready && ["profile.active", "profile.link", "sync.progress", "telemetry.status"]
+      .every(cap => this.capabilities.includes(cap));
+  }
+
+  private requireCompanion() {
+    if (!this.supportsCompanion() || this.companionGeneration === undefined)
+      throw new Error("Connect to a companion-enabled sync fixture first.");
+  }
+
+  async beginProfileLink() {
+    this.requireCompanion();
+    return this.product.request<{ linkId: string; cardId: string }>("profile.beginLink");
+  }
+
+  async linkProfile(input: { linkId: string; profileId: string; name: string }, expectedCard: string) {
+    this.requireCompanion();
+    const result = await this.product.request<{ profileId: string; cardId: string }>("profile.link", input);
+    if (result.profileId !== input.profileId || result.cardId !== expectedCard)
+      throw new Error("The fixture linked a different child or card.");
+    return result;
+  }
+
+  syncCompanion(storage: MissionStorage) {
+    this.requireCompanion();
+    const epoch = this.companionEpoch;
+    return pullFixtureMissions(this.product, storage, () => this.ready && !this.abort.signal.aborted && epoch === this.companionEpoch);
   }
 
   async begin(): Promise<Transfer> {
@@ -163,6 +234,7 @@ export class BluetoothFixture implements FixtureSource {
   }
 
   private receive = (line: string) => {
+    this.product.receiveLine(line);
     const pending = this.pending;
     if (!pending) return;
 

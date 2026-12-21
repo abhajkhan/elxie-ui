@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { loadFixture, saveFixture, fixtureCacheKey } from "./cache";
+import { companionFixtureStorage, loadFixture, saveFixture, fixtureCacheKey } from "./cache";
+import type { MissionCache } from "../../ble/missionSync";
 import { fixtureRobotId } from "./bluetoothFixture";
 import { mockRobotId, mockSource } from "./source";
 import { pullFixture, type FixtureSnapshot } from "./snapshot";
@@ -54,6 +55,69 @@ function indexedDbDouble() {
   };
 }
 const settle = () => new Promise<void>(resolve => setImmediate(resolve));
+
+test("companion fixture cache commits atomically, isolates generations and rejects real/cloud records", async t => {
+  const saved = new Map<string, MissionCache>();
+  let finish: (() => void) | undefined;
+  let abortNext = false;
+  const factory = { open(name: string) {
+    assert.equal(name, "elxie_companion_fixture_v1");
+    const db = {
+      close() {},
+      transaction(store: string, mode?: string) {
+        assert.equal(store, "missions");
+        const tx = {
+          oncomplete: () => {}, onabort: () => {}, onerror: () => {}, error: null,
+          abort() { queueMicrotask(() => tx.onabort()); },
+          objectStore() { return {
+            get(key: string) {
+              const req = { result: saved.get(key), onsuccess: () => {} };
+              queueMicrotask(() => { req.onsuccess(); if (mode !== "readwrite") tx.oncomplete(); });
+              return req;
+            },
+            put(value: MissionCache, key: string) {
+              finish = () => {
+                finish = undefined;
+                if (abortNext) { abortNext = false; tx.abort(); }
+                else { saved.set(key, structuredClone(value)); tx.oncomplete(); }
+              };
+            },
+          }; },
+        };
+        return tx;
+      },
+    };
+    const req = { result: db, onsuccess: () => {} };
+    queueMicrotask(() => req.onsuccess());
+    return req;
+  } } as unknown as IDBFactory;
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
+  Object.defineProperty(globalThis, "indexedDB", { configurable: true, value: factory });
+  t.after(() => { if (previous) Object.defineProperty(globalThis, "indexedDB", previous); else Reflect.deleteProperty(globalThis, "indexedDB"); });
+  const cache = companionFixtureStorage();
+  const initial: MissionCache = { view: { robotId: "4242001", generation: "1", throughRevision: "7", profiles: [] },
+    pendingCloud: [], cloudPending: false };
+  let completed = false;
+  const write = cache.commit(initial, undefined).then(() => { completed = true; });
+  await settle();
+  assert.equal(completed, false);
+  assert.equal(saved.size, 0);
+  assert.ok(finish); finish();
+  await write;
+  assert.deepEqual(await cache.load(), initial);
+  assert.equal(await companionFixtureStorage("2").load(), undefined);
+  abortNext = true;
+  const changed = { ...initial, view: { ...initial.view, throughRevision: "8" } };
+  const failed = assert.rejects(cache.commit(changed, initial), /changed; retry/);
+  await settle();
+  assert.ok(finish); finish();
+  await failed;
+  assert.deepEqual(await cache.load(), initial);
+  await assert.rejects(cache.commit(changed, undefined), /changed; retry/);
+  await assert.rejects(cache.commit({ ...initial, cloudPending: true }, initial), /Only local/);
+  await assert.rejects(cache.commit({ ...initial, view: { ...initial.view, robotId: "real" } }, initial), /Only local/);
+  await assert.rejects(cache.commit({ ...initial, view: { ...initial.view, generation: "2" } }, initial), /Only local/);
+});
 
 test("fixture IndexedDB commits the complete snapshot before ack; abort and stale writes preserve it", async t => {
   const db = indexedDbDouble();

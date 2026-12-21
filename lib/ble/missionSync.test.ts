@@ -5,7 +5,7 @@ import invalid from "@elxie/product-contract/invalid.json";
 import { ProductChannel } from "./productChannel";
 import { validFrame } from "./product";
 import { ProductResponseError } from "./errors";
-import { pullMissions, flushMissionCloud, isMissionView, missionSyncError, type MissionCache, type MissionStorage } from "./missionSync";
+import { pullFixtureMissions, isFixtureMissionView, pullMissions, flushMissionCloud, isMissionView, missionSyncError, type MissionCache, type MissionStorage } from "./missionSync";
 
 const record = (missionId = "1.1", revision = "9007199254740993") => ({ missionId, revision, bestStars: 3,
   objectives: { completion: false, anotherApproach: true, bonus: false } });
@@ -45,6 +45,36 @@ function robot(profiles = [entry("101", "snapshot", 2), entry("202")]) {
   return { channel, requests, manifest, intercept(fn: typeof onRequest) { onRequest = fn; } };
 }
 const receipts = (cache: MissionCache) => cache.view.profiles.map(p => ({ generation: cache.view.generation, profileId: p.profileId, throughRevision: p.revision }));
+
+test("companion fixture shares sync ordering but keeps synthetic views local and rejects production uploads", async () => {
+  const db = memory();
+  const r = robot();
+  r.intercept(name => { if (name === "sync.finish") assert.equal(db.data?.view.profiles.length, 2); });
+  const result = await pullFixtureMissions(r.channel, db.storage);
+  assert.equal(result.view.robotId, "4242001");
+  assert.equal(isFixtureMissionView(result.view), true);
+  assert.equal(isMissionView(result.view), false);
+  assert.deepEqual(result.pendingCloud, []);
+  assert.equal(result.cloudPending, false);
+  assert.equal(r.requests.at(-1)?.name, "sync.finish");
+  await assert.rejects(pullMissions(r.channel, "4242001", db.storage), /INVALID_PROFILE/);
+  const poisoned = memory({ ...result, cloudPending: true, pendingCloud: ["101"] });
+  await assert.rejects(flushMissionCloud(r.channel, poisoned.storage, async () => {
+    assert.fail("Fixture data reached upload callback");
+  }), /INVALID_PROFILE/);
+  assert.equal(r.requests.some(r => r.name === "sync.ackCloud"), false);
+});
+
+test("fixture cache cannot be used as production progress or lose its complete view on interrupted paging", async () => {
+  const db = memory();
+  const first = await pullFixtureMissions(robot().channel, db.storage);
+  await assert.rejects(pullMissions(robot().channel, "robot", db.storage), /STORAGE_FAILURE/);
+  const r = robot();
+  r.intercept((name, data) => { if (name === "sync.page" && data.profileId === "202") throw new Error("interrupted"); });
+  await assert.rejects(pullFixtureMissions(r.channel, db.storage), /write sync.page/);
+  assert.deepEqual(db.data, first);
+  assert.equal(r.requests.some(r => r.name === "sync.finish"), false);
+});
 
 test("first sync pages each manifest child in order, commits the full roster before finish and preserves explicit marks", async () => {
   const db = memory(); const r = robot();

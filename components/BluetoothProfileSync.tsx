@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { BluetoothFixture, fixtureRobotId } from "@/lib/robot/mockSync/bluetoothFixture";
-import { loadFixture, saveFixture } from "@/lib/robot/mockSync/cache";
+import { companionFixtureStorage, loadFixture, saveFixture } from "@/lib/robot/mockSync/cache";
 import { pullFixture, type FixtureSnapshot } from "@/lib/robot/mockSync/snapshot";
+import type { CompanionState } from "@/lib/ble/deviceState";
+import type { MissionCache } from "@/lib/ble/missionSync";
 import FixtureSnapshotView from "./FixtureSnapshotView";
 import { Button, Card, SectionHeading } from "./ui/primitives";
 
@@ -14,6 +16,12 @@ export default function BluetoothProfileSync() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(true);
   const [connected, setConnected] = useState(false);
+  const [companion, setCompanion] = useState<CompanionState | null>(null);
+  const [missions, setMissions] = useState<MissionCache>();
+  const [profileId, setProfileId] = useState("101");
+  const [profileName, setProfileName] = useState("Maya");
+  const [pendingLink, setPendingLink] = useState<{ linkId: string; cardId: string }>();
+  const storage = useRef(companionFixtureStorage());
 
   useEffect(() => {
     let disposed = false;
@@ -26,6 +34,10 @@ export default function BluetoothProfileSync() {
     }).finally(() => {
       if (!disposed) setBusy(false);
     });
+
+    storage.current.load().then(saved => {
+      if (!disposed) setMissions(saved);
+    }).catch(() => { if (!disposed) setError("Couldn’t open the companion fixture cache."); });
 
     return () => {
       disposed = true;
@@ -49,6 +61,14 @@ export default function BluetoothProfileSync() {
           setConnected(false);
           setStatus("Bluetooth fixture offline.");
         });
+        fixture.onCompanionState = state => {
+          setCompanion(state);
+          if (state) {
+            storage.current = companionFixtureStorage(state.companion.generation);
+            setMissions(saved => saved?.view.generation === state.companion.generation ? saved : undefined);
+          }
+        };
+        fixture.onCompanionError = err => setError(err instanceof Error ? err.message : "Companion state unavailable.");
         client.current = fixture;
         await fixture.connect();
         setConnected(true);
@@ -56,6 +76,12 @@ export default function BluetoothProfileSync() {
       }
       if (!fixture) throw new Error("Connect to ELXIE Sync Fixture first.");
 
+      if (fixture.supportsCompanion()) {
+        if (action === "interrupt") throw new Error("Use disconnect to interrupt a companion transfer.");
+        setMissions(await fixture.syncCompanion(storage.current));
+        setStatus("Companion sync complete · All linked children saved locally. No cloud upload.");
+        return;
+      }
       await pullFixture(fixture, { save: async saved => {
         await saveFixture(saved);
         setSnapshot(saved);
@@ -73,14 +99,63 @@ export default function BluetoothProfileSync() {
     }
   }
 
+  async function link(action: "begin" | "commit") {
+    setBusy(true);
+    setError("");
+    try {
+      const fixture = client.current;
+      if (!fixture) throw new Error("Connect to the fixture first.");
+      if (action === "begin") {
+        setPendingLink(await fixture.beginProfileLink());
+        setStatus("Virtual card read. Enter a fictional child ID and name, then save the link.");
+      } else {
+        if (!pendingLink) throw new Error("Read a virtual card first.");
+        await fixture.linkProfile({ linkId: pendingLink.linkId, profileId, name: profileName }, pendingLink.cardId);
+        setPendingLink(undefined);
+        setMissions(await fixture.syncCompanion(storage.current));
+        setStatus("Fictional child linked and companion progress saved locally.");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn’t link the fixture profile.");
+    } finally { setBusy(false); }
+  }
+
   return <Card className="elxie-stack">
     <SectionHeading title="Bluetooth profile sync" description="Read fictional profiles from the ELXIE Sync Fixture over Bluetooth." />
     {error ? <p role="alert">{error}{snapshot && " Showing the last complete snapshot."}</p>
       : <p role="status">{status}</p>}
-    {snapshot && <FixtureSnapshotView snapshot={snapshot} />}
+    {snapshot && !companion && <FixtureSnapshotView snapshot={snapshot} />}
+    {companion && <p>Active fixture child: {companion.companion.activeProfileId ?? "None"}
+      {" · "}Robot {companion.companion.robotId}{" · "}Generation {companion.companion.generation}</p>}
+    {missions && <div>
+      <p>Saved companion progress · revision {missions.view.throughRevision}</p>
+      {missions.view.profiles.map(profile => <div key={profile.profileId}>
+        <strong>Child {profile.profileId}</strong>
+        <p>Unlocked adventures: {profile.unlockedAdventures.join(", ") || "None"}</p>
+        {profile.missions.length === 0 && <p>No earned mission progress.</p>}
+        {profile.missions.map(mission => <p key={mission.missionId}>
+          Mission {mission.missionId}: {mission.bestStars} stars
+          {mission.objectives.completion && " · Completion"}
+          {mission.objectives.anotherApproach && " · Another approach"}
+          {mission.objectives.bonus && " · Bonus"}
+        </p>)}
+      </div>)}
+    </div>}
+    {connected && companion && <div className="elxie-stack">
+      <p>Link fictional children using an unallocated virtual card. Select cards through USB serial.</p>
+      <label>Test child ID <input value={profileId} inputMode="numeric" maxLength={10}
+        onChange={event => setProfileId(event.target.value)} disabled={busy} /></label>
+      <label>Test child name <input value={profileName} maxLength={14}
+        onChange={event => setProfileName(event.target.value)} disabled={busy} /></label>
+      <Button disabled={busy} onClick={() => void link("begin")}>Read virtual card</Button>
+      {pendingLink && <>
+        <p>Pending card: {pendingLink.cardId}</p>
+        <Button disabled={busy || !profileId || !profileName} onClick={() => void link("commit")}>Save fictional child link</Button>
+      </>}
+    </div>}
     {connected ? <>
       <Button disabled={busy} onClick={() => void sync("pull")}>Pull Bluetooth snapshot</Button>
-      <Button variant="outline" disabled={busy} onClick={() => void sync("interrupt")}>Disconnect after first page</Button>
+      {!companion && <Button variant="outline" disabled={busy} onClick={() => void sync("interrupt")}>Disconnect after first page</Button>}
       <Button variant="outline" disabled={busy} onClick={() => { setError(""); client.current?.disconnect(); }}>Disconnect fixture</Button>
     </> : <Button disabled={busy} onClick={() => void sync("connect")}>Connect and sync fixture</Button>}
   </Card>;
