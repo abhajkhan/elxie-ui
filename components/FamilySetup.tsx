@@ -87,7 +87,10 @@ export default function FamilySetup({ parentId, home, children }: {
   const currentStep = connected && selection && selection !== seenSelection && step !== "loading" && step !== "add" && !busy
     ? (selectionKind === "none" && !fixture ? "add" : "home") : step;
   const selectedChild = connected ? activeChild : family.children.find(child => child.childId === selectedId && child.robotRegistration === "confirmed") ?? null;
-  const prompt = connected ? ble.companionError ?? activeChildPrompt(displayFamily, identity) : null;
+  // Connect resolves only after the state read when profile.active is advertised, so a
+  // connected robot without companion state is firmware without child-profile support.
+  const prompt = connected ? ble.companionError ?? (identity ? activeChildPrompt(displayFamily, identity)
+    : `This ELXIE${ble.firmwareVersion ? ` (firmware ${ble.firmwareVersion})` : ""} doesn’t report child profiles. Connect the robot running the updated firmware, or update this one.`) : null;
 
   useEffect(() => {
     const controller = new AbortController();
