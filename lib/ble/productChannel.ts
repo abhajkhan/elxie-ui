@@ -1,6 +1,6 @@
 import { encode, fitsFrame, object, validFrame } from "./product";
 import { BleError, bleErrorCode, ProductResponseError } from "./errors";
-import { logBle } from "./diagnostics";
+import { logBle, logRaw } from "./diagnostics";
 
 type Write = (line: string, current: () => boolean, urgent: boolean) => Promise<void>;
 type Payload = Record<string, unknown>;
@@ -64,6 +64,7 @@ export class ProductChannel {
         new BleError("REQUEST_TIMEOUT", `${name} timed out`)), options.timeoutMs ?? 4000);
       this.pending.set(id, { name, timer, startedAt: performance.now(), resolve: resolve as Pending["resolve"], reject });
       logBle("debug", "request.sent", { operation: name, requestId: id });
+      logRaw("TX", line);
       const current = () => this.pending.has(id) && (options.current?.() ?? true);
       const writeFailed = (error: unknown) => fail(bleErrorCode(error) === "UNEXPECTED"
         ? new BleError("WRITE_FAILED", `Could not write ${name}`) : error);
@@ -78,7 +79,9 @@ export class ProductChannel {
   async sendStream(name: string, data: object, current: () => boolean) {
     if (!this.active) throw new BleError("DISCONNECTED", "ELXIE disconnected");
     const epoch = this.connectionEpoch;
-    await this.write(encode(name, data), () => this.active && this.connectionEpoch === epoch && current(), false);
+    const line = encode(name, data);
+    logRaw("TX", line);
+    await this.write(line, () => this.active && this.connectionEpoch === epoch && current(), false);
   }
 
   subscribe<T = Payload>(name: string, callback: (data: T) => void) {
@@ -93,6 +96,7 @@ export class ProductChannel {
   }
 
   receiveLine(line: string): IncomingLine {
+    logRaw("RX", line);
     if (!fitsFrame(line)) return this.rejectLine("FRAME_TOO_LARGE");
     let frame: unknown;
     try {
