@@ -213,6 +213,11 @@ export default function ControlPanel() {
                 <div><dt>Distance</dt><dd>{frontDistance == null ? "—" : frontDistance + " cm"}</dd></div>
               </dl>
             </div>
+            <dl className="elxie-caption" aria-label="Motion and touch readings">
+              <div><dt>Sudden motion</dt><dd>{mock ? (mock.suddenMotion ? "Detected" : "None")
+                : sensors?.motionValid ? (sensors.suddenMotion ? "Detected" : "None") : "—"}</dd></div>
+              <div><dt>Touch</dt><dd>{sensors ? (sensors.touchActive ? "Active" : "Inactive") : "—"}</dd></div>
+            </dl>
             {isConnected && !productDriving &&
               <p className="elxie-caption">Use the robot’s remote to drive. App sensor readings are available during app control.</p>}
             {productDriving && rideState.stale && <p className="elxie-caption">Sensor readings are stale.</p>}

@@ -41,6 +41,8 @@ type ControlSnapshot = {
   steer: (dx: number, dy: number) => void;
   releaseSteering: () => void;
   pauseForExit: () => Promise<void> | undefined;
+  openRidePage: () => void;
+  closeRidePage: () => void;
   resumeRide: () => void;
   leaveRide: () => void;
   setLedColor: (r: number, g: number, b: number) => Promise<void>;
@@ -60,6 +62,7 @@ export function BleProvider({ children }: { children: ReactNode }) {
   const [missionAttempt, setMissionAttempt] = useState(0);
   const retryMissionSync = useCallback(() => setMissionAttempt(n => n + 1), []);
   const clientRef = useRef<ProtocolClient | null>(null);
+  const ridePageOpen = useRef(false);
   const [profileLinkSupported, setProfileLinkSupported] = useState(false);
   const [companion, setCompanion] = useState<CompanionState | null>(null);
   const [companionSwitch, setCompanionSwitch] = useState(0);
@@ -203,6 +206,7 @@ export function BleProvider({ children }: { children: ReactNode }) {
         client.disconnect();
         return;
       }
+      if (ridePageOpen.current) client.ride.openPage();
       ready = true;
       setInfo(device);
       setProfileLinkSupported(client.supportsProfileLink());
@@ -231,6 +235,14 @@ export function BleProvider({ children }: { children: ReactNode }) {
   const steer = useCallback((dx: number, dy: number) => clientRef.current?.ride.steer(dx, dy), []);
   const releaseSteering = useCallback(() => clientRef.current?.ride.releaseSteering(), []);
   const pauseForExit = useCallback(() => clientRef.current?.ride.pauseForExit(), []);
+  const openRidePage = useCallback(() => {
+    ridePageOpen.current = true;
+    clientRef.current?.ride.openPage();
+  }, []);
+  const closeRidePage = useCallback(() => {
+    ridePageOpen.current = false;
+    clientRef.current?.ride.closePage();
+  }, []);
   const resumeRide = useCallback(() => clientRef.current?.ride.resume(), []);
   const leaveRide = useCallback(() => clientRef.current?.ride.leave(), []);
 
@@ -265,8 +277,8 @@ export function BleProvider({ children }: { children: ReactNode }) {
     robot: robotBatteryPct, remote: remoteBatteryPct,
   }), [robotBatteryPct, remoteBatteryPct]);
   const control = useMemo<ControlSnapshot>(() => ({
-    status, rideState, confirmControl, steer, releaseSteering, pauseForExit, resumeRide, leaveRide, setLedColor, honk,
-  }), [status, rideState, confirmControl, steer, releaseSteering, pauseForExit, resumeRide, leaveRide, setLedColor, honk]);
+    status, rideState, confirmControl, steer, releaseSteering, pauseForExit, openRidePage, closeRidePage, resumeRide, leaveRide, setLedColor, honk,
+  }), [status, rideState, confirmControl, steer, releaseSteering, pauseForExit, openRidePage, closeRidePage, resumeRide, leaveRide, setLedColor, honk]);
 
   return <ConnectionContext.Provider value={connection}>
     <BatteryContext.Provider value={battery}>

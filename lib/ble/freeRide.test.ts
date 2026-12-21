@@ -56,6 +56,7 @@ function simulation(enabled = true, onDrive?: () => Promise<void> | undefined) {
   for (const item of valid) {
     if (!item.since && item.to && item.frame.ok) replies.set(item.to, item.frame.data!);
   }
+  replies.set("telemetry.unsubscribe", {});
   replies.set("feedback.honk", {});
   replies.set("feedback.setLedColor", {});
   const product = new ProductChannel(async (raw, current, urgent) => {
@@ -219,6 +220,8 @@ test("old samples, invalid readings, stop, owner loss and disconnect", async t =
   assert.equal(sim.state.remoteBatteryPct, 55);
   emit("sensor telemetry");
   assert.equal(Boolean(sim.state.sensors), false);
+  ride.openPage();
+  await new Promise(resolve => setImmediate(resolve));
   await ride.confirmControl("app");
   emit("sensor telemetry, no echo and no magnetometer");
   assert.equal(sim.state.sensors?.distanceMm, null);
@@ -520,4 +523,208 @@ test("leaving while an acquire is pending cannot activate the joystick", async t
   assert.equal(await request, false);
   assert.equal(sim.state.driving, false);
   assert.deepEqual(sim.names().slice(-2), ["control.release", "device.getState"]);
+});
+
+const flush = () => new Promise(resolve => setImmediate(resolve));
+const sensorFrame = (seq = 1, fields = {}) => ({
+  v: 1, type: "stream", name: "telemetry.sensors", data: {
+    seq, uptimeMs: seq * 200, distanceMm: 420, distanceValid: true,
+    headingDeg: 90, headingValid: true, obstacleFrontLeft: true, obstacleFrontRight: false,
+    suddenMotion: true, motionValid: true, touchActive: true, sampleAgeMs: 0, ...fields,
+  },
+});
+const sensorRequests = (sim: ReturnType<typeof simulation>) => sim.sent.filter(frame =>
+  frame.name.startsWith("telemetry.") && (frame.data.groups as string[])?.includes("sensors"));
+
+test("sensors follow page entry, pending, grant, stop, loss, reacquisition and page exit", async t => {
+  const sim = simulation();
+  t.after(sim.disconnect);
+  await sim.connect();
+  assert.deepEqual(sensorRequests(sim), []);
+  sim.replies.set("telemetry.subscribe", { granted: [], pending: ["sensors"] });
+  sim.ride.openPage();
+  sim.ride.openPage();
+  await flush();
+  assert.equal(sensorRequests(sim).length, 1);
+  assert.deepEqual(sensorRequests(sim)[0].data, { groups: ["sensors"] });
+  assert.equal(sim.state.sensorSubscription, "pending");
+  sim.receive(sensorFrame());
+  assert.equal(Boolean(sim.state.sensors), false);
+  await sim.ride.confirmControl("app");
+  assert.equal(sim.state.sensorSubscription, "granted");
+  sim.receive(sensorFrame());
+  assert.equal(sim.state.sensors?.touchActive, true);
+  assert.equal(sim.state.sensors?.obstacleFrontLeft, true);
+  assert.equal(sim.state.sensors?.obstacleFrontRight, false);
+  await sim.ride.stop();
+  sim.receive(sensorFrame(2));
+  assert.equal(sim.state.sensors?.seq, 2); // Universal stop retains control.
+  sim.receive({ v: 1, type: "event", name: "control.ownerChanged", data: { owner: "remote", reason: "sessionExpired" } });
+  assert.equal(sim.state.sensorSubscription, "pending");
+  assert.equal(Boolean(sim.state.sensors), false);
+  sim.receive(sensorFrame(3));
+  assert.equal(Boolean(sim.state.sensors), false);
+  await sim.ride.confirmControl("app");
+  sim.receive(sensorFrame(3));
+  assert.equal(sim.state.sensors?.seq, 3);
+  await sim.ride.confirmControl("remote");
+  assert.equal(sim.state.sensorSubscription, "pending");
+  assert.equal(Boolean(sim.state.sensors), false);
+  sim.ride.closePage();
+  sim.ride.closePage();
+  await flush();
+  assert.equal(sim.state.sensorSubscription, "off");
+  assert.deepEqual(sensorRequests(sim).map(frame => frame.name), ["telemetry.subscribe", "telemetry.unsubscribe"]);
+  assert.deepEqual(sensorRequests(sim)[1].data, { groups: ["sensors"] });
+});
+
+test("page opened before connection and reconnect subscribes only while still open", async t => {
+  const sim = simulation();
+  t.after(sim.disconnect);
+  sim.ride.openPage();
+  assert.equal(sim.sent.length, 0);
+  await sim.connect();
+  await flush();
+  assert.equal(sensorRequests(sim).length, 1);
+  sim.disconnect();
+  sim.ride.closePage();
+  assert.equal(sensorRequests(sim).length, 1); // No unsubscribe on a dead connection.
+  await sim.reconnect();
+  assert.equal(sensorRequests(sim).length, 1);
+  sim.ride.openPage();
+  await flush();
+  sim.disconnect();
+  await sim.reconnect();
+  await flush();
+  assert.equal(sensorRequests(sim).filter(frame => frame.name === "telemetry.subscribe").length, 3);
+  assert.equal(Boolean(sim.state.sensors), false);
+  assert.equal(sim.state.sensorSubscription, "pending");
+  sim.ride.closePage();
+  await flush();
+});
+
+test("late subscribe acknowledgement cannot revive a closed page; reopening handles a granted group", async t => {
+  const sim = simulation();
+  t.after(sim.disconnect);
+  await sim.connect();
+  await sim.ride.confirmControl("app");
+  sim.replies.delete("telemetry.subscribe");
+  sim.ride.openPage();
+  const subscribe = sim.sent.at(-1)! as typeof sim.sent[number] & { id: string };
+  sim.ride.closePage();
+  sim.receive({ v: 1, type: "res", id: subscribe.id, ok: true, data: { granted: ["sensors"], pending: [] } });
+  await flush();
+  sim.receive(sensorFrame());
+  assert.equal(sim.state.sensorSubscription, "off");
+  assert.equal(Boolean(sim.state.sensors), false);
+  sim.replies.set("telemetry.subscribe", { granted: ["sensors"], pending: [] });
+  sim.ride.openPage();
+  await flush();
+  assert.equal(sim.state.sensorSubscription, "granted");
+  sim.receive(sensorFrame());
+  assert.equal(sim.state.sensors?.distanceMm, 420);
+  sim.ride.closePage();
+  sim.receive(sensorFrame(2));
+  assert.equal(Boolean(sim.state.sensors), false);
+});
+
+test("sensor validity, nulls, age boundary and silence never expose invalid zeros or stale booleans", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const sim = simulation();
+  t.after(sim.disconnect);
+  await sim.connect();
+  sim.ride.openPage();
+  await flush();
+  await sim.ride.confirmControl("app");
+  sim.receive(sensorFrame(1, { distanceMm: 0, distanceValid: false, headingDeg: 0, headingValid: false, motionValid: false }));
+  assert.equal(sim.state.sensors?.distanceMm, null);
+  assert.equal(sim.state.sensors?.headingDeg, null);
+  assert.equal(sim.state.sensors?.suddenMotion, false);
+  assert.equal(sim.state.sensors?.motionValid, false);
+  assert.equal(sim.state.sensors?.touchActive, true); // Independent of magnetometer/motion/echo.
+  assert.equal(sim.state.sensors?.obstacleFrontLeft, true);
+  sim.receive(sensorFrame(2, { distanceMm: null, headingDeg: null }));
+  assert.equal(sim.state.sensors?.distanceMm, null);
+  assert.equal(sim.state.sensors?.headingDeg, null);
+  sim.receive(sensorFrame(3, { distanceMm: 0, headingDeg: 0, touchActive: false, suddenMotion: false, sampleAgeMs: 599 }));
+  assert.equal(sim.state.sensors?.distanceMm, 0); // Real, valid zeros remain meaningful.
+  assert.equal(sim.state.sensors?.headingDeg, 0);
+  assert.equal(sim.state.sensors?.touchActive, false);
+  assert.equal(sim.state.stale, false);
+  t.mock.timers.tick(1);
+  assert.equal(Boolean(sim.state.sensors), false);
+  assert.equal(sim.state.stale, true);
+  sim.receive(sensorFrame(4, { sampleAgeMs: 600 }));
+  assert.equal(Boolean(sim.state.sensors), false);
+  sim.receive(sensorFrame(5, { sampleAgeMs: 10000 }));
+  assert.equal(Boolean(sim.state.sensors), false);
+  sim.receive(sensorFrame(6));
+  assert.equal(sim.state.stale, false);
+  sim.receive(sensorFrame(5));
+  assert.equal(sim.state.sensors?.seq, 6);
+  t.mock.timers.tick(600);
+  assert.equal(Boolean(sim.state.sensors), false);
+  assert.equal(sim.state.stale, true);
+});
+
+test("sensor group remains independent before and after the P3 automatic status gate", async t => {
+  const sim = simulation();
+  t.after(sim.disconnect);
+  const hello = sim.replies.get("device.hello") as { capabilities: string[] };
+  sim.replies.set("device.hello", { ...hello, capabilities: [...hello.capabilities, "sync.progress"] });
+  await sim.connect();
+  assert.ok(!sim.names().includes("telemetry.subscribe"));
+  sim.ride.openPage();
+  await flush();
+  assert.equal(sim.state.sensorSubscription, "pending");
+  await sim.ride.confirmControl("app");
+  sim.receive(sensorFrame());
+  assert.equal(sim.state.sensors?.seq, 1); // No sync.finish or status needed.
+  sim.receive(valid.find(item => item.note === "status telemetry")!.frame);
+  assert.equal(sim.state.robotBatteryPct, 76);
+  sim.ride.closePage();
+  await flush();
+  const status = valid.find(item => item.note === "status telemetry")!.frame;
+  sim.receive({ ...status, data: { ...status.data, seq: 1001, uptimeMs: 999999, robotBatteryPct: 75 } });
+  assert.equal(sim.state.robotBatteryPct, 75);
+  assert.equal(Boolean(sim.state.sensors), false);
+  assert.ok(sim.sent.filter(frame => frame.name.startsWith("telemetry.")).every(frame =>
+    JSON.stringify(frame.data.groups) === JSON.stringify(["sensors"])));
+  assert.ok(!sim.names().includes("sync.finish"));
+});
+
+test("sensor subscription failure does not revoke control or authorize sensor delivery", async t => {
+  const sim = simulation();
+  t.after(sim.disconnect);
+  await sim.connect();
+  await sim.ride.confirmControl("app");
+  sim.errors.set("telemetry.subscribe", "INVALID_STATE");
+  sim.ride.openPage();
+  await flush();
+  assert.equal(sim.state.sensorSubscription, "off");
+  assert.equal(sim.state.driving, true);
+  assert.match(sim.state.error!, /Sensor subscription/);
+  sim.receive(sensorFrame());
+  assert.equal(Boolean(sim.state.sensors), false);
+  sim.ride.closePage();
+  await flush();
+  assert.equal(sim.names().at(-1), "telemetry.unsubscribe");
+  assert.ok(!sim.names().includes("control.release"));
+});
+
+test("late unsubscribe failure from the old page cannot overwrite the reopened sensor state", async t => {
+  const sim = simulation();
+  t.after(sim.disconnect);
+  await sim.connect();
+  sim.ride.openPage();
+  await flush();
+  sim.replies.delete("telemetry.unsubscribe");
+  sim.ride.closePage();
+  const unsubscribe = sim.sent.at(-1)! as typeof sim.sent[number] & { id: string };
+  sim.ride.openPage();
+  await flush();
+  sim.receive({ v: 1, type: "res", id: unsubscribe.id, ok: false, error: { code: "INVALID_STATE", retryable: false } });
+  await flush();
+  assert.equal(sim.state.error, null);
+  assert.equal(sim.state.sensorSubscription, "pending");
 });

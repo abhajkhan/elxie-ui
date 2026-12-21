@@ -13,12 +13,13 @@ type Sensors = Sample & {
 
 export type RideState = DeviceState & {
   capabilities: string[]; sensors: Sensors | null; stale: boolean;
+  sensorSubscription: "off" | "pending" | "granted";
   enabled: boolean; driving: boolean; exited: boolean; busy: boolean; reset: number; error: string | null;
 };
 const unavailable = { robotBatteryPct: null, remoteBatteryPct: null, remoteConnected: null };
 export const initialRide: RideState = {
   ...unavailable, activity: "idle", owner: "none", capabilities: [], sensors: null,
-  stale: false, enabled: false, driving: false, exited: false, busy: false, reset: 0, error: null,
+  stale: false, sensorSubscription: "off", enabled: false, driving: false, exited: false, busy: false, reset: 0, error: null,
 };
 
 const SENSOR_TTL = 600; // Three missed 5 Hz periods.
@@ -43,6 +44,10 @@ export class FreeRide {
   private sendingColor = false;
   private connected = false;
   private paused = false;
+  private pageOpen = false;
+  private sensorSubscribed = false;
+  private sensorAccepted = false;
+  private sensorRevision = 0;
   onChange: (state: RideState) => void = () => {};
 
   constructor(private channel: ProductChannel, private allowControl: boolean) {
@@ -65,12 +70,18 @@ export class FreeRide {
       if (this.freshSample("telemetry.status", data)) this.battery(data, data.remoteBatteryAgeMs);
     });
     channel.subscribe<Sensors>("telemetry.sensors", sensors => {
-      if (!this.freshSample("telemetry.sensors", sensors) || !this.session) return;
+      if (!this.pageOpen || !this.sensorAccepted || !this.session ||
+        this.state.activity !== "freeRide" || this.state.owner !== "app" ||
+        !this.freshSample("telemetry.sensors", sensors)) return;
       clearTimeout(this.sensorTimer);
       const remaining = SENSOR_TTL - sensors.sampleAgeMs;
       const expire = () => this.update({ sensors: null, stale: true });
       if (remaining <= 0) return expire();
-      this.update({ sensors, stale: false });
+      this.update({ sensors: { ...sensors,
+        distanceMm: sensors.distanceValid ? sensors.distanceMm : null,
+        headingDeg: sensors.headingValid ? sensors.headingDeg : null,
+        suddenMotion: sensors.motionValid && sensors.suddenMotion,
+      }, stale: false });
       this.sensorTimer = setTimeout(expire, remaining);
     });
   }
@@ -94,18 +105,72 @@ export class FreeRide {
     this.connected = true;
     this.update({ capabilities: caps, enabled: this.allowControl && caps.includes("activity.freeRide") && caps.includes("control.app") });
     await this.refresh(snapshot);
-    const groups = ["status", ...(this.state.enabled ? ["sensors"] : [])]
-      .filter(group => caps.includes("telemetry." + group) && !(group === "status" && caps.includes("sync.progress")));
-    if (groups.length) await this.request("telemetry.subscribe", { groups });
+    if (caps.includes("telemetry.status") && !caps.includes("sync.progress")) {
+      await this.request("telemetry.subscribe", { groups: ["status"] });
+    }
+    this.subscribeSensors();
   }
 
   disconnect() {
     this.connected = false;
+    this.sensorSubscribed = false;
+    this.sensorAccepted = false;
+    this.sensorRevision++;
     this.invalidate();
     clearTimeout(this.statusTimer);
     clearTimeout(this.remoteTimer);
     this.samples.clear();
     this.update(initialRide);
+  }
+
+  openPage() {
+    this.pageOpen = true;
+    this.subscribeSensors();
+  }
+
+  closePage() {
+    this.pageOpen = false;
+    const unsubscribe = this.connected && this.sensorSubscribed;
+    this.sensorSubscribed = false;
+    this.sensorAccepted = false;
+    const revision = ++this.sensorRevision;
+    clearTimeout(this.sensorTimer);
+    this.update({ sensors: null, stale: false, sensorSubscription: "off" });
+    if (unsubscribe) {
+      void this.request("telemetry.unsubscribe", { groups: ["sensors"] })
+        .catch(error => {
+          if (revision === this.sensorRevision) this.sensorError(error);
+        });
+    }
+  }
+
+  private subscribeSensors() {
+    if (!this.pageOpen || !this.connected || this.sensorSubscribed ||
+      !this.state.capabilities.includes("telemetry.sensors")) return;
+    this.sensorSubscribed = true;
+    const revision = ++this.sensorRevision;
+    this.update({ sensorSubscription: "pending" });
+    void this.request<{ granted: string[]; pending: string[] }>("telemetry.subscribe", { groups: ["sensors"] })
+      .then(reply => {
+        if (revision !== this.sensorRevision) return;
+        if (!reply.granted.includes("sensors") && !reply.pending.includes("sensors")) {
+          throw new Error("Sensors unavailable");
+        }
+        this.sensorAccepted = true;
+        this.update({ sensorSubscription: this.session ? "granted" : "pending" });
+      })
+      .catch(error => {
+        if (revision !== this.sensorRevision) return;
+        clearTimeout(this.sensorTimer);
+        this.update({ sensors: null, stale: false, sensorSubscription: "off" });
+        this.sensorError(error);
+      });
+  }
+
+  private sensorError(error: unknown) {
+    if (!this.connected) return;
+    logBle("warn", "free_ride.sensorsFailed", { code: bleErrorCode(error) });
+    this.update({ error: "Sensor subscription could not be updated. Reopen Free Ride to retry." });
   }
 
   private async refresh(initial?: DeviceState) {
@@ -153,7 +218,8 @@ export class FreeRide {
     clearTimeout(this.pulse);
     clearTimeout(this.sensorTimer);
     this.neutral();
-    this.update({ driving: false, exited: false, sensors: null, stale: false });
+    this.update({ driving: false, exited: false, sensors: null, stale: false,
+      sensorSubscription: this.sensorSubscribed ? "pending" : "off" });
   }
 
   private async recover(error: unknown, action: "control" | "feedback" = "control") {
@@ -191,7 +257,8 @@ export class FreeRide {
           throw new Error("Motion lease too short for this client");
         }
         this.session = grant;
-        this.update({ owner: "app", driving: true });
+        this.update({ owner: "app", driving: true,
+          sensorSubscription: this.sensorAccepted ? "granted" : this.sensorSubscribed ? "pending" : "off" });
         this.lastSent = performance.now();
         this.schedule();
       }

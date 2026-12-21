@@ -10,14 +10,18 @@ import styles from "./ride.module.css";
 
 export default function RcModePage() {
   const router = useRouter();
-  const { status, rideState, pauseForExit, resumeRide, leaveRide } = useBleControls();
+  const { status, rideState, pauseForExit, openRidePage, closeRidePage, resumeRide, leaveRide } = useBleControls();
   const [exit, setExit] = useState<"none" | "stopping" | "asking" | "returning">("none");
   const canAsk = status === "connected" && rideState.enabled;
 
   useLayoutEffect(() => {
+    openRidePage();
     resumeRide();
-    return leaveRide;
-  }, [leaveRide, resumeRide]);
+    return () => {
+      leaveRide();
+      closeRidePage();
+    };
+  }, [openRidePage, closeRidePage, leaveRide, resumeRide]);
 
   if (exit === "asking" && !rideState.driving && !rideState.busy) setExit("none");
 
