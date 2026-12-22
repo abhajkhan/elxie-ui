@@ -2,24 +2,18 @@
 
 Independent Next.js repository paired with sibling `../elxie-firmware/`.
 
-## Target folder map (place new code here)
+## Repository map
 
-- Routes, layouts, and API handlers: `app/` (keep route-specific CSS co-located)
-- Feature slices: `features/{bluetooth,controls,auth-family,ride,adventure,home}/`
+- Routes, layouts, and API handlers: `app/` (`app/rc-mode/`, `app/settings/firmware/`, keep route-specific CSS co-located)
+- Feature slices: `features/{bluetooth,controls,auth-family}/` (plus `components/{adventure,home,ride,games}/`)
 - Design-system primitives: `components/ui/`
-- BLE transport & protocol: `lib/ble/{constants.ts,deviceState.ts,diagnostics.ts,errors.ts,freeRide.ts,lineReader.ts,product.ts,productChannel.ts,protocolClient.ts,transport.ts}`
+- BLE transport & protocol: `lib/ble/{constants.ts,deviceState.ts,diagnostics.ts,errors.ts,freeRide.ts,lineReader.ts,product.ts,productChannel.ts,protocolClient.ts,transport.ts}`, `context/BleContext.tsx`
 - Robot client, sim & mock sync: `lib/robot/{RobotLink.ts,BleRobotLink.ts,sim/,mockSync/}`
-- Pure domain logic & shared hooks: `lib/domain/`, `lib/hooks/`
+- Pure domain logic: `lib/domain/`
 - Global/shared stylesheets: `styles/`
 - Active types & contracts: `types/protocol.ts`, `types/robot.ts`, `contracts/` (packaged from firmware; do not hand-edit generated tarballs)
 - Generated/synced (do NOT edit directly): `public/elxie-blocks/` (sync via `../elxie-firmware/tools/sync-blocks-editor.mjs`)
 - Docs (load only when needed): `../elxie-firmware/docs/product/{ARCHITECTURE.md,ELXIE_CORE.md,PROTOCOLS.md}`
-
-## Active BLE & client map (current paths until migrated)
-
-- Product client: `lib/ble/protocolClient.ts`, `context/BleContext.tsx`
-- Profile simulation & sync fixtures: `lib/robot/{RobotLink.ts,sim/,mockSync/}`
-- UI consumers: `components/Bluetooth*.tsx`, `components/ControlPanel.tsx`, `components/JoystickController.tsx`, `app/rc-mode/`, `app/settings/firmware/`
 
 ## Coding & TSX standards
 

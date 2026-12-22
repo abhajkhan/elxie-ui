@@ -1,30 +1,13 @@
-/* Home scenery and Free ride blue behind the existing controller, without changing its layout. */
-.page { isolation: isolate; --ink: #073d9b; --pill: #bdeaff; }
+/* Shared sky scenery comes from .elxie-sky-bg; Free ride blue sits behind the controller. */
+.page { --ink: #073d9b; --pill: #bdeaff; }
 
 /* Fill the screen between the top and the bottom navigation; the Steering card stretches to fit. */
 .page {
   display: flex;
   flex-direction: column;
-  min-height: calc(var(--elxie-content-height) - .75rem);
+  min-height: var(--elxie-content-height);
 }
 .page > :global(.elxie-ride-content) { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.page::before {
-  content: "";
-  position: fixed;
-  z-index: -1;
-  inset: 0 0 calc(var(--elxie-nav-height) + var(--elxie-safe-bottom));
-  pointer-events: none;
-  background:
-    url("/brand/play/home-sky.svg") center top / 100% 100% no-repeat,
-    radial-gradient(ellipse 35% 22% at 4% 107%, #98e6d4 99%, transparent 100%),
-    radial-gradient(ellipse 46% 24% at 16% 114%, #caefba 99%, transparent 100%),
-    radial-gradient(ellipse 34% 22% at 102% 103%, #d7c7ff 99%, transparent 100%),
-    radial-gradient(ellipse 46% 21% at 91% 110%, #ffd2db 99%, transparent 100%),
-    linear-gradient(#b0e7ff, #e5f7ff 39%, #fffaf1 73%, #ffebc4);
-}
-@media (orientation: portrait) {
-  .page::before { background-size: 165% 58%, auto, auto, auto, auto, auto; }
-}
 
 .page :global(.elxie-subtitle) { color: var(--ink); }
 .page :global(.elxie-card) {

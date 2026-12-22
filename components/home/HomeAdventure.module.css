@@ -61,7 +61,7 @@
 }
 .badge, .arrow {
   border: 1px solid white;
-  background: linear-gradient(#ffb000, #ff6500 50%, #e94700);
+  background: var(--elxie-glossy-orange-badge-bg);
   color: white;
   box-shadow: 0 2px 0 #bf4500, 0 3px 4px #9b380057;
 }

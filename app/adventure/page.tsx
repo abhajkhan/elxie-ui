@@ -90,7 +90,7 @@ export default function AdventurePage() {
   }, [open]);
   const latestStop = trailStops[open - 1];
   const total = trail?.reduce((sum, value) => sum + value, 0);
-  return <main ref={map} className={`elxie-page ${styles.page}`}><div className={`elxie-content elxie-stack ${styles.content}`}>
+  return <main ref={map} className={`elxie-page elxie-sky-bg ${styles.page}`}><div className={`elxie-content elxie-stack ${styles.content}`}>
     <div className="elxie-modal-heading">
       <h1 className={`elxie-title ${styles.title}`}>Adventure</h1>
       <StatusPill tone="warning" icon={<Star />}>{total === undefined ? "Stars unavailable" : `${total} test stars`}</StatusPill>

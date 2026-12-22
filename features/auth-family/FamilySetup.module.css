@@ -73,7 +73,7 @@
   border: 1.5px solid white;
   background:
     radial-gradient(ellipse 85% 42% at 50% 4%, #fff8, transparent 82%),
-    linear-gradient(#ffae00 4%, #ff8600 33%, #ff5500 72%, #ff8a00);
+    var(--elxie-glossy-orange-badge-bg);
   box-shadow:
     inset 0 0 0 1px var(--edge),
     inset 0 0 4px 2px var(--highlight),
@@ -297,8 +297,8 @@ main.picker {
   font: 600 1.25rem/1.25 var(--elxie-font-display);
   border-radius: 2rem;
   border: 2px solid white;
-  background: linear-gradient(#1277c9, #0458aa);
-  box-shadow: 0 4px #034681, 0 8px 14px #1878af33;
+  background: var(--elxie-glossy-blue-bg);
+  box-shadow: var(--elxie-glossy-blue-shadow);
 }
 .profileForm .saveProfile:disabled {
   color: #43667e;

@@ -39,7 +39,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
       {profile => (
         <AppChrome>
           {home ? (
-            <main className={layout.home}>
+            <main className={`elxie-sky-bg ${layout.home}`}>
               <RobotCard>{profile}</RobotCard>
               <div className={`elxie-page ${layout.activities}`}>
                 <div className={`elxie-content ${layout.content}`}>{children}</div>

@@ -34,7 +34,7 @@ export default function FirmwarePage() {
   }
 
   return (
-    <main className="fixed inset-0 z-[60] bg-background">
+    <main className="elxie-theme fixed inset-0 z-[60] bg-background">
       <iframe
         src={FIRMWARE_UPDATER_URL}
         title="Elxie firmware updater"

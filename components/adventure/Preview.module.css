@@ -6,8 +6,6 @@ main.page {
   --bright: #1f8fd6;
   --soft: #e3f3ff;
   --ledge: #9fcdec;
-  isolation: isolate;
-  margin-top: -.75rem;
   min-height: var(--elxie-content-height);
   padding-block: .875rem 5rem;
   color: var(--elxie-ink);
@@ -15,25 +13,6 @@ main.page {
 main.page[data-chapter="2"] { --ink: #9b2450; --bright: #e0457a; --soft: #ffe9f1; --ledge: #f1a9c2; }
 main.page[data-chapter="3"] { --ink: #8a4206; --bright: #e07b12; --soft: #fff1d6; --ledge: #f0c27a; }
 main.page[data-chapter="4"] { --ink: #4f3796; --bright: #7d5ce0; --soft: #efebff; --ledge: #b9a9ef; }
-
-/* Same scenery as Home, without changing the page's layout. */
-main.page::before {
-  content: "";
-  position: fixed;
-  z-index: -1;
-  inset: 0 0 calc(var(--elxie-nav-height) + var(--elxie-safe-bottom));
-  pointer-events: none;
-  background:
-    url("/brand/play/home-sky.svg") center top / 100% 100% no-repeat,
-    radial-gradient(ellipse 35% 22% at 4% 107%, #98e6d4 99%, transparent 100%),
-    radial-gradient(ellipse 46% 24% at 16% 114%, #caefba 99%, transparent 100%),
-    radial-gradient(ellipse 34% 22% at 102% 103%, #d7c7ff 99%, transparent 100%),
-    radial-gradient(ellipse 46% 21% at 91% 110%, #ffd2db 99%, transparent 100%),
-    linear-gradient(#b0e7ff, #e5f7ff 39%, #fffaf1 73%, #ffebc4);
-}
-@media (orientation: portrait) {
-  main.page::before { background-size: 165% 58%, auto, auto, auto, auto, auto; }
-}
 
 .content { max-width: 30rem; margin-inline: auto; }
 .topbar, .topbar a, .tags, .tags > span, .where, .sectionTitle, .goals li {

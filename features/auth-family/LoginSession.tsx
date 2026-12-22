@@ -65,5 +65,5 @@ export default function LoginSession({ children }: { children: ReactNode }) {
     if (path !== "/welcome") redirect("/welcome");
     return children;
   }
-  return <p role="status">Checking your account…</p>;
+  return <main className="elxie-theme elxie-screen"><p role="status">Checking your account…</p></main>;
 }

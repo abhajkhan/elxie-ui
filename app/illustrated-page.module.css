@@ -1,7 +1,6 @@
-/* Extend the scene through the shell's top inset and stop above the bottom nav. */
+/* Fill the shell content area and stop above the bottom nav. */
 main.programs, main.journal {
   position: relative;
-  margin-top: -.75rem;
   min-height: var(--elxie-content-height);
   padding-block: 1rem 6.25rem;
   background: var(--pattern), var(--sky);

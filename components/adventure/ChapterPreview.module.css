@@ -3,7 +3,6 @@ main.page {
   --mist: #e2f7ff;
   --ledge: #84c7ea;
   --ink: #175986;
-  margin-top: -.75rem;
   min-height: var(--elxie-content-height);
   padding-block: .875rem 5rem;
   background:

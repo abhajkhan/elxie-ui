@@ -36,6 +36,13 @@
   --elxie-touch: 3rem;
   --elxie-font-body: var(--font-elxie-body, ui-rounded, system-ui, sans-serif);
   --elxie-font-display: var(--font-elxie-display, ui-rounded, system-ui, sans-serif);
+  --elxie-glossy-orange-bg: linear-gradient(#ffb500, #ff7000 38%, #fc4704 78%, #ff9700);
+  --elxie-glossy-orange-badge-bg: linear-gradient(#ffb000, #ff6500 50%, #e94700);
+  --elxie-glossy-orange-border: #ffae00;
+  --elxie-glossy-orange-shadow: inset 0 0 0 1px white, 0 3px 0 #ed6900, 0 5px 7px #9e420339;
+  --elxie-glossy-orange-text-shadow: 0 1px 2px #8c1c00, 0 0 3px #a12900;
+  --elxie-glossy-blue-bg: linear-gradient(#1277c9, #0458aa);
+  --elxie-glossy-blue-shadow: 0 4px #034681, 0 8px 14px #1878af33;
   background: var(--elxie-canvas);
   color: var(--elxie-ink);
   font-family: var(--elxie-font-body);

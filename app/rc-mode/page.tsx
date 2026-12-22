@@ -42,7 +42,7 @@ export default function RcModePage() {
     setExit("none");
   }
 
-  return <main className={`elxie-page ${styles.page}`}>
+  return <main className={`elxie-page elxie-sky-bg ${styles.page}`}>
     <SubPageHeader title="Free ride" subtitle="Robot controller" backHref="/"
       onBack={rideState.driving ? () => { void askToLeave(); } : undefined} />
     <div className="elxie-ride-content elxie-stack">

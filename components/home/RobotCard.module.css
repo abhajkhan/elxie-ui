@@ -1,6 +1,6 @@
 /* Extend the background through the shell insets, keeping controls in the safe area. */
 .card {
-  margin-top: calc(-.75rem - var(--elxie-safe-top));
+  margin-top: calc(-1 * var(--elxie-safe-top));
   margin-inline: calc(-1 * env(safe-area-inset-left, 0px)) calc(-1 * env(safe-area-inset-right, 0px));
   margin-bottom: clamp(2.25rem, 10vw, 3rem);
   padding-top: calc(var(--elxie-safe-top) + .875rem);
@@ -12,6 +12,33 @@
 .profile {
   padding-inline: 1rem;
   margin-bottom: .5rem;
+}
+/* Match Home hero utility buttons (Add child, Retry sync, View profiles) to the glossy card. */
+.profile :global(.elxie-button):not([data-icon-only]) {
+  border-radius: 2rem;
+  border: 2px solid white;
+  font-family: var(--elxie-font-display);
+  font-weight: 600;
+}
+.profile :global(.elxie-button[data-variant="outline"]):not([data-icon-only]) {
+  background: linear-gradient(#fffef9, #fff2c8);
+  color: #6f260b;
+  box-shadow: 0 3px 0 #e69d2a, 0 5px 10px #7b350826;
+}
+.profile :global(.elxie-button[data-variant="primary"]):not([data-icon-only]) {
+  background: var(--elxie-glossy-orange-bg);
+  color: white;
+  text-shadow: var(--elxie-glossy-orange-text-shadow);
+  box-shadow: var(--elxie-glossy-orange-shadow);
+}
+.profile :global(.elxie-button):not([data-icon-only]):active:not(:disabled) {
+  transform: translateY(2px);
+}
+.profile :global(.elxie-button):not([data-icon-only]):disabled {
+  background: #fff8e6;
+  color: #7b6650;
+  border-color: #f0d7a2;
+  box-shadow: none;
 }
 .ring {
   position: relative;

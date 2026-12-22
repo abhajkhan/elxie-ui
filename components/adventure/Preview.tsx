@@ -4,6 +4,7 @@ import { ArrowLeft, Backpack, BadgeCheck, Blocks, ChevronDown, Eye, LockKeyhole,
   ListOrdered, MapPin, Route, Star, Target, Telescope, Trophy, Waves, type LucideIcon } from "lucide-react";
 import { locationLabel, type Chapter, type Mission } from "@/data/adventures";
 import { ElxieRobot } from "../ui/ElxieRobot";
+import { ButtonLink } from "../ui/primitives";
 import { Scene } from "./Scene";
 import styles from "./Preview.module.css";
 
@@ -47,7 +48,7 @@ function Fold({ icon: Icon, title, children }: { icon: LucideIcon; title: string
 
 export function MissionPreview({ chapter, mission }: { chapter: Chapter; mission: Mission }) {
   const goals = ["Finish the mission", "Try another way", mission.bonus];
-  return <main className={`elxie-page ${styles.page}`} data-chapter={chapter.number}>
+  return <main className={`elxie-page elxie-sky-bg ${styles.page}`} data-chapter={chapter.number}>
     <div className={styles.content}>
       <nav className={styles.topbar} aria-label="Adventure navigation">
         <Link href="/adventure"><ArrowLeft size={18} aria-hidden="true" />Adventure map</Link>
@@ -92,7 +93,7 @@ export function MissionPreview({ chapter, mission }: { chapter: Chapter; mission
           </Fold>
           <Fold icon={Telescope} title="What you’ll discover"><p>{mission.learn}</p></Fold>
           <p className={styles.soon}>Mission play and star tracking are coming soon.</p>
-          <Link href="/adventure" className="elxie-button">Back to the adventure map</Link>
+          <ButtonLink href="/adventure">Back to the adventure map</ButtonLink>
         </div>
       </div>
     </div>
