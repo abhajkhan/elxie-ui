@@ -62,14 +62,21 @@ export class ProductChannel {
       };
       const timer = setTimeout(() => fail(options.timeoutError?.() ??
         new BleError("REQUEST_TIMEOUT", `${name} timed out`)), options.timeoutMs ?? 4000);
-      this.pending.set(id, { name, timer, startedAt: performance.now(), resolve: resolve as Pending["resolve"], reject });
+      const startedAt = performance.now();
+      this.pending.set(id, { name, timer, startedAt, resolve: resolve as Pending["resolve"], reject });
       logBle("debug", "request.sent", { operation: name, requestId: id });
       logRaw("TX", line);
       const current = () => this.pending.has(id) && (options.current?.() ?? true);
       const writeFailed = (error: unknown) => fail(bleErrorCode(error) === "UNEXPECTED"
         ? new BleError("WRITE_FAILED", `Could not write ${name}`) : error);
       try {
-        this.write(line, current, options.urgent ?? false).catch(writeFailed);
+        this.write(line, current, options.urgent ?? false).then(() => {
+          if (name === "device.hello") {
+            logBle("debug", "request.write_complete", {
+              operation: name, requestId: id, elapsedMs: Math.round(performance.now() - startedAt),
+            });
+          }
+        }, writeFailed);
       } catch (error) {
         writeFailed(error);
       }
@@ -120,7 +127,10 @@ export class ProductChannel {
     if (!this.active) return;
     if (frame.type === "res") {
       const request = typeof frame.id === "string" ? this.take(frame.id) : undefined;
-      if (!request) return;
+      if (!request) {
+        if (this.hasPending("device.hello")) logBle("debug", "response.unmatched", { operation: "device.hello" });
+        return;
+      }
       const details = { operation: request.name, requestId: frame.id as string,
         elapsedMs: Math.round(performance.now() - request.startedAt) };
       if (!validFrame(frame, "robot", request.name)) {

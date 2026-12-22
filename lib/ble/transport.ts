@@ -95,6 +95,7 @@ type QueuedWrite = {
 
 const MIN_WRITE_INTERVAL_MS = 30;
 const MAX_QUEUE_SIZE = 16;
+let nextConnectionId = 0;
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -114,6 +115,8 @@ type TransportOptions = {
 
 export class BleTransport {
   private device: BluetoothDevice | null = null;
+  private connectionEpoch = 0;
+  private connectionDiagnostics = { connectionId: 0, stage: "idle", rxNotifications: 0, rxBytes: 0, rxLines: 0 };
   private rxCharacteristic: BluetoothRemoteGATTCharacteristic | null = null;
   private txCharacteristic: BluetoothRemoteGATTCharacteristic | null = null;
   private vmRxCharacteristic: BluetoothRemoteGATTCharacteristic | null = null;
@@ -140,6 +143,13 @@ export class BleTransport {
   }
 
   getDeviceName() { return this.device?.name; }
+
+  getConnectionDiagnostics() { return { ...this.connectionDiagnostics }; }
+
+  private traceSetup(stage: string) {
+    this.connectionDiagnostics.stage = stage;
+    logBle("debug", "gatt.setup", this.getConnectionDiagnostics());
+  }
 
   /**
    * Returns true if the connected firmware exposes the Elxie Blocks VM service.
@@ -176,8 +186,15 @@ export class BleTransport {
       return;
     }
 
-    signal?.throwIfAborted();
+    const epoch = ++this.connectionEpoch;
+    const checkAttempt = () => {
+      signal?.throwIfAborted();
+      if (epoch !== this.connectionEpoch) throw new BleError("DISCONNECTED", "Bluetooth disconnected during setup");
+    };
+    checkAttempt();
     this.lineReader.reset();
+    this.connectionDiagnostics = { connectionId: ++nextConnectionId, stage: "chooser", rxNotifications: 0, rxBytes: 0, rxLines: 0 };
+    this.traceSetup("chooser");
 
     const targetName = deviceName ?? BLE_DEVICE_NAME;
 
@@ -186,22 +203,34 @@ export class BleTransport {
       optionalServices: this.options.skipVm ? [BLE_SERVICE_UUID] : [BLE_SERVICE_UUID, BLE_VM_SERVICE_UUID],
     });
 
-    signal?.throwIfAborted();
+    checkAttempt();
     this.device = device;
     if (!device.gatt) {
       throw new BleError("SERVICE_UNAVAILABLE", "Bluetooth GATT server is unavailable");
     }
 
+    device.addEventListener("gattserverdisconnected", this.handleDisconnect);
+    this.traceSetup("gatt_connect");
     const server = await device.gatt.connect();
-    if (signal?.aborted) {
+    if (server.connected && (signal?.aborted || (epoch !== this.connectionEpoch && this.device?.gatt !== server))) {
       server.disconnect();
-      signal.throwIfAborted();
     }
+    const checkLink = () => {
+      checkAttempt();
+      if (!server.connected) throw new BleError("DISCONNECTED", "Bluetooth disconnected during setup");
+    };
+    checkLink();
     const { rx, tx } = await (async () => {
       try {
+        this.traceSetup("product_service");
         const service = await server.getPrimaryService(BLE_SERVICE_UUID);
-        return { rx: await service.getCharacteristic(BLE_RX_CHARACTERISTIC_UUID),
-          tx: await service.getCharacteristic(BLE_TX_CHARACTERISTIC_UUID) };
+        checkLink();
+        this.traceSetup("product_rx_characteristic");
+        const rx = await service.getCharacteristic(BLE_RX_CHARACTERISTIC_UUID);
+        checkLink();
+        this.traceSetup("product_tx_characteristic");
+        const tx = await service.getCharacteristic(BLE_TX_CHARACTERISTIC_UUID);
+        return { rx, tx };
       } catch (error) {
         if (error instanceof DOMException && error.name === "NotFoundError") {
           throw new BleError("SERVICE_UNAVAILABLE", "ELXIE product service is unavailable");
@@ -209,20 +238,22 @@ export class BleTransport {
         throw error;
       }
     })();
+    checkLink();
+    this.traceSetup("product_start_notifications");
     await tx.startNotifications();
-    signal?.throwIfAborted();
+    checkLink();
     this.rxCharacteristic = rx;
     this.txCharacteristic = tx;
     this.txCharacteristic.addEventListener("characteristicvaluechanged", this.handleNotification);
-    logBle("debug", "product.notifications_ready");
+    logBle("debug", "product.notifications_ready", this.getConnectionDiagnostics());
 
-    if (!this.options.skipVm) await this.attachVmService(server);
+    if (!this.options.skipVm) {
+      this.traceSetup("optional_vm_service");
+      await this.attachVmService(server, epoch);
+    }
+    checkLink();
 
-    this.device.addEventListener(
-      "gattserverdisconnected",
-      this.handleDisconnect,
-    );
-
+    this.traceSetup("ready");
     this.notifyConnectionState(true);
   }
 
@@ -231,7 +262,7 @@ export class BleTransport {
    */
   disconnect(): void {
     const device = this.device;
-    if (device?.gatt?.connected) logBle("debug", "link.disconnect_requested");
+    if (device?.gatt?.connected) logBle("debug", "link.disconnect_requested", this.getConnectionDiagnostics());
     this.cleanup();
 
     if (device?.gatt?.connected) {
@@ -293,12 +324,14 @@ export class BleTransport {
     });
   }
 
-  private async attachVmService(server: BluetoothRemoteGATTServer): Promise<void> {
+  private async attachVmService(server: BluetoothRemoteGATTServer, epoch: number): Promise<void> {
     try {
       const vmService = await server.getPrimaryService(BLE_VM_SERVICE_UUID);
       const vmRx = await vmService.getCharacteristic(BLE_VM_RX_CHARACTERISTIC_UUID);
       const vmTx = await vmService.getCharacteristic(BLE_VM_TX_CHARACTERISTIC_UUID);
+      if (epoch !== this.connectionEpoch || !server.connected) return;
       await vmTx.startNotifications();
+      if (epoch !== this.connectionEpoch || !server.connected) return;
       vmTx.addEventListener("characteristicvaluechanged", this.handleVmNotification);
       this.vmRxCharacteristic = vmRx;
       this.vmTxCharacteristic = vmTx;
@@ -410,12 +443,19 @@ export class BleTransport {
 
     if (!characteristic?.value) return;
 
-    this.lineReader.push(characteristic.value, this.emitLine, code => logBle("debug", "frame.rejected", { code }));
+    const diagnostics = this.connectionDiagnostics;
+    diagnostics.rxNotifications++;
+    diagnostics.rxBytes += characteristic.value.byteLength;
+    if (diagnostics.rxNotifications === 1) logBle("debug", "product.first_notification", this.getConnectionDiagnostics());
+    this.lineReader.push(characteristic.value, this.emitLine, code => {
+      logBle("debug", "frame.rejected", { ...this.getConnectionDiagnostics(), code });
+    });
   };
 
   private emitLine = (line: string): void => {
     const trimmed = line.trim();
     if (!trimmed) return;
+    this.connectionDiagnostics.rxLines++;
     for (const subscriber of this.messageSubscribers) {
       try {
         subscriber(trimmed);
@@ -442,7 +482,9 @@ export class BleTransport {
     }
   };
 
-  private handleDisconnect = (): void => {
+  private handleDisconnect = (event: Event): void => {
+    if (event.target !== this.device || this.isConnected()) return;
+    logBle("debug", "gatt.disconnected", this.getConnectionDiagnostics());
     this.cleanup();
     this.notifyConnectionState(false);
   };
@@ -458,6 +500,7 @@ export class BleTransport {
   }
 
   private cleanup(): void {
+    this.connectionEpoch++;
     if (this.txCharacteristic) {
       this.txCharacteristic.removeEventListener(
         "characteristicvaluechanged",

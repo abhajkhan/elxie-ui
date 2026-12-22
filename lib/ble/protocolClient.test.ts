@@ -165,7 +165,35 @@ test("development fixture connects and finishes local sync without calling cloud
   assert.deepEqual(transport.requests.map(r => r.name), ["device.hello", "device.getState", "sync.begin", "sync.finish"]);
 });
 
-test("an unanswered product hello times out without sending a legacy request", async t => {
+test("reconnect retries an unanswered hello before reading robot state", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let dropHello = false;
+  const transport = new RobotTransport(request => {
+    if (request.name === "device.hello" && dropHello) {
+      dropHello = false;
+      return;
+    }
+    return productResponse(request);
+  });
+  const client = new ProtocolClient(transport);
+  t.after(() => client.disconnect());
+  await client.connect();
+  client.disconnect();
+
+  dropHello = true;
+  const reconnect = client.connect();
+  await new Promise<void>(resolve => setImmediate(resolve));
+  assert.equal(client.isHandshakeComplete(), false);
+  assert.equal(transport.requests.at(-1)?.name, "device.hello");
+  t.mock.timers.tick(2000);
+  await reconnect;
+  assert.equal(client.isHandshakeComplete(), true);
+  const requests = transport.requests.slice(3);
+  assert.deepEqual(requests.map(request => request.name), ["device.hello", "device.hello", "device.getState", "telemetry.subscribe"]);
+  assert.notEqual(requests[0].id, requests[1].id);
+});
+
+test("an unanswered product hello times out after three attempts", async t => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const transport = new RobotTransport(() => undefined);
   const client = new ProtocolClient(transport);
@@ -173,12 +201,14 @@ test("an unanswered product hello times out without sending a legacy request", a
   const connection = client.connect();
   const rejected = assert.rejects(connection,
     (error: unknown) => error instanceof BleError && error.code === "HELLO_TIMEOUT");
-  await new Promise<void>(resolve => setImmediate(resolve));
-  t.mock.timers.tick(2000);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await new Promise<void>(resolve => setImmediate(resolve));
+    t.mock.timers.tick(2000);
+  }
   await rejected;
   assert.equal(client.isConnected(), false);
   assert.equal(client.isHandshakeComplete(), false);
-  assert.deepEqual(transport.requests.map(request => request.name), ["device.hello"]);
+  assert.deepEqual(transport.requests.map(request => request.name), ["device.hello", "device.hello", "device.hello"]);
 });
 
 test("legacy envelopes are rejected and cannot resolve product requests", async () => {

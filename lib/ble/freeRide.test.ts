@@ -262,14 +262,15 @@ test("timed-out acquire queries state and ignores a late grant", async t => {
   assert.equal(sim.state.driving, false);
 });
 
-test("Web Bluetooth product-only handshake and split notifications share one link", async t => {
+test("Web Bluetooth handles split notifications and reconnects after manual disconnect or link loss", async t => {
   const { ProtocolClient } = await import("./protocolClient");
   const { BleTransport } = await import("./transport");
   const { BLE_SERVICE_UUID, BLE_TX_CHARACTERISTIC_UUID } = await import("./constants");
   const writes: string[] = [];
+  let notificationSetup: (() => Promise<void>) | undefined;
   const tx = Object.assign(new EventTarget(), {
     value: new DataView(new ArrayBuffer(0)),
-    async startNotifications() { return this; },
+    async startNotifications() { await notificationSetup?.(); },
     async writeValue() { throw new Error("Unexpected TX write"); },
   });
   function notifyLine(line: string, chunkSize = 20) {
@@ -353,9 +354,44 @@ test("Web Bluetooth product-only handshake and split notifications share one lin
   finishFirstFragment.resolve();
   await Promise.all([inProgress, obsolete, ordinary, stop]);
   assert.equal(fragments.join(""), "in progress\nstop\nordinary\n");
-  device.dispatchEvent(new Event("gattserverdisconnected"));
+
+  delete writeMode.intercept;
+  client.disconnect();
+  assert.equal(client.isHandshakeComplete(), false);
+  const setupWrites = ["device.hello", "device.getState", "telemetry.subscribe"];
+  await client.connect();
+  assert.equal(client.isHandshakeComplete(), true);
+  assert.deepEqual(writes.splice(0), [...setupWrites, ...setupWrites]);
+
+  const loseLink = () => {
+    device.gatt.disconnect();
+    device.dispatchEvent(new Event("gattserverdisconnected"));
+  };
+  loseLink();
   assert.equal(client.isHandshakeComplete(), false);
   assert.deepEqual(state, initialRide);
+
+  const notificationsStarted = Promise.withResolvers<void>();
+  const finishNotifications = Promise.withResolvers<void>();
+  notificationSetup = () => {
+    notificationsStarted.resolve();
+    return finishNotifications.promise;
+  };
+  const connectionStates: boolean[] = [];
+  client.onConnectionChange(connected => connectionStates.push(connected));
+  const interrupted = assert.rejects(client.connect(), { code: "DISCONNECTED" });
+  await notificationsStarted.promise;
+  loseLink();
+  assert.deepEqual(connectionStates, [false]);
+  finishNotifications.resolve();
+  await interrupted;
+  assert.deepEqual(writes, []);
+
+  notificationSetup = undefined;
+  await client.connect();
+  assert.equal(client.isHandshakeComplete(), true);
+  assert.deepEqual(writes, setupWrites);
+  assert.deepEqual(connectionStates, [false, true]);
 });
 
 test("Back stops all drive frames until cancellation with fresh input or confirmed release", async t => {

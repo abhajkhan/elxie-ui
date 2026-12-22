@@ -8,6 +8,8 @@ import { BleError, ProductResponseError, bleErrorCode } from "./errors";
 import { logBle } from "./diagnostics";
 import { pullFixtureMissions, pullMissions, flushMissionCloud, uploadMissionView, type MissionStorage, type MissionView, type CloudReceipt, type ProfileFilter } from "./missionSync";
 
+const MAX_HELLO_ATTEMPTS = 3;
+
 export class ProtocolClient {
   private readonly product: ProductChannel;
   private isHandshakeDone = false;
@@ -34,7 +36,7 @@ export class ProtocolClient {
     transport.subscribeToConnectionChange(connected => {
       if (connected) return;
       this.clearSession();
-      logBle("info", "link.disconnected");
+      logBle("info", "link.disconnected", transport.getConnectionDiagnostics());
     });
   }
 
@@ -50,8 +52,10 @@ export class ProtocolClient {
     try {
       await this.transport.connect();
       this.product.open();
-      const hello = await helloDevice(this.product);
-      logBle("info", "handshake.accepted", { major: hello.protocol.major, minor: hello.protocol.minor });
+      const hello = await this.negotiateHello();
+      logBle("info", "handshake.accepted", {
+        ...this.transport.getConnectionDiagnostics(), major: hello.protocol.major, minor: hello.protocol.minor,
+      });
       this.fixture = hello.capabilities.includes("sync.fixture.v1");
       if (this.fixture && (!this.allowFixture || !hello.capabilities.includes("profile.active"))) {
         throw new BleError("INVALID_RESPONSE", "Use the isolated Bluetooth fixture screen for this device");
@@ -76,13 +80,28 @@ export class ProtocolClient {
       this.robotId = companion?.companion.robotId ?? null;
       if (!this.isConnected()) throw new BleError("DISCONNECTED", "Bluetooth disconnected during setup");
       this.isHandshakeDone = true;
-      logBle("info", "connection.ready");
+      logBle("info", "connection.ready", this.transport.getConnectionDiagnostics());
       return { name: companion?.companion.name ?? this.transport.getDeviceName() ?? "ELXIE", firmware: hello.firmware };
     } catch (error) {
       const code = bleErrorCode(error);
-      logBle(code === "NO_DEVICE_SELECTED" ? "debug" : "warn", "connection.failed", { code });
+      logBle(code === "NO_DEVICE_SELECTED" ? "debug" : "warn", "connection.failed", {
+        ...this.transport.getConnectionDiagnostics(), code,
+        browserError: error instanceof DOMException ? error.name : undefined,
+      });
       this.disconnect();
       throw error;
+    }
+  }
+
+  private async negotiateHello() {
+    // The robot may still be reading its profile card when the BLE link comes up.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await helloDevice(this.product);
+      } catch (error) {
+        if (bleErrorCode(error) !== "HELLO_TIMEOUT" || !this.isConnected() || attempt === MAX_HELLO_ATTEMPTS) throw error;
+        logBle("debug", "handshake.retry", { ...this.transport.getConnectionDiagnostics(), code: "HELLO_TIMEOUT" });
+      }
     }
   }
 

@@ -1,8 +1,14 @@
 type Details = {
+  connectionId?: number;
+  stage?: string;
   operation?: string;
   requestId?: string;
   code?: string;
+  browserError?: string;
   elapsedMs?: number;
+  rxNotifications?: number;
+  rxBytes?: number;
+  rxLines?: number;
   major?: number;
   minor?: number;
   retryable?: boolean;
