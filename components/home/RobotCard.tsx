@@ -3,11 +3,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { Pacifico } from "next/font/google";
-import { Bluetooth, BluetoothConnected, BluetoothOff, LoaderCircle, MessageSquare } from "lucide-react";
+import { Bluetooth, BluetoothConnected, BluetoothOff, LoaderCircle, MessageSquare, Unplug } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
 import { ElxieRobot } from "../ui/ElxieRobot";
 import BatteryIndicators from "../ui/BatteryIndicators";
-import { StatusPill } from "../ui/primitives";
+import { Button, StatusPill } from "../ui/primitives";
 import { Modal } from "../ui/Modal";
 import styles from "./RobotCard.module.css";
 
@@ -27,7 +27,7 @@ function Hello() {
 const WAVE_MS = 2400;
 
 export default function RobotCard({ children, messages }: { children: ReactNode; messages: ReactNode }) {
-  const { status, deviceName, openModal } = useBleConnection();
+  const { status, deviceName, openModal, disconnect } = useBleConnection();
   const connected = status === "connected";
   const [dialog, setDialog] = useState<"battery" | "link" | "messages" | null>(null);
   // Each tap restarts the greeting wave; 0 means ELXIE is not waving.
@@ -84,6 +84,7 @@ export default function RobotCard({ children, messages }: { children: ReactNode;
     {dialog === "link" && <Modal title="Robot connection" onClose={close}>
       <StatusPill tone={connected ? "success" : "neutral"} icon={<Bluetooth />}>{connection}</StatusPill>
       {deviceName && <p>Connected to {deviceName}.</p>}
+      {connected && <Button variant="outline" fullWidth icon={<Unplug />} onClick={() => { disconnect(); close(); }}>Disconnect robot</Button>}
     </Modal>}
     {dialog === "messages" && <Modal title="Messages" onClose={close}>{messages}</Modal>}
   </section>;
