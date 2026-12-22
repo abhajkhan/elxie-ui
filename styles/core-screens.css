@@ -1,3 +1,16 @@
+:root {
+  --elxie-sky-art-size: 100% 100%;
+  --elxie-sky-background:
+    url("/brand/play/home-sky.svg") center top / var(--elxie-sky-art-size) no-repeat,
+    radial-gradient(ellipse 35% 22% at 4% 107%, #98e6d4 99%, transparent 100%),
+    radial-gradient(ellipse 46% 24% at 16% 114%, #caefba 99%, transparent 100%),
+    radial-gradient(ellipse 34% 22% at 102% 103%, #d7c7ff 99%, transparent 100%),
+    radial-gradient(ellipse 46% 21% at 91% 110%, #ffd2db 99%, transparent 100%),
+    linear-gradient(#b0e7ff, #e5f7ff 39%, #fffaf1 73%, #ffebc4);
+}
+@media (orientation: portrait) {
+  :root { --elxie-sky-art-size: 165% 58%; }
+}
 .elxie-page { min-width:0; padding: 1rem 1rem 1.25rem; }
 .elxie-sky-bg { isolation: isolate; }
 .elxie-sky-bg::before {
@@ -6,16 +19,27 @@
   z-index: -1;
   inset: 0 0 calc(var(--elxie-nav-height) + var(--elxie-safe-bottom));
   pointer-events: none;
-  background:
-    url("/brand/play/home-sky.svg") center top / 100% 100% no-repeat,
-    radial-gradient(ellipse 35% 22% at 4% 107%, #98e6d4 99%, transparent 100%),
-    radial-gradient(ellipse 46% 24% at 16% 114%, #caefba 99%, transparent 100%),
-    radial-gradient(ellipse 34% 22% at 102% 103%, #d7c7ff 99%, transparent 100%),
-    radial-gradient(ellipse 46% 21% at 91% 110%, #ffd2db 99%, transparent 100%),
-    linear-gradient(#b0e7ff, #e5f7ff 39%, #fffaf1 73%, #ffebc4);
+  background: var(--elxie-sky-background);
 }
-@media (orientation: portrait) {
-  .elxie-sky-bg::before { background-size: 165% 58%, auto, auto, auto, auto, auto; }
+.elxie-theme.elxie-connection-dialog {
+  background: var(--elxie-sky-background);
+  border: 2px solid white;
+  color: #103f67;
+}
+.elxie-connection-dialog :is(h2, p) { text-align: center; }
+.elxie-connection-dialog .elxie-button { border-radius: 2rem; }
+.elxie-connection-dialog .elxie-button[data-variant="primary"]:enabled {
+  border: 2px solid white;
+  background: var(--elxie-glossy-blue-bg);
+  box-shadow: var(--elxie-glossy-blue-shadow);
+  font-family: var(--elxie-font-display);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.elxie-connection-dialog .elxie-button[data-variant="outline"] {
+  background: white;
+  border-color: #65b1df;
+  color: #103f67;
 }
 .elxie-modal-heading { display:flex; align-items:center; justify-content:space-between; gap:.5rem; min-width:0; }
 .elxie-modal { position:fixed; inset:0; margin:auto; width:min(27rem,calc(100% - 2rem)); max-height:calc(100dvh - 2rem - var(--elxie-safe-top) - var(--elxie-safe-bottom)); border:1px solid var(--elxie-line); border-radius:1.5rem; padding:1.25rem; overflow:auto; }

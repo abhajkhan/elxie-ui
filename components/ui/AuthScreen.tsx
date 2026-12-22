@@ -5,10 +5,10 @@ import styles from "./AuthScreen.module.css";
 
 export const authAppearance = {
   variables: {
-    colorPrimary: "#172B40",
+    colorPrimary: "#0458AA",
     colorForeground: "#172B40",
     colorMutedForeground: "#536171",
-    colorBackground: "#F7F3EA",
+    colorBackground: "#FFFFFF",
     colorInput: "#FFFFFF",
     fontFamily: "var(--elxie-font-body)",
     borderRadius: "14px",
@@ -16,15 +16,23 @@ export const authAppearance = {
   elements: {
     rootBox: { width: "100%" },
     cardBox: { width: "100%", boxShadow: "none" },
-    card: { padding: "1.25rem 0.625rem", boxShadow: "none" },
+    card: { padding: "1.25rem 0.625rem", background: "transparent", boxShadow: "none" },
     headerTitle: { fontFamily: "var(--elxie-font-display)", fontSize: "1.625rem", fontWeight: 600 },
     headerSubtitle: { fontSize: "1rem" },
     formFieldLabel: { fontSize: "0.875rem", fontWeight: 800 },
-    formFieldInput: { minHeight: "3rem", fontSize: "1rem", border: "1.5px solid #E6DFD0" },
+    formFieldInput: { minHeight: "3rem", fontSize: "1rem", border: "1.5px solid #92C5E5" },
     socialButtonsBlockButton: { minHeight: "3rem", background: "white" },
-    formButtonPrimary: { minHeight: "3rem", fontSize: "1rem", fontWeight: 800 },
+    formButtonPrimary: {
+      minHeight: "3rem",
+      borderRadius: "2rem",
+      background: "var(--elxie-glossy-blue-bg)",
+      boxShadow: "var(--elxie-glossy-blue-shadow)",
+      fontFamily: "var(--elxie-font-display)",
+      fontSize: "1.125rem",
+      fontWeight: 600,
+    },
     footer: { background: "transparent", paddingInline: 0 },
-    footerActionLink: { color: "#276D65", fontWeight: 800 },
+    footerActionLink: { color: "#185E91", fontWeight: 800 },
   },
 };
 

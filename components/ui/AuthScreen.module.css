@@ -6,6 +6,10 @@
   padding: max(1.5rem, env(safe-area-inset-top)) max(1.375rem, env(safe-area-inset-right))
     max(1.5rem, env(safe-area-inset-bottom)) max(1.375rem, env(safe-area-inset-left));
 }
+.screen:global(.elxie-theme) {
+  background: var(--elxie-sky-background);
+  color: #103f67;
+}
 
 /* Reserve 300px for Turnstile plus Clerk's card padding on narrow phones. */
 .screen:has(.form) {
@@ -23,16 +27,25 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  gap: 10px;
+  gap: .625rem;
+  padding: clamp(1rem, 4vw, 1.75rem);
   text-align: center;
 }
+
+.welcome, .form {
+  border-radius: 1.75rem;
+  background: #ffffffea;
+  box-shadow: 0 0 0 1px white, 0 4px 0 #a9d9f2, 0 12px 28px #1878af24;
+}
+
+.form { padding-block: .625rem; }
 
 .wordmark {
   font: 600 2.125rem/1.2 var(--elxie-font-display);
   letter-spacing: .06em;
 }
 
-.wordmark span { color: var(--elxie-teal); }
+.wordmark span { color: #0872bd; }
 .robot { width: min(260px, 43svh, 100%); height: auto; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -45,7 +58,7 @@
 
 .welcome h1 {
   margin: .75rem 0;
-  font-size: 1.625rem;
+  font-size: clamp(1.625rem, 6vw, 2.125rem);
   text-wrap: balance;
 }
 
@@ -66,21 +79,26 @@
 }
 
 .actions a {
-  border: 1px solid var(--elxie-line);
-  border-radius: 14px;
+  border: 1px solid #65b1df;
+  border-radius: 2rem;
   padding: .75rem 1rem;
   background: white;
 }
 
 .actions a:first-child {
-  background: var(--elxie-ink);
-  color: white;
-  border-color: transparent;
+  border-color: var(--elxie-glossy-orange-border);
+  background: var(--elxie-glossy-orange-bg);
+  box-shadow: var(--elxie-glossy-orange-shadow);
+  color: #391700;
+  font: 600 1.1875rem/1.25 var(--elxie-font-display);
 }
 
-.actions a:hover { border-color: var(--elxie-action); }
-.actions a:first-child:hover { background: var(--elxie-action); }
-.back:hover { color: var(--elxie-action); }
+.actions a:active { transform: translateY(2px); }
+@media (hover: hover) {
+  .actions a:hover { filter: brightness(.95); }
+}
+.back { padding-inline: .75rem; }
+.back:hover { color: var(--elxie-blue-ink); }
 
 .verificationHelp {
   padding: .75rem;
