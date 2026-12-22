@@ -1,4 +1,4 @@
-import { auth } from "@clerk/nextjs/server";
+import { auth } from "@/lib/auth/server";
 import { getDatabase } from "@/lib/mongodb";
 import { handleChildrenRequest, type FamilyRecord } from "@/lib/childrenApi";
 

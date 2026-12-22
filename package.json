@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test data/adventures.test.ts lib/robot/RobotLink.test.ts lib/robot/mockSync/snapshot.test.ts lib/robot/mockSync/bluetoothFixture.test.ts lib/ble/protocolClient.test.ts lib/ble/missionSync.test.ts lib/ble/missionCache.test.ts lib/ble/missionRendering.test.tsx lib/missionProgressApi.test.ts lib/ble/freeRide.test.ts lib/domain/family.test.ts lib/childrenApi.test.ts lib/robotPairing.test.ts lib/robot/mockSync/cache.test.ts lib/ui/designTokens.test.ts lib/ui/serviceWorker.test.ts lib/ui/shellRoutes.test.ts lib/ui/developerControls.test.ts lib/ui/loginSession.test.ts lib/ui/joystickMath.test.ts",
+    "test": "tsx --test data/adventures.test.ts lib/auth/dev/devAuth.test.ts lib/robot/RobotLink.test.ts lib/robot/mockSync/snapshot.test.ts lib/robot/mockSync/bluetoothFixture.test.ts lib/ble/protocolClient.test.ts lib/ble/missionSync.test.ts lib/ble/missionCache.test.ts lib/ble/missionRendering.test.tsx lib/missionProgressApi.test.ts lib/ble/freeRide.test.ts lib/domain/family.test.ts lib/childrenApi.test.ts lib/robotPairing.test.ts lib/robot/mockSync/cache.test.ts lib/ui/designTokens.test.ts lib/ui/serviceWorker.test.ts lib/ui/shellRoutes.test.ts lib/ui/developerControls.test.ts lib/ui/loginSession.test.ts lib/ui/joystickMath.test.ts",
     "typecheck": "next typegen && tsc --noEmit",
     "brand:icons": "node scripts/generate-brand-icons.mjs",
     "prebuild": "npm run brand:icons",

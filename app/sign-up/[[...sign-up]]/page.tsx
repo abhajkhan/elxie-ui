@@ -1,4 +1,4 @@
-import { SignUp } from "@clerk/nextjs";
+import { SignUp } from "@/lib/auth/client";
 import { AuthScreen, authAppearance } from "@/components/ui/AuthScreen";
 import { Button } from "@/components/ui/primitives";
 import styles from "@/components/ui/AuthScreen.module.css";

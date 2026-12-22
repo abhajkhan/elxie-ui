@@ -1,4 +1,4 @@
-import { currentUser } from "@clerk/nextjs/server";
+import { currentUser } from "@/lib/auth/server";
 import { NextResponse } from "next/server";
 
 import { getDatabase } from "@/lib/mongodb";

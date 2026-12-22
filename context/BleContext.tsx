@@ -7,7 +7,7 @@ import { BleError } from "@/lib/ble/errors";
 import { initialRide, type RideState } from "@/lib/ble/freeRide";
 import { ProtocolClient } from "@/lib/ble/protocolClient";
 import { BleTransport, type VmChannel } from "@/lib/ble/transport";
-import { useAuth } from "@clerk/nextjs";
+import { useAuth } from "@/lib/auth/client";
 import { companionFixtureStorage } from "@/lib/robot/mockSync/cache";
 import { productionRobotId } from "@/lib/ble/missionSync";
 import { missionStorage } from "@/lib/ble/missionCache";

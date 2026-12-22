@@ -48,6 +48,7 @@ next-env.d.ts
 /public/favicon.ico
 
 # Local credentials and scratch output
+.elxie-dev-auth/
 secrets.json
 *.key
 id_rsa

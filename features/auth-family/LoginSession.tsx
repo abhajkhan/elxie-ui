@@ -1,6 +1,6 @@
 "use client";
 
-import { useClerk, useSession } from "@clerk/nextjs";
+import { useClerk, useSession } from "@/lib/auth/client";
 import { redirect, usePathname } from "next/navigation";
 import { createContext, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { isLoginForm, loginAction } from "@/lib/ui/loginSession";

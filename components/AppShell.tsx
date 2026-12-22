@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { getShellMode } from "@/lib/ui/shellRoutes";
-import { useAuth } from "@clerk/nextjs";
+import { useAuth } from "@/lib/auth/client";
 import FamilySetup from "@/features/auth-family/FamilySetup";
 import { SettingsAccess } from "./SettingsAccess";
 import dynamic from "next/dynamic";

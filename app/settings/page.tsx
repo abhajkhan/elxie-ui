@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { UserButton, useClerk, useUser } from "@clerk/nextjs";
+import { UserButton, useClerk, useUser } from "@/lib/auth/client";
 import BatteryIndicators from "@/components/ui/BatteryIndicators";
 import { Bluetooth, Cpu, LogOut, Unplug, CircleHelp } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";

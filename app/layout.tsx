@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fredoka, Nunito } from "next/font/google";
-import { ClerkProvider } from "@clerk/nextjs";
+import { ClerkProvider } from "@/lib/auth/client";
 import "./globals.css";
 import "../styles/elxie-design.css";
 import "../styles/mobile-shell.css";
@@ -63,4 +63,3 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     </html>
   );
 }
-
