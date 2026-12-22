@@ -1,18 +1,21 @@
 import Image from "next/image";
 import { ArrowLeft, Check, Plus } from "lucide-react";
-import { cardLabel, cards, type Card, type Child } from "@/lib/domain/family";
+import { cardLabel, cards, displayCard, type Card, type Child } from "@/lib/domain/family";
 import { Button, IconButton } from "@/components/ui/primitives";
 import styles from "./FamilySetup.module.css";
 
-export function Animal({ card }: { card: Card }) {
-  return <span className={styles.animal} data-card={card}>
-    <Image src={`/brand/${cards[card].toLowerCase()}.svg`} width={70} height={70} alt="" unoptimized />
+// Shown while a child's card is not linked yet (null card): ELXIE, not a guessed animal.
+const NEUTRAL_PICTURE = "/brand/elxie-curious.svg";
+
+export function Animal({ card }: { card: Card | null }) {
+  return <span className={styles.animal} data-card={card ?? undefined}>
+    <Image src={card ? `/brand/${cards[card].toLowerCase()}.svg` : NEUTRAL_PICTURE} width={70} height={70} alt="" unoptimized />
   </span>;
 }
 
-function Portrait({ card }: { card: Card }) {
+function Portrait({ card }: { card: Card | null }) {
   return <span className={styles.portrait}>
-    <Image src={`/brand/profiles/${cards[card].toLowerCase()}.svg`}
+    <Image src={card ? `/brand/profiles/${cards[card].toLowerCase()}.svg` : NEUTRAL_PICTURE}
       width={160} height={160} alt="" unoptimized loading="eager" />
   </span>;
 }
@@ -52,7 +55,7 @@ export function ProfilePicker({ profiles, onPick, onAdd, addLabel, onBack, onCon
       <div className={styles.grid}>
         {profiles.map(child => <button type="button" key={child.childId} className={styles.player}
           onClick={() => onPick(child.childId)}>
-          <Portrait card={child.card} />
+          <Portrait card={displayCard(child)} />
           <strong>{child.name}</strong>
           <small>{child.robotRegistration === "confirmed" && child.profileLink ? cardLabel(child.profileLink.cardId) : "Not linked yet"}</small>
         </button>)}
@@ -64,7 +67,7 @@ export function ProfilePicker({ profiles, onPick, onAdd, addLabel, onBack, onCon
       </div>
     </div>
     <footer className="elxie-stack justify-items-center">
-      <p>To switch between two linked children on ELXIE, tap its head once at the home screen.</p>
+      <p>To switch children on ELXIE, put the other child’s player card in ELXIE’s card slot.</p>
       {onConnect && <Button variant="outline" onClick={onConnect}>Set up family robot</Button>}
     </footer>
   </main>;

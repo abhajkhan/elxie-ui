@@ -39,7 +39,7 @@ export function bleErrorMessage(error: unknown, action: "connect" | "control" | 
     case "REQUEST_TIMEOUT": return "ELXIE didn’t answer in time. Check the connection and try again.";
     case "WRITE_FAILED": return "Couldn’t send the command to ELXIE. Check the connection and try again.";
     case "INVALID_RESPONSE": return "ELXIE sent an unexpected reply. Reconnect and check its firmware if this continues.";
-    case "CARD_NOT_PRESENT": return "No card was read. Tap ELXIE’s head once (or insert a profile card), then detect again.";
+    case "CARD_NOT_PRESENT": return "No card was read. Put a player card (Owl or Turtle) fully into ELXIE’s card slot, then detect again.";
     case "CARD_CHANGED": return "The card was removed, changed or timed out. Start a new card detection.";
     case "CARD_IN_USE": return "That card is already linked to another child on ELXIE. Use a free card.";
     case "PROFILE_LIMIT": return "ELXIE already has two linked children. A third child can’t take a slot on this robot.";
