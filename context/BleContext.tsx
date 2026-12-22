@@ -217,7 +217,8 @@ export function BleProvider({ children }: { children: ReactNode }) {
     client.onCompanionState = (state, switched) => {
       if (clientRef.current !== client) return;
       if (state) {
-        if (previousActivity === "game" && state.activity === "idle") retryMissionSync();
+        // A finished mission: Adventure 1 runs as "game", Card Magic (Adventure 2) in Blocks mode.
+        if ((previousActivity === "game" || previousActivity === "blocks") && state.activity === "idle") retryMissionSync();
         previousActivity = state.activity;
       }
       setCompanion(state);
