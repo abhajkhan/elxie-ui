@@ -209,6 +209,45 @@ main.picker {
   font: 600 clamp(1.875rem, 10.5cqw, 3.25rem)/1.1 var(--elxie-font-display);
   text-shadow: 0 .07em #267cb3, 0 .1em .16em #14589355;
 }
+main.occupied { justify-content: center; }
+.occupiedContent {
+  justify-items: center;
+  gap: clamp(.625rem, 2svh, 1.125rem);
+  padding-block: .5rem;
+}
+.occupiedContent h1 {
+  -webkit-text-stroke: .085em #185e91;
+  paint-order: stroke fill;
+}
+.occupied .occupiedContent p { margin-bottom: 0; }
+.occupiedRobot {
+  position: relative;
+  width: min(100%, 15rem, 44svh);
+  container-type: inline-size;
+}
+.occupiedRobot img { display: block; width: 100%; height: auto; }
+.occupiedDisplay {
+  position: absolute;
+  inset: 35% 30% 40%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .25em;
+  border-radius: .5rem;
+  background: linear-gradient(#232d3e, #090d15);
+  color: #ffab9e;
+  font: 800 6cqw/1 var(--elxie-font-body);
+  text-transform: uppercase;
+}
+.occupiedDisplay svg { width: 1.1em; height: 1.1em; flex: none; }
+.occupiedContent :global(.elxie-button) {
+  margin-top: .375rem;
+  border: 2px solid white;
+  border-radius: 2rem;
+  background: var(--elxie-glossy-blue-bg);
+  box-shadow: var(--elxie-glossy-blue-shadow);
+  font: 600 1.125rem/1.25 var(--elxie-font-display);
+}
 .players .grid {
   gap: 8%;
   margin-top: clamp(1.5rem, 7svh, 4rem);

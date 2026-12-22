@@ -5,7 +5,7 @@ import styles from "@/components/ui/AuthScreen.module.css";
 
 export default function SignUpPage() {
   return <AuthScreen>
-    <SignUp appearance={authAppearance} />
+    <SignUp appearance={authAppearance} oidcPrompt="select_account" />
     <details className={styles.verificationHelp}>
       <summary>Verification stuck?</summary>
       <p>Try a private window or another browser. If you use a VPN, try a different network.</p>

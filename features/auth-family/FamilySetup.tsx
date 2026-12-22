@@ -2,7 +2,7 @@
 
 import { createContext, useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
-import { ArrowLeft, Bluetooth } from "lucide-react";
+import { ArrowLeft, Bluetooth, TriangleAlert } from "lucide-react";
 import MissionProgress from "@/components/MissionProgress";
 import ProfileHome from "@/components/ProfileHome";
 import { Button, IconButton } from "@/components/ui/primitives";
@@ -83,8 +83,11 @@ export default function FamilySetup({ parentId, home, children }: {
   const displayFamily = fixture ? fixtureFamily : family;
   const activeChild = resolveActiveChild(displayFamily, identity);
   const selectionKind = activeSelectionKind(displayFamily, identity);
-  // Initial state and every profile.changed: no active child opens Add child; any other
-  // selection opens Home, which shows the matching child or the occupied message.
+  // A saved link can already be active on the robot while its cloud confirmation is pending.
+  const pendingActiveLink = !!identity && family.children.some(child => child.robotRegistration === "pending" &&
+    child.robotProfileId === identity.activeProfileId && child.profileLink?.robotId === identity.robotId);
+  const occupied = connected && !rosterLoading && !fixture && selectionKind === "unmatched" && !pendingActiveLink;
+  // With no active child, open Add child. Matched selections return to Home.
   const selection = identity ? `${identity.robotId}/${identity.generation}/${identity.selectionRevision}/${identity.activeProfileId}` : "";
   let currentStep = step;
   if (rosterLoading) currentStep = "loading";
@@ -102,7 +105,8 @@ export default function FamilySetup({ parentId, home, children }: {
       ?? family.children[0];
   // Connect resolves only after the state read when profile.active is advertised, so a
   // connected robot without companion state is firmware without child-profile support.
-  const prompt = connected ? ble.companionError ?? (identity ? activeChildPrompt(displayFamily, identity)
+  const prompt = connected ? ble.companionError ?? (identity ? (pendingActiveLink
+    ? "ELXIE’s selected card is waiting for link confirmation." : activeChildPrompt(displayFamily, identity))
     : `This ELXIE${ble.firmwareVersion ? ` (firmware ${ble.firmwareVersion})` : ""} doesn’t report child profiles. Connect the robot running the updated firmware, or update this one.`) : null;
 
   useEffect(() => {
@@ -188,7 +192,7 @@ export default function FamilySetup({ parentId, home, children }: {
   // Replay the saved commit, never infer success from a selected ID or a fixture cache.
   useEffect(() => {
     if (!connected) { recoveryKey.current = ""; return; }
-    if (!identity || rosterLoading || !ble.profileLinkSupported || fixture) return;
+    if (!identity || rosterLoading || !ble.profileLinkSupported || fixture || occupied) return;
     const key = `${parentId}/${identity.robotId}`;
     if (busy || step === "loading" || recoveryKey.current === key || recovering.current) return;
     recoveryKey.current = key;
@@ -205,7 +209,7 @@ export default function FamilySetup({ parentId, home, children }: {
     })().finally(() => { recovering.current = false; setBusy(false); });
     // Reload and recover once per connection; explicit buttons handle further retries.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [connected, identity?.robotId, roster, rosterLoading, ble.profileLinkSupported, parentId, busy, step, fixture]);
+  }, [connected, identity?.robotId, roster, rosterLoading, ble.profileLinkSupported, parentId, busy, step, fixture, occupied]);
 
   // Touch enrollment: a begin without a card opens the robot's short touch window. Keep asking
   // until the tap presents a card, the window closes, or the parent cancels. A tap saves nothing.
@@ -309,6 +313,22 @@ export default function FamilySetup({ parentId, home, children }: {
     } catch (e) {
       setError(bleErrorMessage(e));
     }
+  }
+
+  if (occupied) {
+    return <main className={`elxie-theme elxie-screen ${styles.picker} ${styles.occupied}`} data-step="occupied"
+      aria-labelledby="occupied-robot-title">
+      <div className={`elxie-stack ${styles.players} ${styles.occupiedContent}`}>
+        <h1 id="occupied-robot-title">This ELXIE is occupied</h1>
+        <div className={styles.occupiedRobot} aria-hidden="true">
+          <Image src="/brand/elxie-confused.svg" width={200} height={150} alt="" loading="eager" unoptimized />
+          <span className={styles.occupiedDisplay}><TriangleAlert />Error</span>
+        </div>
+        <p>ELXIE is using a child profile that isn’t linked to this parent account.</p>
+        <p>Disconnect to choose another ELXIE, or sign in with the parent account that linked this profile.</p>
+        <Button icon={<Bluetooth />} onClick={ble.disconnect}>Disconnect ELXIE</Button>
+      </div>
+    </main>;
   }
 
   if (!home) {
