@@ -26,20 +26,20 @@ export default function LoginSession({ children }: { children: ReactNode }) {
     if (!isLoaded) return;
     async function check() {
       const now = Date.now();
-      const action = loginAction(sessionStorage.getItem(key), session ?? null, path, now);
+      const action = loginAction(localStorage.getItem(key), session ?? null, path, now);
       if (action === "signOut" && session) {
         if (signingOut.current === session.id) return;
         signingOut.current = session.id;
-        sessionStorage.removeItem(key);
+        localStorage.removeItem(key);
         const redirectUrl = ["/sign-in", "/sign-up"].includes(path) ? path : "/welcome";
         await signOut({ sessionId: session.id, redirectUrl });
         return;
       }
       signingOut.current = null;
-      if (action === "begin") sessionStorage.setItem(key, "pending:" + now);
-      if (action === "clear") sessionStorage.removeItem(key);
+      if (action === "begin") localStorage.setItem(key, "pending:" + now);
+      if (action === "clear") localStorage.removeItem(key);
       if (action === "accept" && session) {
-        sessionStorage.setItem(key, session.id);
+        localStorage.setItem(key, session.id);
         setGreetingSession(session.id);
       }
       setApproved(form ? "form" : session?.id ?? "welcome");
