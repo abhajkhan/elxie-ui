@@ -3,7 +3,7 @@
 import { useLayoutEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import SubPageHeader from "@/components/SubPageHeader";
-import ControlPanel from "@/components/ControlPanel";
+import ControlPanel from "@/features/controls/ControlPanel";
 import { ControlPrompt, EntryPrompt } from "@/components/ride/ControlPrompt";
 import { useBleControls } from "@/context/BleContext";
 import styles from "./ride.module.css";

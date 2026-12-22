@@ -4,7 +4,7 @@ import { useClerk, useSession } from "@clerk/nextjs";
 import { redirect, usePathname } from "next/navigation";
 import { createContext, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { isLoginForm, loginAction } from "@/lib/ui/loginSession";
-import { Button } from "./ui/primitives";
+import { Button } from "@/components/ui/primitives";
 import LoginGreeting from "./LoginGreeting";
 
 export const LoginGreetingActive = createContext(false);

@@ -34,7 +34,7 @@ const PerformanceModeIcon = ({ size = 24, className = "" }) => (
 
 import JoystickController, {
   type JoystickDirection,
-} from "@/components/JoystickController";
+} from "@/features/controls/JoystickController";
 import ColorWheelModal from "@/components/ColorWheelModal";
 
 import { useBleControls } from "@/context/BleContext";
@@ -42,7 +42,7 @@ import { bleErrorMessage } from "@/lib/ble/errors";
 import { RideStage, setRideMotion } from "@/components/ride/RideStage";
 import ride from "@/components/ride/RideControls.module.css";
 import { useMockRide } from "@/components/ride/useMockRide";
-import { useRidePreview } from "@/components/DeveloperSlots";
+import { useRidePreview } from "@/features/controls/DeveloperSlots";
 import { Card, StatusPill } from "@/components/ui/primitives";
 
 type AlertToast = {

@@ -6,9 +6,9 @@ import { Activity, FlaskConical, Gamepad2, LockOpen, Play, RotateCcw, Timer, Und
 import { chapters, trailStops } from "@/data/adventures";
 import { chapterTrailEnd, simulateTrail, supportsDeveloperControls, type TrailAction } from "@/lib/ui/developerControls";
 import { Controls } from "./DeveloperSlots";
-import LoginGreeting from "./LoginGreeting";
-import { Button } from "./ui/primitives";
-import { Modal } from "./ui/Modal";
+import LoginGreeting from "@/features/auth-family/LoginGreeting";
+import { Button } from "@/components/ui/primitives";
+import { Modal } from "@/components/ui/Modal";
 import styles from "./DeveloperControls.module.css";
 
 export function DeveloperTools({ children }: { children: ReactNode }) {

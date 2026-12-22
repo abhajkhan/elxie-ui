@@ -2,15 +2,15 @@
 
 import { createContext, useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
-import { SettingsLock } from "./SettingsAccess";
+import { SettingsLock } from "@/components/SettingsAccess";
 import { ArrowLeft, Bluetooth } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
 import { bleErrorCode, bleErrorMessage } from "@/lib/ble/errors";
 import { CardChoice, ProfilePicker } from "./ProfileCards";
 import { activeChildPrompt, activeSelectionKind, cardLabel, resolveActiveChild, robotCards, type Card, type Child, type Family } from "@/lib/domain/family";
-import { Button, IconButton } from "./ui/primitives";
-import ProfileHome from "./ProfileHome";
-import auth from "./ui/AuthScreen.module.css";
+import { Button, IconButton } from "@/components/ui/primitives";
+import ProfileHome from "@/components/ProfileHome";
+import auth from "@/components/ui/AuthScreen.module.css";
 import styles from "./FamilySetup.module.css";
 
 export const ExplorerContext = createContext<Child | null>(null);

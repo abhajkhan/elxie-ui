@@ -3,16 +3,16 @@
 import { usePathname } from "next/navigation";
 import { getShellMode } from "@/lib/ui/shellRoutes";
 import { useAuth } from "@clerk/nextjs";
-import FamilySetup from "./FamilySetup";
+import FamilySetup from "@/features/auth-family/FamilySetup";
 import { SettingsAccess } from "./SettingsAccess";
 import dynamic from "next/dynamic";
-import { DeveloperLauncher } from "./DeveloperSlots";
+import { DeveloperLauncher } from "@/features/controls/DeveloperSlots";
 import RobotCard from "./home/RobotCard";
 import layout from "./home/HomeLayout.module.css";
 import AppChrome from "./AppChrome";
 
 const DeveloperTools = process.env.NODE_ENV === "development"
-  ? dynamic(() => import("./DeveloperControls").then(module => module.DeveloperTools))
+  ? dynamic(() => import("@/features/controls/DeveloperControls").then(module => module.DeveloperTools))
   : null;
 
 export default function AppShell({ children }: { children: React.ReactNode }) {

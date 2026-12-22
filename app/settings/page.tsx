@@ -8,7 +8,7 @@ import { useBleConnection } from "@/context/BleContext";
 import { Button, ButtonLink, Card, SectionHeading, StatusPill } from "@/components/ui/primitives";
 
 const MockProfileSync = process.env.NODE_ENV === "development"
-  ? dynamic(() => import("@/components/MockProfileSync"))
+  ? dynamic(() => import("@/features/auth-family/MockProfileSync"))
   : null;
 
 export default function SettingsPage() {

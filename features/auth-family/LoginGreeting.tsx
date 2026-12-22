@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef } from "react";
 import { Sparkle } from "lucide-react";
-import { ElxieRobot } from "./ui/ElxieRobot";
+import { ElxieRobot } from "@/components/ui/ElxieRobot";
 import styles from "./LoginGreeting.module.css";
 
 export default function LoginGreeting({ onDismiss, playbackRate = 1 }: { onDismiss: () => void; playbackRate?: 1 | 0.5 }) {

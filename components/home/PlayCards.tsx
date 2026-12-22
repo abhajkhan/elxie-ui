@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useBleConnection } from "@/context/BleContext";
-import { useRideWithoutRobot } from "@/components/DeveloperSlots";
+import { useRideWithoutRobot } from "@/features/controls/DeveloperSlots";
 import styles from "./PlayCards.module.css";
 
 const destinations = [

@@ -7,9 +7,9 @@ import "../styles/mobile-shell.css";
 import "../styles/core-screens.css";
 import "../styles/star-cursor.css";
 import { BleProvider } from "@/context/BleContext";
-import LoginSession from "@/components/LoginSession";
+import LoginSession from "@/features/auth-family/LoginSession";
 import AppShell from "@/components/AppShell";
-import UserSync from "@/components/UserSync";
+import UserSync from "@/features/auth-family/UserSync";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import StarTrail from "@/components/StarTrail";
 

@@ -2,7 +2,7 @@
 
 import HomeAdventure from "./home/HomeAdventure";
 import PlayCards from "./home/PlayCards";
-import { DeveloperHomeReady } from "./DeveloperSlots";
+import { DeveloperHomeReady } from "@/features/controls/DeveloperSlots";
 
 export default function HomeDashboard() {
   return <section className="elxie-stack" aria-label="Home dashboard">

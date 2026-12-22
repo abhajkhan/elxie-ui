@@ -3,7 +3,7 @@ import { useContext, useEffect, useRef, useState, useSyncExternalStore } from "r
 import { Bluetooth, LoaderCircle, X } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
 import { bleErrorMessage } from "@/lib/ble/errors";
-import { LoginGreetingActive } from "./LoginSession";
+import { LoginGreetingActive } from "@/features/auth-family/LoginSession";
 import { ElxieRobot } from "@/components/ui/ElxieRobot";
 import { Button, IconButton } from "@/components/ui/primitives";
 const subscribe = () => () => {};

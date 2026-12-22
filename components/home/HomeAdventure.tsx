@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ChevronRight, Star } from "lucide-react";
 import { chapters, missionCount, trailStops } from "@/data/adventures";
-import { useSimulatedTrail } from "../DeveloperSlots";
+import { useSimulatedTrail } from "@/features/controls/DeveloperSlots";
 import { GlossyButton } from "../ui/GlossyButton";
 import styles from "./HomeAdventure.module.css";
 

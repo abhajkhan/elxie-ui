@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import { loadFixture, saveFixture } from "@/lib/robot/mockSync/cache";
 import { pullFixture, type FixtureSnapshot } from "@/lib/robot/mockSync/snapshot";
 import { mockSource, updateMockRobot } from "@/lib/robot/mockSync/source";
-import BluetoothProfileSync from "./BluetoothProfileSync";
-import FixtureSnapshotView from "./FixtureSnapshotView";
-import { Button, Card, SectionHeading } from "./ui/primitives";
+import BluetoothProfileSync from "@/features/bluetooth/BluetoothProfileSync";
+import FixtureSnapshotView from "@/components/FixtureSnapshotView";
+import { Button, Card, SectionHeading } from "@/components/ui/primitives";
 
 export default function MockProfileSync() {
   const [snapshot, setSnapshot] = useState<FixtureSnapshot>();

@@ -1,7 +1,7 @@
 "use client";
 
 import { type CSSProperties, useEffect, useRef } from "react";
-import { useSimulatedTrail } from "@/components/DeveloperSlots";
+import { useSimulatedTrail } from "@/features/controls/DeveloperSlots";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, LockKeyhole, LockOpen, Sparkles, Star } from "lucide-react";

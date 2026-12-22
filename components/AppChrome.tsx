@@ -1,7 +1,7 @@
 "use client";
 import { useAuth } from "@clerk/nextjs";
 import { usePathname } from "next/navigation";
-import BluetoothConnectionGate from "@/components/BluetoothConnectionGate";
+import BluetoothConnectionGate from "@/features/bluetooth/BluetoothConnectionGate";
 import BottomNav from "@/components/BottomNav";
 import { ReturnControlPrompt } from "./ride/ControlPrompt";
 

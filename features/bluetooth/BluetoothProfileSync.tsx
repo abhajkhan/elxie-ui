@@ -6,8 +6,8 @@ import { companionFixtureStorage, loadFixture, saveFixture } from "@/lib/robot/m
 import { pullFixture, type FixtureSnapshot } from "@/lib/robot/mockSync/snapshot";
 import type { CompanionState } from "@/lib/ble/deviceState";
 import type { MissionCache } from "@/lib/ble/missionSync";
-import FixtureSnapshotView from "./FixtureSnapshotView";
-import { Button, Card, SectionHeading } from "./ui/primitives";
+import FixtureSnapshotView from "@/components/FixtureSnapshotView";
+import { Button, Card, SectionHeading } from "@/components/ui/primitives";
 
 export default function BluetoothProfileSync() {
   const client = useRef<BluetoothFixture | null>(null);

@@ -2,10 +2,10 @@
 
 import { Plus, Users } from "lucide-react";
 import { cardLabel, cards, type Family } from "@/lib/domain/family";
-import { Animal } from "./ProfileCards";
+import { Animal } from "@/features/auth-family/ProfileCards";
 import { SettingsLock } from "./SettingsAccess";
 import { Button, IconButton } from "./ui/primitives";
-import styles from "./FamilySetup.module.css";
+import styles from "@/features/auth-family/FamilySetup.module.css";
 import MissionProgress from "./MissionProgress";
 
 type Props = {
