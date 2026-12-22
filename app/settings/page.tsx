@@ -5,7 +5,6 @@ import { UserButton, useClerk, useUser } from "@clerk/nextjs";
 import BatteryIndicators from "@/components/ui/BatteryIndicators";
 import { Bluetooth, Cpu, LogOut, Unplug, CircleHelp } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
-import { clearAllLocalProgress } from "@/lib/domain/progressStore";
 import { Button, ButtonLink, Card, SectionHeading, StatusPill } from "@/components/ui/primitives";
 
 const MockProfileSync = process.env.NODE_ENV === "development"
@@ -27,7 +26,7 @@ export default function SettingsPage() {
         <UserButton />
         <div className="min-w-0"><p className="font-bold break-words">{user?.fullName ?? user?.username ?? "ELXIE player"}</p><p className="elxie-caption break-all">{email}</p></div>
       </div>
-      <Button variant="outline" fullWidth icon={<LogOut />} onClick={() => { clearAllLocalProgress(); void signOut(); }}>Sign out</Button>
+      <Button variant="outline" fullWidth icon={<LogOut />} onClick={() => { void signOut(); }}>Sign out</Button>
     </Card>
     <Card className="elxie-stack">
       <SectionHeading title="Your robot" description="Connect to ELXIE or manage the current connection." />

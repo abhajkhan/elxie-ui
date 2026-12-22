@@ -41,10 +41,10 @@ test("precache excludes protected pages and activation removes only owned caches
 });
 test("private and cross-origin requests bypass the cache", () => {
   const w = worker();
-  for (const path of ["/api/progress", "/__clerk/session", "/playground?_rsc=1", "/private.js", "https://other.test/brand/elxie-192.png"]) assert.equal(w.request(path), undefined);
+  for (const path of ["/api/robot/progress", "/__clerk/session", "/playground?_rsc=1", "/private.js", "https://other.test/brand/elxie-192.png"]) assert.equal(w.request(path), undefined);
   assert.equal(w.request("/_next/static/chunk.js", "cors", new Headers({ RSC: "1" })), undefined);
   assert.equal(w.request("/brand/elxie-192.png", "cors", new Headers({ Authorization: "Bearer example" })), undefined);
-  assert.equal(w.request("/api/progress", "cors", new Headers(), "POST"), undefined);
+  assert.equal(w.request("/api/robot/progress", "cors", new Headers(), "POST"), undefined);
 });
 test("navigations never write to cache and offline uses generic fallback", async () => {
   const w = worker(); await w.request("/settings", "navigate");

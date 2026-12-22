@@ -4,7 +4,6 @@ import { useClerk, useSession } from "@clerk/nextjs";
 import { redirect, usePathname } from "next/navigation";
 import { createContext, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { isLoginForm, loginAction } from "@/lib/ui/loginSession";
-import { clearAllLocalProgress } from "@/lib/domain/progressStore";
 import { Button } from "./ui/primitives";
 import LoginGreeting from "./LoginGreeting";
 
@@ -32,7 +31,6 @@ export default function LoginSession({ children }: { children: ReactNode }) {
         if (signingOut.current === session.id) return;
         signingOut.current = session.id;
         sessionStorage.removeItem(key);
-        clearAllLocalProgress();
         const redirectUrl = ["/sign-in", "/sign-up"].includes(path) ? path : "/welcome";
         await signOut({ sessionId: session.id, redirectUrl });
         return;
