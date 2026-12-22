@@ -81,17 +81,18 @@ export function BleProvider({ children }: { children: ReactNode }) {
   const progressGeneration = companion?.companion.generation;
   // The signed-in account's children decide what is kept: robot pairing is not required.
   const [accountFamily, setAccountFamily] = useState<{ parent: string; family: Family } | null>(null);
-  const family = accountFamily && accountFamily.parent === userId ? accountFamily.family : null;
+  const family = accountFamily?.parent === userId && accountFamily?.family.robotId === progressRobot
+    ? accountFamily?.family ?? null : null;
   const selectionKind = family && companion ? activeSelectionKind(family, companion.companion) : "unknown";
   const keepIds = family && progressRobot ? [...confirmedProfileIds(family, progressRobot)].sort().join(",") : "";
 
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || !progressRobot || progressRobot === "4242001") return;
     let cancelled = false;
-    const key = `elxie_family_${userId}`;
+    const key = `elxie_family_${userId}_${progressRobot}`;
     void (async () => {
       try {
-        const response = await fetch("/api/children", { cache: "no-store" });
+        const response = await fetch(`/api/children?robotId=${encodeURIComponent(progressRobot)}`, { cache: "no-store" });
         if (!response.ok) throw new Error("profiles unavailable");
         const data: Family = await response.json();
         if (cancelled) return;
@@ -101,11 +102,13 @@ export function BleProvider({ children }: { children: ReactNode }) {
         // Offline: the last confirmed roster selects local data only; the backend rechecks uploads.
         let cached: Family | null = null;
         try { cached = JSON.parse(localStorage.getItem(key) ?? "null"); } catch {}
-        if (!cancelled && cached && Array.isArray(cached.children)) setAccountFamily({ parent: userId, family: cached });
+        if (!cancelled && cached?.robotId === progressRobot && Array.isArray(cached.children)) {
+          setAccountFamily({ parent: userId, family: cached });
+        }
       }
     })();
     return () => { cancelled = true; };
-  }, [userId, missionAttempt, status]);
+  }, [userId, missionAttempt, status, progressRobot]);
 
   useEffect(() => {
     let cancelled = false;

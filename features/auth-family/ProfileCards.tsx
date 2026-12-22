@@ -37,10 +37,11 @@ export function CardChoice({ value, onChange }: {
   </fieldset>;
 }
 
-export function ProfilePicker({ profiles, onPick, onAdd, onBack, onConnect }: {
+export function ProfilePicker({ profiles, onPick, onAdd, addLabel, onBack, onConnect }: {
   profiles: Child[];
   onPick: (id: string) => void;
-  onAdd: () => void;
+  onAdd?: () => void;
+  addLabel: string;
   onBack: () => void;
   onConnect?: () => void;
 }) {
@@ -55,9 +56,9 @@ export function ProfilePicker({ profiles, onPick, onAdd, onBack, onConnect }: {
           <strong>{child.name}</strong>
           <small>{child.robotRegistration === "confirmed" && child.profileLink ? cardLabel(child.profileLink.cardId) : "Not linked yet"}</small>
         </button>)}
-        {<button type="button" className={styles.player} onClick={onAdd}>
+        {onAdd && <button type="button" className={styles.player} onClick={onAdd}>
           <span className={styles.portrait}><Plus aria-hidden="true" /></span>
-          <strong>Add a child</strong>
+          <strong>{addLabel}</strong>
           <small>Grown-ups</small>
         </button>}
       </div>

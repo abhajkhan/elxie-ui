@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Users } from "lucide-react";
+import { Users } from "lucide-react";
 import { cardLabel, cards, type Family } from "@/lib/domain/family";
 import { Animal } from "@/features/auth-family/ProfileCards";
 import { SettingsLock } from "./SettingsAccess";
@@ -11,10 +11,9 @@ type Props = {
   family: Family;
   selectedId: string | null;
   onSwitch?: () => void;
-  onAdd?: () => void;
 };
 
-export default function ProfileHome({ family, selectedId, onSwitch, onAdd }: Props) {
+export default function ProfileHome({ family, selectedId, onSwitch }: Props) {
   const child = family.children.find(item => item.childId === selectedId);
   if (!child) return <section className="elxie-stack" aria-label="Child profile">
     <p>No child selected.</p>
@@ -33,6 +32,5 @@ export default function ProfileHome({ family, selectedId, onSwitch, onAdd }: Pro
       {onSwitch && <IconButton label="Switch profiles" title="Switch profiles" icon={<Users />} onClick={onSwitch} />}
       <SettingsLock />
     </div>
-    {onAdd && <Button variant="outline" icon={<Plus />} onClick={onAdd}>Add or link a child</Button>}
   </section>;
 }

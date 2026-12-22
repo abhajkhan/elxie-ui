@@ -1,5 +1,3 @@
-// Card is the child's avatar (Owl or Turtle). It is not an account slot: a parent may have any
-// number of children up to MAX_CHILDREN. Each robot links at most two; the robot enforces that.
 export const cards = { A: "Owl", B: "Turtle" } as const;
 export type Card = keyof typeof cards;
 export type ProfileLink = { robotId: string; linkId: string; cardId: string; name: string };
@@ -7,15 +5,16 @@ export type Child = {
   childId: string;
   name: string;
   card: Card;
+  rosterRobotId?: string; // Set at creation, before the card is linked.
   robotProfileId?: string; // Reserved identity; usable only after durable confirmation.
   profileLink?: ProfileLink;
   robotRegistration: "pending" | "confirmed";
 };
-// robotId: legacy service pairing, informational only. It never gates Connect, linking or sync.
+// API responses contain one robot's roster.
 export type Family = { children: Child[]; robotId?: string };
 export type ActiveSelection = { robotId: string; activeProfileId: string | null };
 
-export const MAX_CHILDREN = 20;
+export const MAX_CHILDREN_PER_ROBOT = 2;
 /** Requested UX message for an unmatched active selection. It does not establish robot ownership. */
 export const OCCUPIED_MESSAGE = "This robot is already occupied with other parent";
 /** Stable robot card codes (Elxie_Firmware/docs/firmware/CODE_CARDS.md). */
@@ -40,21 +39,21 @@ export function parseRobotId(value: unknown) {
   return typeof value === "string" && value.trim() && value.length <= 128 ? value.trim() : null;
 }
 
-/** The robot a confirmed child's link is scoped to. Scoping only, never an ownership check. */
-function linkedRobot(family: Family, child: Child) {
-  return child.profileLink?.robotId ?? family.robotId;
+export function childRobotId(family: Family & { pairedRobotId?: string }, child: Child) {
+  return child.rosterRobotId ?? child.profileLink?.robotId
+    ?? (child.robotRegistration === "confirmed" ? family.robotId ?? family.pairedRobotId : undefined);
 }
 
 /** Account-confirmed robot profile IDs for this robot: the app keeps and uploads only these. */
-export function confirmedProfileIds(family: Family, robotId: string) {
+export function confirmedProfileIds(family: Family & { pairedRobotId?: string }, robotId: string) {
   return new Set(family.children.filter(child => child.robotRegistration === "confirmed" && child.robotProfileId &&
-    linkedRobot(family, child) === robotId).map(child => child.robotProfileId!));
+    childRobotId(family, child) === robotId).map(child => child.robotProfileId!));
 }
 
 export function resolveActiveChild(family: Family, companion?: ActiveSelection) {
   if (!companion || !companion.activeProfileId) return null;
   return family.children.find(child => child.robotProfileId === companion.activeProfileId &&
-    child.robotRegistration === "confirmed" && linkedRobot(family, child) === companion.robotId) ?? null;
+    child.robotRegistration === "confirmed" && childRobotId(family, child) === companion.robotId) ?? null;
 }
 
 /** null selection → Add child; unmatched → the occupied message; matched → no prompt. */

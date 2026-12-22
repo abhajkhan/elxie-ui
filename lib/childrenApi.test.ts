@@ -3,20 +3,10 @@ import test from "node:test";
 import type { Collection } from "mongodb";
 import { handleChildrenRequest, type FamilyRecord } from "./childrenApi";
 
-function database(record: FamilyRecord | null) {
-  const writes: object[] = [];
-  const collection = {
-    async findOne(filter: object) { assert.deepEqual(filter, { _id: "parent" }); return record; },
-    async updateOne(_filter: object, change: object) { writes.push(change); },
-    async findOneAndUpdate(_filter: object, change: { $push: { children: object } }) {
-      writes.push(change);
-      return { ...record, _id: "parent", children: [change.$push.children] };
-    },
-  } as unknown as Collection<FamilyRecord>;
-  return { writes, get: async () => collection };
-}
-function request(method: string, body?: object) {
-  return new Request("https://app.test/api/children", { method,
+function request(method: string, body?: object, robotId?: string) {
+  const url = new URL("https://app.test/api/children");
+  if (robotId) url.searchParams.set("robotId", robotId);
+  return new Request(url, { method,
     ...(body && { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }),
   });
 }
@@ -46,46 +36,68 @@ test("PATCH needs a robot ID for scoping and a child of the signed-in account; s
   assert.equal(signedOut.status, 401);
 });
 
-test("profile creation accepts no ownership or link fields from clients and allows more than two children", async () => {
-  const db = database(null);
-  const post = await handleChildrenRequest(request("POST", {
-    name: "Maya", card: "A", robotId: "paired", pairedRobotId: "forged", robotProfileId: "101", robotRegistration: "confirmed",
+test("creation is scoped to a robot, keeps pending children separate, and enforces two slots", async () => {
+  const db = linkDatabase();
+  const create = (name: string, robotId?: string) => handleChildrenRequest(request("POST", {
+    name, card: "A", robotId, rosterRobotId: "forged", pairedRobotId: "forged",
+    robotProfileId: "101", robotRegistration: "confirmed",
   }), "parent", db.get);
-  assert.equal(post.status, 200);
-  const result = await post.json();
+  const get = (robotId: string) => handleChildrenRequest(request("GET", undefined, robotId), "parent", db.get);
+
+  assert.equal((await create("No scope")).status, 400);
+  assert.deepEqual(await (await get("robot-2")).json(), { robotId: "robot-2", children: [] });
+  assert.equal((await create("Third", "paired")).status, 409);
+  const result = await (await create("Maya", "robot-2")).json();
+  assert.equal(result.robotId, "robot-2");
+  assert.equal(result.children.length, 1);
   assert.equal(result.children[0].robotRegistration, "pending");
+  assert.equal(result.children[0].rosterRobotId, "robot-2");
   assert.equal(result.children[0].robotProfileId, undefined);
   assert.equal(result.childId, result.children[0].childId);
-  assert.ok(db.writes.every(write => !JSON.stringify(write).includes("pairedRobotId")));
+  assert.notEqual(result.childId, "c1");
+  assert.equal((await (await create("Maya", "robot-2")).json()).childId, result.childId);
+  assert.equal((await patchLink(db, { ...reserve, childId: result.childId })).status, 404);
 
-  const three = linkDatabase();
-  const third = await handleChildrenRequest(request("POST", { name: "Third", card: "A" }), "parent", three.get);
-  assert.equal(third.status, 200);
-  assert.equal(three.read().children.length, 3);
+  const concurrent = await Promise.all([create("Leo", "robot-2"), create("A third child", "robot-2")]);
+  assert.deepEqual(concurrent.map(response => response.status).sort(), [200, 409]);
+  assert.equal((await (await get("robot-2")).json()).children.length, 2);
+  assert.deepEqual((await (await get("paired")).json()).children.map((child: { childId: string }) => child.childId), ["c1", "c2"]);
+});
+
+test("legacy card links stay in their own rosters and unscoped drafts are kept out", async () => {
+  const db = linkDatabase("legacy-pair", [
+    { childId: "legacy-confirmed", name: "Maya", card: "A", robotRegistration: "confirmed", robotProfileId: "101" },
+    { childId: "legacy-draft", name: "Unscoped", card: "B", robotRegistration: "pending" },
+    { childId: "legacy-link", name: "Leo", card: "B", robotRegistration: "confirmed", robotProfileId: "202",
+      profileLink: { robotId: "linked-robot", linkId: "5", cardId: "13", name: "Leo" } },
+  ]);
+  const get = async (robotId?: string) =>
+    (await handleChildrenRequest(request("GET", undefined, robotId), "parent", db.get)).json();
+  assert.deepEqual((await get()).children.map((child: { childId: string }) => child.childId), ["legacy-confirmed"]);
+  assert.deepEqual((await get("linked-robot")).children.map((child: { childId: string }) => child.childId), ["legacy-link"]);
+  assert.deepEqual((await get("fresh-robot")).children, []);
+  assert.equal(db.read().children.length, 3);
 });
 
 // Models Mongo's conditional whole-document writes, including stale-read rejection.
-function linkDatabase(pairedRobotId?: string) {
-  let record: FamilyRecord = { _id: "parent", ...(pairedRobotId && { pairedRobotId }), children: [
-    { childId: "c1", name: "Maya", card: "A", robotRegistration: "pending" },
-    { childId: "c2", name: "Leo", card: "B", robotRegistration: "pending" },
-  ] };
+function linkDatabase(pairedRobotId?: string, children: FamilyRecord["children"] = [
+  { childId: "c1", name: "Maya", card: "A", rosterRobotId: "paired", robotRegistration: "pending" },
+  { childId: "c2", name: "Leo", card: "B", rosterRobotId: "paired", robotRegistration: "pending" },
+]) {
+  let record: FamilyRecord = { _id: "parent", ...(pairedRobotId && { pairedRobotId }), children };
   let failWrite = false;
   let conflict = false;
   const collection = {
     async findOne() { return structuredClone(record); },
-    async updateOne(filter: { children?: FamilyRecord["children"]; pairedRobotId?: string }, change: { $set: Partial<FamilyRecord> }) {
+    async updateOne(filter: { children?: FamilyRecord["children"]; pairedRobotId?: string }, change: { $set?: Partial<FamilyRecord>; $setOnInsert?: Partial<FamilyRecord> }) {
       if (failWrite) throw new Error("DB unavailable");
       assert.equal("pairedRobotId" in filter, false);
+      if (change.$setOnInsert) return { matchedCount: 1 };
       if (conflict || JSON.stringify(filter.children) !== JSON.stringify(record.children)) {
         return { matchedCount: 0 };
       }
       record = { ...record, ...structuredClone(change.$set) };
       return { matchedCount: 1 };
-    },
-    async findOneAndUpdate(_filter: object, change: { $push: { children: FamilyRecord["children"][number] } }) {
-      record = { ...record, children: [...record.children, structuredClone(change.$push.children)] };
-      return structuredClone(record);
     },
   } as unknown as Collection<FamilyRecord>;
   return { get: async () => collection, read: () => structuredClone(record),
@@ -123,7 +135,7 @@ test("only an exact durable receipt confirms a reservation, and confirmation ret
   confirm.profileId = db.read().children[0].robotProfileId!;
   for (const altered of [{ linkId: "wrong" }, { profileId: "0" }, { cardId: "other-card" }, { robotId: "other" }, { childId: "c2" }]) {
     const response = await patchLink(db, { ...confirm, ...altered });
-    assert.ok(response.status === 403 || response.status === 409);
+    assert.ok(response.status === 404 || response.status === 409);
     assert.equal(db.read().children[0].robotRegistration, "pending");
   }
   // Firmware committed, but backend save failed. Reloading retains the identical commit tuple.
@@ -164,12 +176,12 @@ test("retrying child creation after a lost response returns the same child and p
   const db = linkDatabase();
   await patchLink(db, reserve);
   const before = db.read();
-  const response = await handleChildrenRequest(request("POST", { name: "  Maya ", card: "A" }), "parent", db.get);
+  const response = await handleChildrenRequest(request("POST", { robotId: "paired", name: "  Maya ", card: "A" }), "parent", db.get);
   assert.equal(response.status, 200);
   assert.deepEqual((await response.json()).children, before.children);
   assert.deepEqual(db.read(), before);
-  // Siblings may share an avatar.
-  assert.equal((await handleChildrenRequest(request("POST", { name: "Different", card: "A" }), "parent", db.get)).status, 200);
+  // Retrying the same name works even after both slots are allocated.
+  assert.equal((await handleChildrenRequest(request("POST", { robotId: "paired", name: "Different", card: "A" }), "parent", db.get)).status, 409);
 });
 
 test("a robot card code sets the avatar, and an explicit relink of a confirmed child is pending until its receipt", async () => {
@@ -179,13 +191,13 @@ test("a robot card code sets the avatar, and an explicit relink of a confirmed c
   assert.equal(first.card, "B");
   await patchLink(db, { action: "confirmLink", robotId: "paired", childId: "c1", linkId: "link-1", cardId: "13", profileId: first.robotProfileId });
   assert.equal(db.read().children[0].robotRegistration, "confirmed");
-  // A new robot link without naming the current one leaves the confirmed link untouched.
-  assert.equal((await patchLink(db, { ...reserve, robotId: "robot-2", linkId: "link-9", cardId: "12" })).status, 200);
+  // Even a valid prior link ID cannot move a child between robots.
+  assert.equal((await patchLink(db, { ...reserve, robotId: "robot-2", linkId: "link-9", cardId: "12", previousLinkId: "link-1" })).status, 404);
   assert.equal(db.read().children[0].robotRegistration, "confirmed");
-  assert.equal((await patchLink(db, { ...reserve, robotId: "robot-2", linkId: "link-9", cardId: "12", previousLinkId: "link-1" })).status, 200);
+  assert.equal((await patchLink(db, { ...reserve, linkId: "link-9", cardId: "12", previousLinkId: "link-1" })).status, 200);
   const relinked = db.read().children[0];
   assert.equal(relinked.robotRegistration, "pending");
   assert.equal(relinked.robotProfileId, first.robotProfileId);
-  assert.deepEqual(relinked.profileLink, { robotId: "robot-2", linkId: "link-9", cardId: "12", name: "Maya" });
+  assert.deepEqual(relinked.profileLink, { robotId: "paired", linkId: "link-9", cardId: "12", name: "Maya" });
   assert.equal(relinked.card, "A");
 });
