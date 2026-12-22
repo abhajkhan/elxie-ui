@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { ArrowLeft, Check, Plus } from "lucide-react";
-import { cardLabel, cards, type Card, type Child } from "@/lib/family";
+import { cardLabel, cards, type Card, type Child } from "@/lib/domain/family";
 import { Button, IconButton } from "./ui/primitives";
 import styles from "./FamilySetup.module.css";
 

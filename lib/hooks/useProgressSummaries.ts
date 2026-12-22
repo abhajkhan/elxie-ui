@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { gameCatalog } from "@/data/gameCatalog";
-import { fetchAndSyncProgress } from "@/lib/progressStore";
+import { fetchAndSyncProgress } from "@/lib/domain/progressStore";
 import { useLocalProgressSummaries } from "./useLocalProgress";
 
 export type { ProgressSummary } from "./useLocalProgress";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
-import { readAllLocalProgressSummaries, readLocalProgress, subscribeProgress } from "./progressStore";
+import { readAllLocalProgressSummaries, readLocalProgress, subscribeProgress } from "../domain/progressStore";
 import type { LevelProgress } from "@/types/colourQuest";
 
 export type ProgressSummary = {

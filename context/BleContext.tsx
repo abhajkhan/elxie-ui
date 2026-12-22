@@ -12,7 +12,7 @@ import { companionFixtureStorage } from "@/lib/robot/mockSync/cache";
 import { productionRobotId } from "@/lib/ble/missionSync";
 import { missionStorage } from "@/lib/ble/missionCache";
 import { missionSyncError, type MissionView } from "@/lib/ble/missionSync";
-import { activeSelectionKind, confirmedProfileIds, type Family } from "@/lib/family";
+import { activeSelectionKind, confirmedProfileIds, type Family } from "@/lib/domain/family";
 
 export type BleStatus = "disconnected" | "connecting" | "connected";
 

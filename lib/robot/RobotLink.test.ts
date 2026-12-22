@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { activeChild, cardIds, profileFor, syncProfiles } from "./RobotLink";
 import { SimRobot } from "./sim/SimRobot";
 import { SimRobotLink } from "./sim/SimRobotLink";
-import type { Child } from "../family";
+import type { Child } from "../domain/family";
 
 const children: Child[] = [
   { childId: "one", card: "A", name: "First", robotRegistration: "pending" },

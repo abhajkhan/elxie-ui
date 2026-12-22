@@ -5,7 +5,7 @@ import { UserButton, useClerk, useUser } from "@clerk/nextjs";
 import BatteryIndicators from "@/components/ui/BatteryIndicators";
 import { Bluetooth, Cpu, LogOut, Unplug, CircleHelp } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
-import { clearAllLocalProgress } from "@/lib/progressStore";
+import { clearAllLocalProgress } from "@/lib/domain/progressStore";
 import { Button, ButtonLink, Card, SectionHeading, StatusPill } from "@/components/ui/primitives";
 
 const MockProfileSync = process.env.NODE_ENV === "development"

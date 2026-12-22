@@ -1,5 +1,5 @@
 import { gameCatalog, type GameDefinition } from "@/data/gameCatalog";
-import type { ProgressSummary } from "@/lib/useProgressSummaries";
+import type { ProgressSummary } from "@/lib/hooks/useProgressSummaries";
 
 /**
  * Elxie Blocks unlocks once every playable, progress-tracked game is finished.

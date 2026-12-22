@@ -3,7 +3,7 @@ import test from "node:test";
 import type { Collection } from "mongodb";
 import type { FamilyRecord } from "./childrenApi";
 import { handleRobotPairing } from "./robotPairing";
-import { resolveActiveChild } from "./family";
+import { resolveActiveChild } from "./domain/family";
 
 const TOKEN = "service-secret";
 const kids = [

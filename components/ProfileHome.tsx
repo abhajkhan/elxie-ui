@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, Users } from "lucide-react";
-import { cardLabel, cards, type Family } from "@/lib/family";
+import { cardLabel, cards, type Family } from "@/lib/domain/family";
 import { Animal } from "./ProfileCards";
 import { SettingsLock } from "./SettingsAccess";
 import { Button, IconButton } from "./ui/primitives";

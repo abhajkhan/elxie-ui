@@ -7,7 +7,7 @@ import { ArrowLeft, Bluetooth } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
 import { bleErrorCode, bleErrorMessage } from "@/lib/ble/errors";
 import { CardChoice, ProfilePicker } from "./ProfileCards";
-import { activeChildPrompt, activeSelectionKind, cardLabel, resolveActiveChild, robotCards, type Card, type Child, type Family } from "@/lib/family";
+import { activeChildPrompt, activeSelectionKind, cardLabel, resolveActiveChild, robotCards, type Card, type Child, type Family } from "@/lib/domain/family";
 import { Button, IconButton } from "./ui/primitives";
 import ProfileHome from "./ProfileHome";
 import auth from "./ui/AuthScreen.module.css";

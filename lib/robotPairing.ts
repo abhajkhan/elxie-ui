@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import type { Collection } from "mongodb";
 import type { FamilyRecord } from "./childrenApi";
-import { parseRobotId } from "./family";
+import { parseRobotId } from "./domain/family";
 
 // Server-to-server only. Confirms which robot a family owns and which robot profile ID belongs to
 // each child. Never reachable with a parent's browser session: the caller proves itself with a

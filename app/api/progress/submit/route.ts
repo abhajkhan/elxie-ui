@@ -10,8 +10,8 @@ import {
   mergeBestStars,
   normalizeGameSlug,
   normalizeStars,
-} from "@/lib/colourQuest";
-import { isProgressResult } from "@/lib/progressValidation";
+} from "@/lib/domain/colourQuest";
+import { isProgressResult } from "@/lib/domain/progressValidation";
 import type { LevelProgress } from "@/types/colourQuest";
 
 export async function POST(request: Request) {

@@ -1,4 +1,4 @@
-import type { Card, Child } from "../family";
+import type { Card, Child } from "../domain/family";
 
 // Provisional reader IDs from the companion plan. Keep wire values out of the UI.
 export const cardIds = { A: "10100101", B: "01011010" } as const;

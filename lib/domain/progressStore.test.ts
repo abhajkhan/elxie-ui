@@ -3,7 +3,7 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { clearAllLocalProgress, getInitialProgressMap, readLocalProgress, subscribeProgress, writeLocalProgress } from "./progressStore";
-import { useLocalProgress, useLocalProgressSummaries } from "./useLocalProgress";
+import { useLocalProgress, useLocalProgressSummaries } from "../hooks/useLocalProgress";
 
 test("saved and cleared progress notifies this tab, filters other-tab events, and unsubscribes", () => {
   const windowDescriptor = Object.getOwnPropertyDescriptor(globalThis, "window");

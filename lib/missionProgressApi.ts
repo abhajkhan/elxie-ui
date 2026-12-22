@@ -1,6 +1,6 @@
 import type { Collection } from "mongodb";
 import type { FamilyRecord } from "./childrenApi";
-import { confirmedProfileIds } from "./family";
+import { confirmedProfileIds } from "./domain/family";
 import { canonicalMissionView, isMissionView, type MissionView } from "./ble/missionSync";
 
 // missionProgress: legacy single-robot view, read-only fallback. robotProgress is keyed by robot ID.

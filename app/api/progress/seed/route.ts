@@ -6,7 +6,7 @@ import {
   COLOUR_QUEST_LEVELS,
   isLevelUnlocked,
   normalizeGameSlug,
-} from "@/lib/colourQuest";
+} from "@/lib/domain/colourQuest";
 import type { LevelProgress } from "@/types/colourQuest";
 
 export async function POST(request: Request) {

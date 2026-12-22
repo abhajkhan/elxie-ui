@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import type { Collection } from "mongodb";
-import { MAX_CHILDREN, parseChild, parseRobotId, robotCards, type Child, type Family } from "./family";
+import { MAX_CHILDREN, parseChild, parseRobotId, robotCards, type Child, type Family } from "./domain/family";
 import { productionRobotId } from "./ble/missionSync";
 
 // pairedRobotId: legacy service pairing. Kept for display only; never an authorization gate.

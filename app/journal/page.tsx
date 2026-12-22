@@ -6,7 +6,7 @@ import Link from "next/link";
 import { ChevronRight, Sparkles, Star, Trophy } from "lucide-react";
 import { useSimulatedTrail } from "@/components/DeveloperSlots";
 import { ExplorerContext } from "@/components/FamilySetup";
-import { cards } from "@/lib/family";
+import { cards } from "@/lib/domain/family";
 import { Stamp } from "@/components/adventure/Preview";
 import { ElxieRobot } from "@/components/ui/ElxieRobot";
 import { chapters, journalProgress, missionCount } from "@/data/adventures";
