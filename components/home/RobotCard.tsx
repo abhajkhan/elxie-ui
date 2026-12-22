@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { Pacifico } from "next/font/google";
-import { Bluetooth, BluetoothConnected, BluetoothOff, LoaderCircle } from "lucide-react";
+import { Bluetooth, BluetoothConnected, BluetoothOff, LoaderCircle, MessageSquare } from "lucide-react";
 import { useBleConnection } from "@/context/BleContext";
 import { ElxieRobot } from "../ui/ElxieRobot";
 import BatteryIndicators from "../ui/BatteryIndicators";
@@ -26,10 +26,10 @@ function Hello() {
 /** Four .57s swings, as in the login greeting. */
 const WAVE_MS = 2400;
 
-export default function RobotCard({ children }: { children: ReactNode }) {
+export default function RobotCard({ children, messages }: { children: ReactNode; messages: ReactNode }) {
   const { status, deviceName, openModal } = useBleConnection();
   const connected = status === "connected";
-  const [dialog, setDialog] = useState<"battery" | "link" | null>(null);
+  const [dialog, setDialog] = useState<"battery" | "link" | "messages" | null>(null);
   // Each tap restarts the greeting wave; 0 means ELXIE is not waving.
   const [wave, setWave] = useState(0);
   useEffect(() => {
@@ -54,21 +54,26 @@ export default function RobotCard({ children }: { children: ReactNode }) {
           <span className={styles.intro}>Hello, I am ELXIE!</span>
         </button>
         <span className={`${styles.name} ${script.className}`} aria-hidden="true">ELXIE</span>
-        <button type="button" className={styles.battery} aria-label="Robot and remote battery levels"
-          aria-haspopup="dialog" onClick={() => setDialog("battery")}>
-          <svg viewBox="0 0 44 28" fill="none" aria-hidden="true">
-            <rect x="2" y="3" width="35" height="22" rx="3" stroke="currentColor" strokeWidth="3"/>
-            <path d="M38 10H42V18H38" stroke="currentColor" strokeWidth="3" strokeLinejoin="round"/>
-            <path d="M22 6L12 15H18L16 22L27 12H21Z" fill="#16ad39"/>
-          </svg>
-        </button>
-        {/* Opens the shared connection dialog or shows status; never acquires motion control. */}
-        <button type="button" className={styles.link} data-status={status} aria-label={connected ? "Robot connected" : status === "connecting" ? "Connecting to robot" : "Connect robot"}
-          aria-haspopup="dialog" onClick={() => connected ? setDialog("link") : openModal()}>
-          {connected ? <BluetoothConnected aria-hidden="true" strokeWidth={2.5} />
-            : status === "connecting" ? <LoaderCircle aria-hidden="true" strokeWidth={2.5} className="animate-spin" />
-            : <BluetoothOff aria-hidden="true" strokeWidth={2.5} />}
-        </button>
+        <div className={styles.controls}>
+          <button type="button" className={styles.battery} aria-label="Robot and remote battery levels"
+            aria-haspopup="dialog" onClick={() => setDialog("battery")}>
+            <svg viewBox="0 0 44 28" fill="none" aria-hidden="true">
+              <rect x="2" y="3" width="35" height="22" rx="3" stroke="currentColor" strokeWidth="3"/>
+              <path d="M38 10H42V18H38" stroke="currentColor" strokeWidth="3" strokeLinejoin="round"/>
+              <path d="M22 6L12 15H18L16 22L27 12H21Z" fill="#16ad39"/>
+            </svg>
+          </button>
+          <button type="button" className={styles.link} data-status={status} aria-label={connected ? "Robot connected" : status === "connecting" ? "Connecting to robot" : "Connect robot"}
+            aria-haspopup="dialog" onClick={() => connected ? setDialog("link") : openModal()}>
+            {connected ? <BluetoothConnected aria-hidden="true" strokeWidth={2.5} />
+              : status === "connecting" ? <LoaderCircle aria-hidden="true" strokeWidth={2.5} className="animate-spin" />
+              : <BluetoothOff aria-hidden="true" strokeWidth={2.5} />}
+          </button>
+          <button type="button" className={styles.messages} aria-label="Messages" title="Messages"
+            aria-haspopup="dialog" onClick={() => setDialog("messages")}>
+            <MessageSquare aria-hidden="true" strokeWidth={2.5} />
+          </button>
+        </div>
       </div>
     </div>
 
@@ -80,5 +85,6 @@ export default function RobotCard({ children }: { children: ReactNode }) {
       <StatusPill tone={connected ? "success" : "neutral"} icon={<Bluetooth />}>{connection}</StatusPill>
       {deviceName && <p>Connected to {deviceName}.</p>}
     </Modal>}
+    {dialog === "messages" && <Modal title="Messages" onClose={close}>{messages}</Modal>}
   </section>;
 }

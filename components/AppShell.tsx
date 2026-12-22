@@ -36,11 +36,11 @@ function ShellContent({ children }: { children: React.ReactNode }) {
   // Keep family and player state across tab changes, but never across sign-ins.
   return (
     <FamilySetup parentId={userId} home={home}>
-      {profile => (
+      {(profile, messages) => (
         <AppChrome>
           {home ? (
             <main className={`elxie-sky-bg ${layout.home}`}>
-              <RobotCard>{profile}</RobotCard>
+              <RobotCard messages={messages}>{profile}</RobotCard>
               <div className={`elxie-page ${layout.activities}`}>
                 <div className={`elxie-content ${layout.content}`}>{children}</div>
               </div>

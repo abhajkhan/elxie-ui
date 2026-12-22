@@ -6,7 +6,6 @@ import { Animal } from "@/features/auth-family/ProfileCards";
 import { SettingsLock } from "./SettingsAccess";
 import { Button, IconButton } from "./ui/primitives";
 import styles from "@/features/auth-family/FamilySetup.module.css";
-import MissionProgress from "./MissionProgress";
 
 type Props = {
   family: Family;
@@ -35,6 +34,5 @@ export default function ProfileHome({ family, selectedId, onSwitch, onAdd }: Pro
       <SettingsLock />
     </div>
     {onAdd && <Button variant="outline" icon={<Plus />} onClick={onAdd}>Add or link a child</Button>}
-    {child.robotRegistration === "confirmed" && <MissionProgress robotId={child.profileLink?.robotId ?? family.robotId} profileId={child.robotProfileId} />}
   </section>;
 }

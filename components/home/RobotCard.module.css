@@ -13,7 +13,7 @@
   padding-inline: 1rem;
   margin-bottom: .5rem;
 }
-/* Match Home hero utility buttons (Add child, Retry sync, View profiles) to the glossy card. */
+/* Match Home profile actions to the glossy card. */
 .profile :global(.elxie-button):not([data-icon-only]) {
   border-radius: 2rem;
   border: 2px solid white;
@@ -103,10 +103,17 @@
   text-shadow: 0 .4cqw white;
   transform: rotate(-3deg);
 }
-.battery, .link {
+.controls {
   position: absolute;
-  width: 17%;
-  min-width: var(--elxie-touch);
+  inset-inline: 0;
+  bottom: -6%;
+  display: flex;
+  justify-content: center;
+  gap: clamp(.375rem, 3cqw, .8rem);
+  pointer-events: none;
+}
+.controls button {
+  width: max(17%, var(--elxie-touch));
   aspect-ratio: 1;
   display: grid;
   place-items: center;
@@ -115,10 +122,11 @@
   border-radius: 50%;
   background: radial-gradient(circle, white 49%, #fff6d5 62%, #ffbf39 78%);
   box-shadow: 0 .8cqw 1.6cqw #a54a0659;
+  pointer-events: auto;
 }
-.battery, .link { bottom: -6%; translate: -50% 0; }
-.battery { left: 40%; color: #131417; }
-.link { left: 60%; color: #6b6f76; }
+.battery { color: #131417; }
+.link { color: #6b6f76; }
+.messages { color: #6f260b; }
 .link[data-status="connecting"] { color: #ff8100; }
 .link[data-status="connected"] { color: #1a8cd8; }
 
@@ -139,7 +147,7 @@
 }
 .ring button:active { filter: brightness(.94); }
 .battery svg { position: relative; width: 49%; height: auto; }
-.link svg { width: 46%; height: auto; }
+.link svg, .messages svg { width: 46%; height: auto; }
 /* Tap ELXIE to wave: same hand, pivot and swing as the login greeting. */
 .hand {
   position: absolute;

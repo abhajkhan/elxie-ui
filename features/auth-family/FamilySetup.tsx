@@ -2,14 +2,15 @@
 
 import { createContext, useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
-import { SettingsLock } from "@/components/SettingsAccess";
 import { ArrowLeft, Bluetooth } from "lucide-react";
+import MissionProgress from "@/components/MissionProgress";
+import ProfileHome from "@/components/ProfileHome";
+import { SettingsLock } from "@/components/SettingsAccess";
+import { Button, IconButton } from "@/components/ui/primitives";
 import { useBleConnection } from "@/context/BleContext";
 import { bleErrorCode, bleErrorMessage } from "@/lib/ble/errors";
-import { CardChoice, ProfilePicker } from "./ProfileCards";
 import { activeChildPrompt, activeSelectionKind, cardLabel, resolveActiveChild, robotCards, type Card, type Child, type Family } from "@/lib/domain/family";
-import { Button, IconButton } from "@/components/ui/primitives";
-import ProfileHome from "@/components/ProfileHome";
+import { CardChoice, ProfilePicker } from "./ProfileCards";
 import auth from "@/components/ui/AuthScreen.module.css";
 import styles from "./FamilySetup.module.css";
 
@@ -42,7 +43,7 @@ async function requestFamily(options: RequestInit): Promise<Family & { childId?:
 export default function FamilySetup({ parentId, home, children }: {
   parentId: string;
   home: boolean;
-  children: (profile: ReactNode) => ReactNode;
+  children: (profile: ReactNode, messages?: ReactNode) => ReactNode;
 }) {
   const ble = useBleConnection();
   const [selectedId, onSelect] = useState<string | null>(null);
@@ -87,6 +88,10 @@ export default function FamilySetup({ parentId, home, children }: {
   const currentStep = connected && selection && selection !== seenSelection && step !== "loading" && step !== "add" && !busy
     ? (selectionKind === "none" && !fixture ? "add" : "home") : step;
   const selectedChild = connected ? activeChild : family.children.find(child => child.childId === selectedId && child.robotRegistration === "confirmed") ?? null;
+  const homeChild = connected ? activeChild
+    : family.children.find(child => child.childId === selectedId)
+      ?? family.children.find(child => child.robotRegistration === "confirmed")
+      ?? family.children[0];
   // Connect resolves only after the state read when profile.active is advertised, so a
   // connected robot without companion state is firmware without child-profile support.
   const prompt = connected ? ble.companionError ?? (identity ? activeChildPrompt(displayFamily, identity)
@@ -271,22 +276,42 @@ export default function FamilySetup({ parentId, home, children }: {
     }
   }
 
-  const switchPopup = connected && activeChild && ble.companionSwitch > dismissedSwitch && <div role="dialog" aria-modal="true" aria-label="Profile switched">
-          <p>ELXIE switched to {activeChild.name}.</p>
-          <Button onClick={() => setDismissedSwitch(ble.companionSwitch)}>Continue</Button>
-        </div>;
-
-  if (home && fixture) {
-    return children(<>
-      <p>Development fixture · Use USB serial to switch cards.</p>
-      {prompt && <p role="status">{prompt}</p>}
-      {switchPopup}
-      <ProfileHome family={displayFamily} selectedId={activeChild?.childId ?? null} />
-    </>);
-  }
+  const switchMessage = connected && activeChild && ble.companionSwitch > dismissedSwitch
+    ? `ELXIE switched to ${activeChild.name}.` : null;
+  const dismissSwitch = () => setDismissedSwitch(ble.companionSwitch);
 
   if (!home) {
+    const switchPopup = switchMessage && <div role="dialog" aria-modal="true" aria-label="Profile switched">
+      <p>{switchMessage}</p>
+      <Button onClick={dismissSwitch}>Continue</Button>
+    </div>;
     return <ExplorerContext.Provider value={selectedChild}>{prompt && <p role="status">{prompt}</p>}{switchPopup}{children(null)}</ExplorerContext.Provider>;
+  }
+
+  const messages = <>
+    {fixture && <p>Development fixture · Use USB serial to switch cards.</p>}
+    {prompt && <p role="status">{prompt}</p>}
+    {switchMessage && <div className="elxie-stack">
+      <p role="status">{switchMessage}</p>
+      <Button variant="outline" onClick={dismissSwitch}>Dismiss profile switch message</Button>
+    </div>}
+    {!fixture && linkStatus && <p role="status">{linkStatus}</p>}
+    {!fixture && family.children.filter(child => child.robotRegistration === "pending").map(child => <div className="elxie-stack" key={child.childId}>
+      <p>{child.name} · Card link pending</p>
+      {connected && child.profileLink && child.profileLink.robotId === identity?.robotId && <Button disabled={busy || !ble.profileLinkSupported}
+        onClick={() => linkExisting(child)}>Retry confirmation</Button>}
+      {connected && (restartChild === child.childId || child.profileLink?.robotId !== identity?.robotId) && <Button disabled={busy || !ble.profileLinkSupported} variant="outline"
+        onClick={() => addChild(child.childId)}>Detect a card and start a new link</Button>}
+      {!connected && <Button disabled={busy} onClick={() => go("connect")}>Connect to link card</Button>}
+      {connected && !ble.profileLinkSupported && <p>This firmware does not advertise profile.link. Update ELXIE’s firmware.</p>}
+    </div>)}
+    {homeChild?.robotRegistration === "confirmed"
+      ? <MissionProgress robotId={homeChild.profileLink?.robotId ?? displayFamily.robotId} profileId={homeChild.robotProfileId} />
+      : <p role="status">{ble.missionStatus}</p>}
+  </>;
+
+  if (fixture) {
+    return children(<ProfileHome family={displayFamily} selectedId={homeChild?.childId ?? null} />, messages);
   }
 
   const back = currentStep === "connect" ? (existing ? "profiles" : "intro")
@@ -369,25 +394,13 @@ export default function FamilySetup({ parentId, home, children }: {
     case "home":
       return children(<>
         {error && <p role="alert">{error}</p>}
-        {prompt && <p role="status">{prompt}</p>}
-        {switchPopup}
-        {linkStatus && <p role="status">{linkStatus}</p>}
-        {connected && (selectionKind === "none" || selectionKind === "unmatched") && !fixture &&
+        {connected && (selectionKind === "none" || selectionKind === "unmatched") &&
           <Button disabled={busy} onClick={() => addChild()}>Add or link a child</Button>}
-        {family.children.filter(child => child.robotRegistration === "pending").map(child => <div key={child.childId}>
-          <p>{child.name} · Card link pending</p>
-          {child.profileLink?.robotId === identity?.robotId && <Button disabled={busy || !connected || !ble.profileLinkSupported}
-            onClick={() => linkExisting(child)}>Retry confirmation</Button>}
-          {(restartChild === child.childId || child.profileLink?.robotId !== identity?.robotId) && <Button disabled={busy || !connected || !ble.profileLinkSupported} variant="outline"
-            onClick={() => addChild(child.childId)}>Detect a card and start a new link</Button>}
-          {!connected && <Button disabled={busy} onClick={() => go("connect")}>Connect to link card</Button>}
-          {connected && !ble.profileLinkSupported && <p>This firmware does not advertise profile.link. Update ELXIE’s firmware.</p>}
-        </div>)}
         {existing ? <ProfileHome family={family}
-          selectedId={selectedChild?.childId ?? null} onSwitch={() => { if (!busy) go("profiles"); }}
+          selectedId={homeChild?.childId ?? null} onSwitch={() => { if (!busy) go("profiles"); }}
           onAdd={connected ? () => addChild() : undefined} />
           : <div className="elxie-modal-heading"><Button variant="outline" onClick={() => { go("loading"); setAttempt(attempt + 1); }}>Reload profiles</Button><SettingsLock /></div>}
-      </>);
+      </>, messages);
   }
 
   return <main className={`elxie-theme elxie-screen ${styles.screen}`} data-step={currentStep}>
