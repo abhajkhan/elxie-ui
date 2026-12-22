@@ -6,13 +6,13 @@ const now = Date.now();
 const previous = { id: "sess_previous", createdAt: new Date(now - 3600_000) };
 const fresh = { id: "sess_new", createdAt: new Date(now) };
 
-test("a fresh tab or build rejects a restored account before showing any screen", () => {
+test("a fresh build or cleared storage rejects a restored account before showing any screen", () => {
   for (const path of ["/", "/settings", "/sign-up", "/sign-in", "/welcome"]) {
     assert.equal(loginAction(null, previous, path, now), "signOut");
   }
 });
 
-test("a refresh resumes only the session approved in this tab", () => {
+test("a refresh or browser restart resumes only the session approved on this device", () => {
   assert.equal(loginAction(previous.id, previous, "/", now), "resume");
   assert.equal(loginAction(previous.id, fresh, "/", now), "signOut");
   assert.equal(loginAction(previous.id, null, "/welcome", now), "clear");

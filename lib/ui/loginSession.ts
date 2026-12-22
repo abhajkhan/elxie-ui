@@ -2,7 +2,7 @@ export function isLoginForm(pathname: string) {
   return /^\/sign-(in|up)(\/|$)/.test(pathname);
 }
 
-// Clerk authenticates requests. This marker only controls whether this tab
+// Clerk authenticates requests. This marker (kept in localStorage so it survives a browser restart) only controls whether this browser
 // should resume that Clerk session or ask the parent to log in again.
 export function loginAction(
   marker: string | null,
