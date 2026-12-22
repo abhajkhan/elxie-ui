@@ -1,7 +1,8 @@
 import type { Collection } from "mongodb";
+import { sequentiallyUnlockedAdventures } from "../data/adventures";
 import type { FamilyRecord } from "./childrenApi";
 import { confirmedProfileIds } from "./domain/family";
-import { canonicalMissionView, isMissionView, type MissionView } from "./ble/missionSync";
+import { canonicalMissionView, isMissionView, type MissionProfile, type MissionView } from "./ble/missionSync";
 
 // missionProgress: legacy single-robot view, read-only fallback. robotProgress is keyed by robot ID.
 export type ProgressFamily = FamilyRecord & { missionProgress?: MissionView; robotProgress?: Record<string, MissionView> };
@@ -11,6 +12,15 @@ const robotKey = (id: string | null): id is string => !!id && /^[A-Za-z0-9_-]{1,
 
 function stored(family: ProgressFamily | null, robotId: string) {
   return family?.robotProgress?.[robotId] ?? (family?.missionProgress?.robotId === robotId ? family.missionProgress : undefined);
+}
+
+function sameProfileRevision(previous: MissionProfile, incoming: MissionProfile) {
+  if (previous.profileId !== incoming.profileId || previous.revision !== incoming.revision ||
+    JSON.stringify(previous.missions) !== JSON.stringify(incoming.missions)) return false;
+  // Updating firmware can change derived unlocks without a new mission receipt.
+  const unlocks = JSON.stringify(incoming.unlockedAdventures);
+  return unlocks === JSON.stringify(previous.unlockedAdventures) ||
+    unlocks === JSON.stringify(sequentiallyUnlockedAdventures(incoming));
 }
 
 /**
@@ -42,10 +52,11 @@ export async function handleMissionProgress(request: Request, userId: string | n
     if (previous) {
       if (BigInt(view.generation) < BigInt(previous.generation) || (view.generation === previous.generation &&
         (BigInt(view.throughRevision) < BigInt(previous.throughRevision) ||
-        (view.throughRevision === previous.throughRevision && JSON.stringify(view) !== JSON.stringify(previous)) || previous.profiles.some(p => {
+        (view.throughRevision === previous.throughRevision && (view.profiles.length !== previous.profiles.length ||
+          previous.profiles.some((profile, index) => !sameProfileRevision(profile, view.profiles[index])))) || previous.profiles.some(p => {
           const incoming = view.profiles.find(n => n.profileId === p.profileId);
           return incoming && (BigInt(incoming.revision) < BigInt(p.revision) ||
-            (incoming.revision === p.revision && JSON.stringify(incoming) !== JSON.stringify(p)));
+            (incoming.revision === p.revision && !sameProfileRevision(p, incoming)));
         })))) return reply({ error: "INVALID_STATE" }, 409);
     }
     // One conditional write per robot view, valid only against the roster that was checked.

@@ -8,12 +8,12 @@ import ProfileHome from "@/components/ProfileHome";
 import { Button, IconButton } from "@/components/ui/primitives";
 import { useBleConnection } from "@/context/BleContext";
 import { bleErrorCode, bleErrorMessage } from "@/lib/ble/errors";
-import { MAX_CHILDREN_PER_ROBOT, activeChildPrompt, activeSelectionKind, cardLabel, resolveActiveChild, type Child, type Family } from "@/lib/domain/family";
+import { MAX_CHILDREN_PER_ROBOT, activeChildPrompt, activeSelectionKind, cardLabel, childRobotId, resolveActiveChild, type Child, type Family } from "@/lib/domain/family";
 import { ProfilePicker } from "./ProfileCards";
 import auth from "@/components/ui/AuthScreen.module.css";
 import styles from "./FamilySetup.module.css";
 
-export const ExplorerContext = createContext<Child | null>(null);
+export const ExplorerContext = createContext<{ child: Child; robotId?: string } | null>(null);
 
 type Step = "loading" | "intro" | "connect" | "add" | "profiles" | "home";
 const titles = {
@@ -96,7 +96,6 @@ export default function FamilySetup({ parentId, home, children }: {
   const childToLink = linkable.find(child => child.childId === linkChild)
     ?? (!canCreate ? linkable[0] : undefined);
   const canLink = connected && !rosterLoading && !!robotId && ble.profileLinkSupported && selectionKind !== "unmatched";
-  const selectedChild = connected ? activeChild : family.children.find(child => child.childId === selectedId && child.robotRegistration === "confirmed") ?? null;
   const homeChild = connected ? activeChild
     : family.children.find(child => child.childId === selectedId)
       ?? family.children.find(child => child.robotRegistration === "confirmed")
@@ -313,7 +312,8 @@ export default function FamilySetup({ parentId, home, children }: {
   }
 
   if (!home) {
-    return <ExplorerContext.Provider value={selectedChild}>{prompt && <p role="status">{prompt}</p>}{children(null)}</ExplorerContext.Provider>;
+    const explorer = homeChild?.robotRegistration === "confirmed" ? { child: homeChild, robotId: childRobotId(displayFamily, homeChild) } : null;
+    return <ExplorerContext.Provider value={explorer}>{prompt && <p role="status">{prompt}</p>}{children(null)}</ExplorerContext.Provider>;
   }
 
   const switchMessage = connected && activeChild && ble.companionSwitch > dismissedSwitch

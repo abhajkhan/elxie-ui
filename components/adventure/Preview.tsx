@@ -10,19 +10,20 @@ import styles from "./Preview.module.css";
 
 const symbols = { drive: Gamepad2, cards: Layers, sense: Waves, rule: Blocks, track: Route, speed: Gauge };
 
-export function Stamp({ mission, score }: { mission: Mission; score: number | "locked" | undefined }) {
+export function Stamp({ mission, score, locked }: { mission: Mission; score?: number; locked?: boolean }) {
   const Icon = symbols[mission.type];
   const earned = typeof score === "number" && score > 0;
-  const status = score === undefined ? "progress unavailable" : score === "locked" ? "locked"
-    : `${earned ? "stamp earned" : "unlocked"}, ${score} of 3 stars`;
+  const status = locked ? (earned ? `locked, stamp earned, ${score} of 3 stars` : "locked")
+    : score === undefined ? "progress unavailable" : `${earned ? "stamp earned" : "unlocked"}, ${score} of 3 stars`;
   return <Link className={styles.stamp} href={`/adventure/${mission.id}`}
-    data-earned={earned || undefined} data-locked={score === "locked" || undefined}
+    data-earned={earned || undefined} data-locked={locked || undefined}
     aria-label={`Preview ${mission.id} ${mission.name}, ${status}`}>
     <span><Icon size={18} aria-hidden="true" />{mission.id}</span>
     {earned && <BadgeCheck className={styles.seal} size={32} aria-hidden="true" />}
     <strong>{mission.name}</strong>
     <span className={styles.stars} aria-hidden="true">
-      {score === "locked" ? <LockKeyhole size={18} /> :
+      {locked && <LockKeyhole size={18} />}
+      {(!locked || earned) &&
         [1, 2, 3].map(level => <Star key={level} size={18}
           fill={score !== undefined && level <= score ? "#ffda37" : "#fffaf0"} />)}
     </span>

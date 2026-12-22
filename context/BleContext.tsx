@@ -212,9 +212,14 @@ export function BleProvider({ children }: { children: ReactNode }) {
     setStatus("connecting");
     setConnectionLost(false);
     let ready = false;
+    let previousActivity: CompanionState["activity"] | undefined;
 
     client.onCompanionState = (state, switched) => {
       if (clientRef.current !== client) return;
+      if (state) {
+        if (previousActivity === "game" && state.activity === "idle") retryMissionSync();
+        previousActivity = state.activity;
+      }
       setCompanion(state);
       if (state) setCompanionError(null);
       if (!state) setCompanionSwitch(0);
@@ -254,7 +259,7 @@ export function BleProvider({ children }: { children: ReactNode }) {
       }
       throw error;
     }
-  }, [clearConnection]);
+  }, [clearConnection, retryMissionSync]);
 
   const disconnect = useCallback(() => {
     const client = clientRef.current;

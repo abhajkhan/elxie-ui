@@ -1,15 +1,13 @@
 "use client";
 
-import { useContext } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight, Sparkles, Star, Trophy } from "lucide-react";
-import { useSimulatedTrail } from "@/features/controls/DeveloperSlots";
-import { ExplorerContext } from "@/features/auth-family/FamilySetup";
+import { useAdventureProgress } from "@/components/adventure/useAdventureProgress";
 import { cards } from "@/lib/domain/family";
 import { Stamp } from "@/components/adventure/Preview";
 import { ElxieRobot } from "@/components/ui/ElxieRobot";
-import { chapters, journalProgress, missionCount } from "@/data/adventures";
+import { chapters, missionCount } from "@/data/adventures";
 import scenery from "../illustrated-page.module.css";
 import styles from "./Journal.module.css";
 
@@ -18,8 +16,7 @@ function MiniAvatar({ name }: { name: "Owl" | "Turtle" }) {
 }
 
 export default function JournalPage() {
-  const child = useContext(ExplorerContext);
-  const progress = journalProgress(useSimulatedTrail());
+  const { child, journal: progress, simulated } = useAdventureProgress();
   return <main className={`elxie-page ${scenery.journal}`}><div className={`elxie-content ${styles.journal}`}>
     <h1 className="elxie-title">My Explorer Journal</h1>
 
@@ -28,7 +25,7 @@ export default function JournalPage() {
         {child && <span className={styles.sticker}><MiniAvatar name={cards[child.card]} /></span>}
         <div className="min-w-0">
           <h2 id="journal-owner">{child ? `${child.name}’s journal` : "Mission collection"}</h2>
-          {progress && <small>Simulated progress</small>}
+          {simulated && <small>Simulated progress</small>}
           <p>Earn a stamp with your first star in each mission.</p>
         </div>
         <ElxieRobot className={styles.mascot} floating />
@@ -51,7 +48,7 @@ export default function JournalPage() {
       </Link>
       <div className={styles.stamps}>
         {chapter.missions.map(mission => <Stamp key={mission.id} mission={mission}
-          score={progress ? progress.scores.get(mission.id) ?? "locked" : undefined} />)}
+          score={progress?.scores.get(mission.id)} locked={progress && !progress.unlocked.has(mission.id)} />)}
         {chapter.missions.length % 2 === 1 && <span className={styles.bonusArt} aria-hidden="true">
           <Sparkles />
           <Image src={chapter.number === 3 ? "/brand/elxie-curious.svg" : "/brand/elxie-excited.svg"}

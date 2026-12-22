@@ -105,6 +105,21 @@ test("equivalent reordered retry is accepted and unknown fields are excluded fro
   assert.equal(db.record.robotProgress?.robot?.profiles[0].missions[0].bestStars, 3);
 });
 
+test("a firmware update can correct derived unlocks at the same mission revision", async () => {
+  const db = database();
+  const legacy = view();
+  legacy.profiles[0].unlockedAdventures = [1, 2];
+  legacy.profiles[0].missions[0].missionId = "1.4";
+  assert.equal((await handleMissionProgress(request(legacy), "parent", db.get)).status, 200);
+  const updated = structuredClone(legacy);
+  updated.profiles[0].unlockedAdventures = [1];
+  assert.equal((await handleMissionProgress(request(updated), "parent", db.get)).status, 200);
+  assert.deepEqual(db.record.robotProgress?.robot, updated);
+  assert.equal((await handleMissionProgress(request(legacy), "parent", db.get)).status, 409);
+  updated.profiles[0].missions[0].bestStars = 2;
+  assert.equal((await handleMissionProgress(request(updated), "parent", db.get)).status, 409);
+});
+
 test("a different or absent pairing never blocks; GET returns only the account's own children", async () => {
   const db = database();
   db.record.pairedRobotId = "someone-elses-robot";

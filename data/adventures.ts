@@ -1,3 +1,5 @@
+import type { MissionProfile, MissionView } from "../lib/ble/missionSync";
+
 // Preview content from the ELXIE Companion App prototype. Progress comes from the robot.
 export type Mission = {
   id: string;
@@ -278,16 +280,55 @@ export function findPreview(id: string) {
   return mission ? { chapter, mission } : null;
 }
 
+export function missionProfileForExplorer(view: MissionView | null, robotId?: string, profileId?: string) {
+  if (!robotId || !profileId || view?.robotId !== robotId) return undefined;
+  return view.profiles.find(profile => profile.profileId === profileId);
+}
+
+function firstUnfinishedStop(scores: ReadonlyMap<string, number>) {
+  const unfinished = trailStops.findIndex(stop => stop.id !== null && (scores.get(stop.id) ?? 0) === 0);
+  return unfinished === -1 ? trailStops.length - 1 : unfinished;
+}
+
+export function sequentiallyUnlockedAdventures(profile: MissionProfile) {
+  const scores = new Map(profile.missions.map(mission => [mission.missionId, mission.bestStars]));
+  const openStops = trailStops.slice(0, firstUnfinishedStop(scores) + 1);
+  return [...new Set(openStops.map(stop => stop.chapter.number))];
+}
+
+export function adventureProgress(profile?: MissionProfile, simulation?: readonly number[]) {
+  const simulated = !profile && simulation !== undefined;
+  const scores = new Map(profile?.missions.map(mission => [mission.missionId, mission.bestStars]));
+  // Older firmware opened entire chapters. Robot-confirmed scores determine today's
+  // sequence, while the saved scores also remain visible beyond a missing prerequisite.
+  const frontier = firstUnfinishedStop(scores);
+  const stops = trailStops.map((stop, index): number | undefined => {
+    if (index === 0) return 0; // Wake up is available before its touch interaction ships.
+    if (simulated) {
+      if (!stop.id && (simulation[index - 1] ?? 0) > 0) return 0;
+      return simulation[index];
+    }
+    if (index > frontier) return undefined;
+    return stop.id ? scores.get(stop.id) ?? 0 : 0;
+  });
+  const current = simulated ? stops.findLastIndex(score => score !== undefined) : frontier;
+  return { stops, current, simulated, journal: journalProgress(profile || simulated ? stops : undefined, scores) };
+}
+
 // Trail positions include Wake up and milestones. Only scored missions earn stamps.
-export function journalProgress(trail: readonly number[] | undefined) {
+export function journalProgress(trail: readonly (number | undefined)[] | undefined, recorded?: ReadonlyMap<string, number>) {
   if (!trail) return undefined;
   const scores = new Map<string, number>();
+  const unlocked = new Set<string>();
   const stampsByChapter = new Map<number, number>();
   let stamps = 0;
   let stars = 0;
-  trail.forEach((score, index) => {
-    const stop = trailStops[index];
-    if (!stop?.id) return;
+  trailStops.forEach((stop, index) => {
+    if (!stop.id) return;
+    const available = trail[index];
+    if (available !== undefined) unlocked.add(stop.id);
+    const score = available ?? recorded?.get(stop.id);
+    if (score === undefined || (available === undefined && score === 0)) return;
     scores.set(stop.id, score);
     stars += score;
     if (score > 0) {
@@ -296,5 +337,5 @@ export function journalProgress(trail: readonly number[] | undefined) {
       stampsByChapter.set(chapter, (stampsByChapter.get(chapter) ?? 0) + 1);
     }
   });
-  return { scores, stampsByChapter, stamps, stars };
+  return { scores, unlocked, stampsByChapter, stamps, stars };
 }
