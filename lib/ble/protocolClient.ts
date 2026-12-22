@@ -29,8 +29,9 @@ export class ProtocolClient {
   constructor(private readonly transport = new BleTransport(), private readonly allowFixture = false) {
     // One characteristic write per drive frame keeps steering latency down.
     this.product = new ProductChannel((line, current, urgent) => transport.write(line, this.fixture || (allowFixture && transport.getDeviceName() === "ELXIE Sync Fixture") ? 20 : undefined, current, urgent));
-    this.ride = new FreeRide(this.product,
-      process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_ELXIE_FREE_RIDE === "true");
+    // Free Ride follows the robot's advertised capabilities in every build.
+    // Set NEXT_PUBLIC_ELXIE_FREE_RIDE=false to switch it off (build-time).
+    this.ride = new FreeRide(this.product, process.env.NEXT_PUBLIC_ELXIE_FREE_RIDE !== "false");
 
     transport.subscribeToMessages(line => { this.product.receiveLine(line); });
     transport.subscribeToConnectionChange(connected => {
