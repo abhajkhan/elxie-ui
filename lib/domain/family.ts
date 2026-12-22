@@ -20,6 +20,16 @@ export const OCCUPIED_MESSAGE = "This robot is already occupied with other paren
 /** Stable robot card codes (Elxie_Firmware/docs/firmware/CODE_CARDS.md). */
 export const robotCards: Record<string, Card> = { "12": "A", "13": "B" };
 
+/**
+ * The card a child's picture shows. Only a card the robot has read counts: a link's card ID, or the
+ * stored card of a legacy confirmed child. Before that the child's card is unknown (null): `card`
+ * on an unlinked child is only the placeholder sent at creation.
+ */
+export function displayCard(child: Child): Card | null {
+  if (child.profileLink) return robotCards[child.profileLink.cardId] ?? null;
+  return child.robotRegistration === "confirmed" ? child.card : null;
+}
+
 export function cardLabel(cardId: string) {
   const card = robotCards[cardId];
   return card ? `${cards[card]} card (${cardId})` : `Card ${cardId}`;

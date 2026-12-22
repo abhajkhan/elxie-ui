@@ -29,7 +29,7 @@ const fixtureFamily: Family = {
   ],
 };
 const NEW_CHILD = "new";
-const TAP_WAIT_MS = 30_000;
+const CARD_WAIT_MS = 30_000;
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 async function requestFamily(options: RequestInit, robotId?: string): Promise<Family & { childId?: string }> {
@@ -55,7 +55,7 @@ export default function FamilySetup({ parentId, home, children }: {
   const [name, setName] = useState("");
   const [linkChild, setLinkChild] = useState<string>(NEW_CHILD);
   const [detected, setDetected] = useState<{ linkId: string; cardId: string; robotId: string } | null>(null);
-  const [waitingTap, setWaitingTap] = useState(false);
+  const [waitingCard, setWaitingCard] = useState(false);
   const detectRun = useRef(0);
   const [linkNotice, setLinkNotice] = useState<{ robotId?: string; text: string }>();
   const recovering = useRef(false);
@@ -63,7 +63,7 @@ export default function FamilySetup({ parentId, home, children }: {
   function addChild(childId = NEW_CHILD) {
     if (busy) return;
     detectRun.current++;
-    setWaitingTap(false);
+    setWaitingCard(false);
     setDetected(null);
     setName("");
     setLinkChild(childId);
@@ -126,7 +126,7 @@ export default function FamilySetup({ parentId, home, children }: {
       setError("");
       setLinkNotice(undefined);
       setDetected(null);
-      setWaitingTap(false);
+      setWaitingCard(false);
       setLinkChild(NEW_CHILD);
       setName("");
       setSeenSelection("");
@@ -211,17 +211,17 @@ export default function FamilySetup({ parentId, home, children }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [connected, identity?.robotId, roster, rosterLoading, ble.profileLinkSupported, parentId, busy, step, fixture, occupied]);
 
-  // Touch enrollment: a begin without a card opens the robot's short touch window. Keep asking
-  // until the tap presents a card, the window closes, or the parent cancels. A tap saves nothing.
+  // Card enrollment: a begin with an empty slot returns CARD_NOT_PRESENT. Keep asking
+  // until a player card is in the slot, the wait ends, or the parent cancels. Detecting saves nothing.
   async function detectCard() {
     if (!childToLink) return;
     pin();
     const run = ++detectRun.current;
-    setBusy(true); setError(""); setDetected(null); setWaitingTap(false);
+    setBusy(true); setError(""); setDetected(null); setWaitingCard(false);
     try {
       if (!identity) throw new Error("Connect ELXIE first.");
       const robotId = identity.robotId;
-      const deadline = Date.now() + TAP_WAIT_MS;
+      const deadline = Date.now() + CARD_WAIT_MS;
       for (;;) {
         try {
           const result = await ble.beginProfileLink(robotId);
@@ -232,22 +232,22 @@ export default function FamilySetup({ parentId, home, children }: {
         } catch (e) {
           if (run !== detectRun.current) return;
           if (bleErrorCode(e) !== "CARD_NOT_PRESENT" || Date.now() > deadline) throw e;
-          setWaitingTap(true);
-          setLinkStatus("Waiting for a tap… Tap ELXIE’s head once.");
+          setWaitingCard(true);
+          setLinkStatus("Waiting for a card… Put a player card in ELXIE’s card slot.");
           await sleep(800);
           if (run !== detectRun.current) return;
         }
       }
     } catch (e) { if (run === detectRun.current) linkError(e); }
-    finally { if (run === detectRun.current) { setWaitingTap(false); setBusy(false); } }
+    finally { if (run === detectRun.current) { setWaitingCard(false); setBusy(false); } }
   }
 
   function cancelDetect() {
     detectRun.current++;
-    setWaitingTap(false);
+    setWaitingCard(false);
     setDetected(null);
     setBusy(false);
-    setLinkStatus("Card detection cancelled. ELXIE releases the card when its short window ends or on disconnect.");
+    setLinkStatus("Card detection cancelled.");
   }
 
   async function reserveAndLink(child: Child, found: { linkId: string; cardId: string; robotId: string }) {
@@ -379,8 +379,8 @@ export default function FamilySetup({ parentId, home, children }: {
       content = <>
         <ol className={styles.steps}>
           <li>Connect the ELXIE you’re setting up.</li>
-          <li>Add your child, then tap ELXIE’s head once to link a card.</li>
-          <li>Tap ELXIE’s head at the home screen to switch between two linked children.</li>
+          <li>Add your child, then put their player card (Owl or Turtle) in ELXIE’s card slot to link it.</li>
+          <li>To switch children, put the other child’s player card in ELXIE’s card slot.</li>
         </ol>
         <Button onClick={() => go("connect")}>Let’s start</Button>
       </>;
@@ -419,11 +419,11 @@ export default function FamilySetup({ parentId, home, children }: {
           <input disabled={busy} required maxLength={14} autoComplete="off" placeholder="Enter a name" value={name} onChange={event => setName(event.target.value)} />
         </label>}
         {childToLink && <>
-          <p>Detect a card, then tap ELXIE’s head once. ELXIE uses its next free card: Owl (12), then Turtle (13).</p>
+          <p>Put this child’s player card (Owl or Turtle) in ELXIE’s card slot, then detect it. Leave the card in until the link is saved.</p>
           {childToLink.robotRegistration === "pending" && childToLink.profileLink && <Button type="button" variant="outline"
             disabled={busy || !canLink} onClick={() => linkExisting(childToLink)}>Retry confirmation</Button>}
-          {waitingTap ? <>
-            <p role="status">Waiting for a tap… Tap ELXIE’s head once.</p>
+          {waitingCard ? <>
+            <p role="status">Waiting for a card… Put a player card in ELXIE’s card slot.</p>
             <Button type="button" variant="outline" onClick={cancelDetect}>Cancel</Button>
           </> : <Button type="button" disabled={busy || !canLink} onClick={detectCard}>
             {detected ? "Detect card again" : "Detect card"}

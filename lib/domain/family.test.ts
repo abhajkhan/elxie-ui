@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { OCCUPIED_MESSAGE, activeChildPrompt, activeSelectionKind, cardLabel, confirmedProfileIds, parseChild, parseRobotId, resolveActiveChild, type Family } from "./family";
+import { OCCUPIED_MESSAGE, activeChildPrompt, activeSelectionKind, cardLabel, confirmedProfileIds, displayCard, parseChild, parseRobotId, resolveActiveChild, type Family } from "./family";
 
 test("only a nickname and a supported card come from the client", () => {
   for (const card of ["A", "B"]) {
@@ -65,4 +65,15 @@ test("a reserved ID and a legacy child ID never select an unconfirmed child", ()
   family.children[1].robotRegistration = "confirmed";
   assert.equal(resolveActiveChild(family, { robotId: "real", activeProfileId: "987" }), family.children[1]);
   assert.equal(resolveActiveChild(family, { robotId: "4242001", activeProfileId: "987" }), null);
+});
+
+test("a child's picture shows only a card the robot read: an unlinked child is neutral, never a guessed Owl", () => {
+  const base = { childId: "c1", name: "Mia", card: "A" as const };
+  assert.equal(displayCard({ ...base, robotRegistration: "pending" }), null);
+  const link = (cardId: string) => ({ robotId: "r1", linkId: "l1", cardId, name: "Mia" });
+  assert.equal(displayCard({ ...base, robotRegistration: "pending", profileLink: link("13") }), "B");
+  assert.equal(displayCard({ ...base, robotRegistration: "confirmed", profileLink: link("13") }), "B");
+  assert.equal(displayCard({ ...base, robotRegistration: "confirmed", profileLink: link("12") }), "A");
+  assert.equal(displayCard({ ...base, robotRegistration: "confirmed", profileLink: link("20") }), null);
+  assert.equal(displayCard({ ...base, card: "B", robotRegistration: "confirmed" }), "B"); // legacy link without profileLink
 });
