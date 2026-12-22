@@ -40,6 +40,8 @@ export class FreeRide {
   private gestureMoved = false;
   private lastSent = 0;
   private writing = false;
+  private writeToken = 0;
+  private writeWatchdog?: ReturnType<typeof setTimeout>;
   private stopsPending = 0;
   private latestColor?: object;
   private sendingColor = false;
@@ -64,7 +66,10 @@ export class FreeRide {
     });
     channel.subscribe<{ reason: string }>("control.stopped", data => {
       if (!this.connected) return;
-      if (data.reason === "stop" || data.reason === "leaseExpired") { this.neutral(); this.schedule(); }
+      // A lapsed lease stops the motors but must not remount the joystick under a held finger;
+      // motion resumes only on the next stick movement.
+      if (data.reason === "leaseExpired") { this.neutral(false); this.schedule(); }
+      else if (data.reason === "stop") { this.neutral(); this.schedule(); }
       else this.invalidate();
     });
     channel.subscribe<Battery & Sample & { remoteBatteryAgeMs: number | null }>("telemetry.status", data => {
@@ -215,6 +220,8 @@ export class FreeRide {
 
   private invalidate() {
     this.session = undefined;
+    clearTimeout(this.writeWatchdog);
+    this.writing = false;
     this.paused = false;
     clearTimeout(this.pulse);
     clearTimeout(this.sensorTimer);
@@ -297,11 +304,25 @@ export class FreeRide {
       const vector = neutral ? { x: 0, y: 0 } : this.vector;
       this.neutralPending = false;
       const data = { sessionId: session.sessionId, seq: this.sequence++ & 65535, ...vector };
+      // A GATT write that never settles must not block every later drive frame: the robot
+      // would expire the session and the lease check would keep stopping the stick.
+      const token = ++this.writeToken;
+      const settle = () => {
+        if (this.writeToken !== token || !this.writing) return false;
+        this.writing = false;
+        clearTimeout(this.writeWatchdog);
+        return true;
+      };
+      clearTimeout(this.writeWatchdog);
+      this.writeWatchdog = setTimeout(() => {
+        if (!settle() || this.session !== session) return;
+        logBle("warn", "free_ride.writeStalled", { operation: "control.drive" });
+        this.transmit();
+      }, Math.max(100, session.leaseMs));
       this.channel.sendStream("control.drive", data, () => current() && performance.now() - now < session.leaseMs)
-        .catch(error => { if (current()) void this.recover(error); })
+        .catch(error => { if (current() && this.writeToken === token) void this.recover(error); })
         .finally(() => {
-          this.writing = false;
-          if (this.session !== session) return;
+          if (!settle() || this.session !== session) return;
           if (this.neutralPending || (neutral && current() && (this.vector.x || this.vector.y))) this.transmit();
         });
     }
@@ -320,7 +341,12 @@ export class FreeRide {
       this.transmit();
     } else {
       this.gestureMoved = true;
-      if (idle) this.transmit();
+      if (idle) {
+        // The robot has no lease running while the stick was idle, so the time since the
+        // last heartbeat is not a stale lease; without this the first touch becomes a stop.
+        this.lastSent = performance.now();
+        this.transmit();
+      }
     }
   }
 

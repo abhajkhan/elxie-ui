@@ -235,7 +235,7 @@ test("old samples, invalid readings, stop, owner loss and disconnect", async t =
   const reset = sim.state.reset;
   emit("stopped event");
   assert.equal(drive.current(), false);
-  assert.equal(sim.state.reset, reset + 1);
+  assert.equal(sim.state.reset, reset);
   emit("owner event: handed back");
   assert.equal(sim.state.driving, false);
   ride.steer(1, 1);
@@ -660,6 +660,25 @@ test("elapsed motion lease discards the held gesture; elapsed idle session requi
   assert.equal(sim.sent.filter(frame => frame.name === "control.drive").length, count + 1);
 });
 
+test("first touch after an idle spell drives instead of being turned into a stop", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let clock = 1000;
+  t.mock.method(performance, "now", () => clock);
+  const sim = simulation();
+  t.after(sim.disconnect);
+  await sim.connect();
+  await sim.ride.confirmControl("app");
+  const reset = sim.state.reset;
+  const count = sim.sent.length;
+  clock += 2000;
+  await flush();
+  sim.ride.steer(0, 1);
+  await flush();
+  assert.equal(sim.state.reset, reset);
+  assert.equal(sim.sent.length, count + 1);
+  assert.equal(sim.sent.at(-1)!.name, "control.drive");
+});
+
 test("head-touch stop and lease events cancel queued drive and require fresh input", async t => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const sim = simulation();
@@ -673,7 +692,7 @@ test("head-touch stop and lease events cancel queued drive and require fresh inp
     sim.receive({ v: 1, type: "event", name: "control.stopped", data: { reason } });
     await flush();
     assert.equal(drive.current(), false);
-    assert.equal(sim.state.reset, reset + 1);
+    assert.equal(sim.state.reset, reason === "stop" ? reset + 1 : reset);
     assert.equal(sim.state.driving, true);
     const count = sim.sent.length;
     t.mock.timers.tick(100);
