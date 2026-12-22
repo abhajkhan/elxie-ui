@@ -19,6 +19,7 @@ declare global {
   interface BluetoothRemoteGATTCharacteristic {
     value: DataView | null;
     startNotifications(): Promise<void>;
+    stopNotifications?(): Promise<void>;
     writeValue(data: BufferSource): Promise<void>;
     addEventListener(
       type: string,
@@ -113,6 +114,9 @@ type TransportOptions = {
   includeSyncFixture?: boolean;
 };
 
+/** Pending clean disconnects, per device, so a reconnect never races the old link closing. */
+const teardowns = new WeakMap<object, Promise<void>>();
+
 export class BleTransport {
   private device: BluetoothDevice | null = null;
   private connectionEpoch = 0;
@@ -203,6 +207,7 @@ export class BleTransport {
       optionalServices: this.options.skipVm ? [BLE_SERVICE_UUID] : [BLE_SERVICE_UUID, BLE_VM_SERVICE_UUID],
     });
 
+    await teardowns.get(device); // a previous link to this device must finish closing first
     checkAttempt();
     this.device = device;
     if (!device.gatt) {
@@ -263,11 +268,18 @@ export class BleTransport {
   disconnect(): void {
     const device = this.device;
     if (device?.gatt?.connected) logBle("debug", "link.disconnect_requested", this.getConnectionDiagnostics());
+    const notifying = [this.txCharacteristic, this.vmTxCharacteristic];
     this.cleanup();
 
-    if (device?.gatt?.connected) {
-      device.gatt.disconnect();
-    }
+    const gatt = device?.gatt;
+    if (!gatt?.connected) return;
+    // Release the notification subscriptions first so a reconnect starts from a clean state.
+    // The wait is bounded, and connect() waits for it before opening a new link.
+    const stopped = Promise.allSettled(notifying.map(c => c?.stopNotifications?.()));
+    const timeout = new Promise<void>(resolve => setTimeout(resolve, 500));
+    teardowns.set(device!, Promise.race([stopped, timeout]).then(() => {
+      if (gatt.connected) gatt.disconnect();
+    }));
   }
 
   /**
