@@ -3,12 +3,25 @@
 import { type CSSProperties, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, LockKeyhole, LockOpen, Sparkles, Star } from "lucide-react";
+import { ArrowRight, Blocks, Check, createLucideIcon, Hand, IdCard, LockKeyhole, LockOpen, MailOpen, Sparkles, Star, type LucideIcon } from "lucide-react";
 import { chapters, locationLabel, missionCount, trailStops } from "@/data/adventures";
 import { StatusPill } from "@/components/ui/primitives";
 import { GlossyButton } from "@/components/ui/GlossyButton";
 import { useAdventureProgress } from "@/components/adventure/useAdventureProgress";
 import styles from "./trail.module.css";
+
+const InsertCard = createLucideIcon("InsertCard", [
+  ["rect", { x: "5", y: "2", width: "14", height: "8", rx: "2", key: "card" }],
+  ["path", { d: "M12 13v5m-3-3 3 3 3-3", key: "arrow" }],
+  ["path", { d: "M4 22h16", key: "slot" }],
+]);
+
+const milestoneDisplays: Record<number, LucideIcon> = {
+  1: InsertCard,
+  2: Blocks,
+  3: MailOpen,
+  4: IdCard,
+};
 
 function TrailFriend({ owl, right }: { owl: boolean; right: boolean }) {
   return <span className={styles.friend} data-right={right || undefined} aria-hidden="true">
@@ -35,7 +48,7 @@ function Connector({ className, active }: { className: string; active: boolean }
 }
 
 // The SVG and the HTML stops share horizontal percentages. Each row is 100 SVG units.
-function Road({ points, open }: { points: number[]; open: number }) {
+function Road({ points, filledSegments }: { points: number[]; filledSegments: number }) {
   const segments = points.map((x, i) => {
     const y = i * 100;
     if (i === 0) return `M50 0 C50 24 ${x} 12 ${x} 50`;
@@ -45,13 +58,13 @@ function Road({ points, open }: { points: number[]; open: number }) {
   const bottom = points.length * 100;
   segments.push(`C${points.at(-1)} ${bottom-12} 50 ${bottom-24} 50 ${bottom}`);
   return <svg className={styles.road} viewBox={`0 0 100 ${bottom}`} preserveAspectRatio="none" aria-hidden="true">
-    <RoadPaint d={segments.join(" ")} progress={segments.slice(0, Math.max(0, open)).join(" ")} />
+    <RoadPaint d={segments.join(" ")} progress={segments.slice(0, filledSegments).join(" ")} />
   </svg>;
 }
 
 // Desktop chapters form one continuous trail. Each column is 100 SVG units
 // wide, and its stop uses the same height percentage as the curve endpoint.
-function LandscapeRoad({ heights, open }: { heights: number[]; open: number }) {
+function LandscapeRoad({ heights, filledSegments }: { heights: number[]; filledSegments: number }) {
   const width = heights.length * 100;
   const segments = heights.map((y, i) => {
     const x = i * 100;
@@ -62,18 +75,36 @@ function LandscapeRoad({ heights, open }: { heights: number[]; open: number }) {
   const last = heights.at(-1) ?? 50;
   segments.push(`C${width - 18} ${last} ${width} ${last + (100 - last) * .4} ${width} 100`);
   return <svg className={styles.landscapeRoad} viewBox={`0 0 ${width} 100`} preserveAspectRatio="none" aria-hidden="true">
-    <RoadPaint d={segments.join(" ")} progress={segments.slice(0, Math.max(0, open)).join(" ")} />
+    <RoadPaint d={segments.join(" ")} progress={segments.slice(0, filledSegments).join(" ")} />
   </svg>;
 }
 
-function Gate({ position, locked, latest }: { position: number; locked: boolean; latest: boolean }) {
-  const Lock = locked ? LockKeyhole : LockOpen;
-  return <div className={styles.gate}
-    data-locked={locked || undefined} aria-current={latest ? "step" : undefined}>
-    {latest && <Image src="/brand/elxie-happy.svg" alt="ELXIE" width={54} height={41} unoptimized />}
-    <span>{trailStops[position].name}{position === 0 && " · Pat ELXIE’s head"}</span>
-    <Lock size={20} aria-hidden="true" />
-    <span className="sr-only">{locked ? "Locked" : latest ? "You’re here" : "Unlocked"}</span>
+function Landmark({ title, display: Display, locked = false, latest, start, end }: {
+  title: string;
+  display: LucideIcon;
+  locked?: boolean;
+  latest: boolean;
+  start?: boolean;
+  end?: boolean;
+}) {
+  const Status = locked ? LockKeyhole : Check;
+  return <div className={styles.landmark} data-locked={locked || undefined} data-start={start}
+    data-end={end} aria-current={latest ? "step" : undefined}>
+    <Connector className={styles.landmarkRoad} active={!locked} />
+    <div className={styles.landmarkAvatar} aria-hidden="true">
+      <Image className={styles.landmarkRobot} src="/brand/elxie-happy.svg" alt="" width={200} height={150} unoptimized />
+      <span className={styles.landmarkDisplay}><Display strokeWidth={2.4} /></span>
+      {!locked && <span className={styles.landmarkStars}>
+        {[0, 1, 2, 3, 4].map(star => <Star key={star} size={16} />)}
+      </span>}
+    </div>
+    <div className={styles.landmarkCaption}>
+      <span className={styles.landmarkTitle}>{title}</span>
+      {start
+        ? <span className={styles.landmarkStatus}>Pat ELXIE’s head</span>
+        : <span className={styles.landmarkStatus}><Status size={15} aria-hidden="true" />{locked ? "Locked" : "Unlocked"}</span>}
+      {start && <span className="sr-only">Unlocked</span>}
+    </div>
   </div>;
 }
 
@@ -95,7 +126,7 @@ export default function AdventurePage() {
     <p className="sr-only">{simulated ? "Simulation · " : ""}Follow ELXIE to {latestStop.id ? `mission ${latestStop.id}` : latestStop.name}. Browse chapters to preview all {missionCount} missions.</p>
     <GlossyButton href="/playground" icon="map">Browse chapters</GlossyButton>
     <div className={styles.map}>
-      <Gate position={0} locked={false} latest={current === 0} />
+      <Landmark title={trailStops[0].name} display={Hand} latest={current === 0} start />
       {chapters.map(chapter => {
         const offset = trailStops.findIndex(stop => stop.id === chapter.missions[0].id);
         const points = chapter.missions.map((_, i) =>
@@ -104,6 +135,8 @@ export default function AdventurePage() {
         const milestone = offset + chapter.missions.length;
         const open = stops.slice(offset, milestone).findLastIndex(score => score !== undefined) + 1;
         const milestoneOpen = stops[milestone] !== undefined;
+        // Both road drawings have one extra curve from the final mission to the milestone.
+        const filledSegments = milestoneOpen ? chapter.missions.length + 1 : open;
         return <section key={chapter.number} className={styles.chapter} data-chapter={chapter.number} data-locked={open === 0 || undefined}>
           <div className={styles.region}>
             <Connector className={styles.entry} active={open > 0} />
@@ -114,8 +147,8 @@ export default function AdventurePage() {
               <ArrowRight size={20} aria-hidden="true" />
             </Link>
             <div className={styles.trail}>
-              <Road points={points} open={open} />
-              <LandscapeRoad heights={heights} open={open} />
+              <Road points={points} filledSegments={filledSegments} />
+              <LandscapeRoad heights={heights} filledSegments={filledSegments} />
               <ol>
                 {chapter.missions.map((mission, index) => {
                   const position = offset + index;
@@ -154,7 +187,8 @@ export default function AdventurePage() {
             </div>
             <Connector className={styles.exit} active={milestoneOpen} />
           </div>
-          <Gate position={milestone} locked={!milestoneOpen} latest={current === milestone} />
+          <Landmark title={chapter.milestone} display={milestoneDisplays[chapter.number]}
+            locked={!milestoneOpen} latest={current === milestone} end={chapter.number === chapters.at(-1)?.number || undefined} />
         </section>;
       })}
     </div>
