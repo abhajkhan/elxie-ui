@@ -312,17 +312,13 @@ export default function FamilySetup({ parentId, home, children }: {
     }
   }
 
+  if (!home) {
+    return <ExplorerContext.Provider value={selectedChild}>{prompt && <p role="status">{prompt}</p>}{children(null)}</ExplorerContext.Provider>;
+  }
+
   const switchMessage = connected && activeChild && ble.companionSwitch > dismissedSwitch
     ? `ELXIE switched to ${activeChild.name}.` : null;
   const dismissSwitch = () => setDismissedSwitch(ble.companionSwitch);
-
-  if (!home) {
-    const switchPopup = switchMessage && <div role="dialog" aria-modal="true" aria-label="Profile switched">
-      <p>{switchMessage}</p>
-      <Button onClick={dismissSwitch}>Continue</Button>
-    </div>;
-    return <ExplorerContext.Provider value={selectedChild}>{prompt && <p role="status">{prompt}</p>}{switchPopup}{children(null)}</ExplorerContext.Provider>;
-  }
 
   const messages = <>
     {fixture && <p>Development fixture · Use USB serial to switch cards.</p>}
