@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 416 320">
+  <defs>
+    <g id="block" stroke="#fff" stroke-width="2.5" stroke-linejoin="round">
+      <path d="M5 0h12l4 5h12l4-5h30q5 0 5 5v18q0 5-5 5H37l-4 5H21l-4-5H5q-5 0-5-5V5q0-5 5-5Z"/>
+      <path d="M42 14h18" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="13" cy="14" r="3" fill="white"/>
+    </g>
+  </defs>
+  <g opacity=".55">
+    <g transform="translate(14 102) rotate(-14)">
+      <use xlink:href="#block" y="28" fill="#50c8b3"/>
+      <use xlink:href="#block" fill="#669bee"/>
+    </g>
+    <use xlink:href="#block" transform="translate(213 36) rotate(-10) scale(.82)" fill="#fefcff" fill-opacity=".45"/>
+    <use xlink:href="#block" transform="translate(332 92) rotate(17)" fill="#a28af4"/>
+    <use xlink:href="#block" transform="translate(128 145) rotate(9) scale(1.2)" fill="#6fc9fc"/>
+    <use xlink:href="#block" transform="translate(32 245) rotate(15) scale(.8)" fill="#ffca55"/>
+    <use xlink:href="#block" transform="translate(190 265) rotate(-9)" fill="#fff" fill-opacity=".4"/>
+    <g transform="translate(302 216) rotate(-12) scale(1.15)">
+      <use xlink:href="#block" y="28" fill="#589bed"/>
+      <use xlink:href="#block" fill="#65d4ee"/>
+    </g>
+  </g>
+  <path d="M281 64q11 12 27 5m-7-6 7 6-4 8M100 207q10 12 28 7m-7-7 7 7-5 9" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/>
+</svg>

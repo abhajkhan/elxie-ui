@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 90">
+<path d="M0 50Q80 30 170 46T400 36V90H0Z" fill="#BEEBC6"/>
+<path d="M0 70Q110 56 220 66T400 60V90H0Z" fill="#A3DDB0"/>
+<g><rect x="272" y="24" width="6" height="28" rx="3" fill="#B98B5E"/><circle cx="275" cy="20" r="17" fill="#8ACF97"/><circle cx="263" cy="29" r="10" fill="#7FC78C"/><circle cx="268" cy="14" r="3" fill="#FF8F8F"/><circle cx="283" cy="24" r="3" fill="#FF8F8F"/></g>
+<g><rect x="244" y="36" width="4" height="16" rx="2" fill="#B98B5E"/><circle cx="246" cy="32" r="10" fill="#9AD8A5"/></g>
+<g fill="#FF9EB5"><circle cx="24" cy="80" r="3.5"/><circle cx="96" cy="76" r="3.5"/><circle cx="182" cy="80" r="3.5"/></g>
+<g fill="#FFE08A"><circle cx="58" cy="84" r="3"/><circle cx="140" cy="82" r="3.5"/><circle cx="222" cy="78" r="3"/></g>
+<g fill="#fff"><circle cx="118" cy="84" r="2.5"/><circle cx="204" cy="86" r="2.5"/></g>
+<path d="M40 86q3-10 6 0M76 86q3-12 6 0M160 86q3-10 6 0M232 84q3-12 6 0" fill="none" stroke="#6DBF7D" stroke-width="2" stroke-linecap="round"/>
+<g fill="#F7D9A8"><path d="M300 74q6-4 10 0"/></g>
+</svg>

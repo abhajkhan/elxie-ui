@@ -1,21 +1,56 @@
 "use client";
 
+import { useLayoutEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import SubPageHeader from "@/components/SubPageHeader";
-import ControlPanel from "@/components/ControlPanel";
+import ControlPanel from "@/features/controls/ControlPanel";
+import { ControlPrompt, EntryPrompt } from "@/components/ride/ControlPrompt";
+import { useBleControls } from "@/context/BleContext";
+import styles from "./ride.module.css";
 
 export default function RcModePage() {
-  return (
-    // AppShell pads content by the bottom nav (5rem) plus the safe-area insets.
-    <main className="h-[calc(100dvh-5rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] overflow-hidden bg-background">
-      <SubPageHeader
-        title="RC Mode"
-        subtitle="Free Ride"
-        backHref="/"
-      />
+  const router = useRouter();
+  const { status, rideState, pauseForExit, openRidePage, closeRidePage, resumeRide, leaveRide } = useBleControls();
+  const [exit, setExit] = useState<"none" | "stopping" | "asking" | "returning">("none");
+  const canAsk = status === "connected" && rideState.enabled;
 
-      <div className="mx-auto flex h-full max-w-md flex-col px-4 pb-2 pt-20">
-        <ControlPanel mode="free-ride" />
-      </div>
-    </main>
-  );
+  useLayoutEffect(() => {
+    openRidePage();
+    resumeRide();
+    return () => {
+      leaveRide();
+      closeRidePage();
+    };
+  }, [openRidePage, closeRidePage, leaveRide, resumeRide]);
+
+  if (exit === "asking" && !rideState.driving && !rideState.busy) setExit("none");
+
+  function returnHome() {
+    setExit("returning");
+    router.replace("/");
+  }
+
+  async function askToLeave() {
+    if (exit !== "none") return;
+    setExit("stopping");
+    await pauseForExit();
+    setExit("asking");
+  }
+
+  function stay() {
+    resumeRide();
+    setExit("none");
+  }
+
+  return <main className={`elxie-page elxie-sky-bg ${styles.page}`}>
+    <SubPageHeader title="Free ride" subtitle="Robot controller" backHref="/"
+      onBack={rideState.driving ? () => { void askToLeave(); } : undefined} />
+    <div className="elxie-ride-content elxie-stack">
+      <ControlPanel />
+    </div>
+    {canAsk && !rideState.driving && exit === "none" && <EntryPrompt />}
+    {canAsk && (exit === "asking" || rideState.exited) && (rideState.driving || rideState.busy) &&
+      <ControlPrompt target="remote" onCancel={rideState.exited ? returnHome : stay}
+        onConfirmed={rideState.exited ? () => setExit("none") : returnHome} />}
+  </main>;
 }

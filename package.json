@@ -7,10 +7,15 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test lib/colourQuest.test.ts"
+    "test": "tsx --test data/adventures.test.ts lib/robot/RobotLink.test.ts lib/robot/mockSync/snapshot.test.ts lib/robot/mockSync/bluetoothFixture.test.ts lib/ble/protocolClient.test.ts lib/ble/missionSync.test.ts lib/ble/missionCache.test.ts lib/ble/missionRendering.test.tsx lib/missionProgressApi.test.ts lib/ble/freeRide.test.ts lib/domain/family.test.ts lib/childrenApi.test.ts lib/robotPairing.test.ts lib/robot/mockSync/cache.test.ts lib/ui/designTokens.test.ts lib/ui/serviceWorker.test.ts lib/ui/shellRoutes.test.ts lib/ui/developerControls.test.ts lib/ui/loginSession.test.ts lib/ui/joystickMath.test.ts",
+    "typecheck": "next typegen && tsc --noEmit",
+    "brand:icons": "node scripts/generate-brand-icons.mjs",
+    "prebuild": "npm run brand:icons",
+    "predev": "npm run brand:icons"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.8.4",
+    "@elxie/product-contract": "file:contracts/elxie-product-contract-0.3.0.tgz",
     "lucide-react": "^1.31.0",
     "mongodb": "^7.6.0",
     "next": "16.3.1",

@@ -1,0 +1,112 @@
+.adventure {
+  container-type: inline-size;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--elxie-ink);
+}
+.adventure h2 { font-size: 1.375rem; }
+.adventure header p { margin: .125rem 0 0; color: var(--elxie-muted); font-size: .9375rem; font-weight: 700; }
+
+.banner {
+  --scene: url("/brand/home-adventure.webp");
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: 30cqw;
+  padding: 2.25cqw 1.75cqw 2.25cqw 38%;
+  border: 2px solid #ff9c00;
+  border-radius: clamp(1rem, 5.5cqw, 1.625rem);
+  background: linear-gradient(#fff49a, #ffb400);
+  box-shadow: inset 0 0 0 1px white, 0 4px #e96a00, 0 7px 9px #a84a003b;
+  color: #451a09;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+.banner[data-chapter="2"] { --scene: url("/brand/home-adventure-2.webp"); }
+.banner[data-chapter="3"] { --scene: url("/brand/home-adventure-3.webp"); }
+.banner[data-chapter="4"] { --scene: url("/brand/home-adventure-4.webp"); }
+.banner::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 1px 49% 1px 1px;
+  border-radius: clamp(.875rem, 5cqw, 1.5rem) 0 0 clamp(.875rem, 5cqw, 1.5rem);
+  background: var(--scene) 25% center / cover no-repeat;
+  mask-image: linear-gradient(to right, black 78%, transparent);
+}
+.panel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+  min-width: 0;
+  padding: .375rem 1.5cqw .375rem 3cqw;
+  border-radius: clamp(.875rem, 4.5cqw, 1.375rem);
+  background: linear-gradient(135deg, white, #fff3d1 65%, #ffe4a4);
+  box-shadow: inset 0 2px white, inset 0 -3px 4px #ffb944a6, 0 3px 0 #da7920, 0 5px 6px #77340070;
+}
+.details {
+  display: grid;
+  justify-items: start;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 800 clamp(.8125rem, 3.65cqw, 1rem)/1.2 var(--elxie-font-body);
+}
+.details strong {
+  margin-block: .2rem .1rem;
+  font: 700 clamp(1rem, 4.7cqw, 1.375rem)/1.08 var(--elxie-font-display);
+}
+.badge, .arrow {
+  border: 1px solid white;
+  background: var(--elxie-glossy-orange-badge-bg);
+  color: white;
+  box-shadow: 0 2px 0 #bf4500, 0 3px 4px #9b380057;
+}
+.badge {
+  border-radius: 2rem;
+  padding: .125rem .625rem;
+  font: 600 clamp(.75rem, 3.3cqw, .9375rem)/1.1 var(--elxie-font-display);
+  text-shadow: 0 1px 2px #782400, 0 0 3px #9c2900;
+}
+.arrow {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: clamp(1.75rem, 9cqw, 2.625rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.arrow svg { width: 65%; height: auto; }
+.stars {
+  position: absolute;
+  right: 1.5cqw;
+  top: -3.25cqw;
+  display: flex;
+  align-items: center;
+  filter: drop-shadow(0 2px 1px #9b430055);
+}
+.stars svg { width: 5.5cqw; height: auto; fill: #ffde32; stroke: #ff9300; }
+.stars svg:nth-child(2) { width: 7.5cqw; margin: -2cqw -.5cqw 0; }
+.banner:active { transform: translateY(2px); }
+@media (hover: hover) {
+  .banner:hover .arrow { filter: brightness(1.1); }
+}
+
+@media (min-width: 60rem) and (orientation: landscape) {
+  .adventure {
+    grid-template-columns: minmax(0, 1fr) 46%;
+    align-items: center;
+    gap: 1.125rem .75rem;
+  }
+  .adventure h2 { font-size: 1.625rem; }
+  .adventure > :last-child { grid-area: 1 / 2; }
+  .banner { grid-column: 1 / -1; }
+}
+@media (min-width: 60rem) and (orientation: landscape) and (max-height: 44rem) {
+  .adventure { row-gap: .75rem; }
+  .adventure h2 { font-size: 1.375rem; }
+  .adventure header p { font-size: .875rem; line-height: 1.25; }
+}

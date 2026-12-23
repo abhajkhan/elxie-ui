@@ -1,0 +1,96 @@
+:root {
+  --elxie-sky-art-size: 100% 100%;
+  --elxie-sky-background:
+    url("/brand/play/home-sky.svg") center top / var(--elxie-sky-art-size) no-repeat,
+    radial-gradient(ellipse 35% 22% at 4% 107%, #98e6d4 99%, transparent 100%),
+    radial-gradient(ellipse 46% 24% at 16% 114%, #caefba 99%, transparent 100%),
+    radial-gradient(ellipse 34% 22% at 102% 103%, #d7c7ff 99%, transparent 100%),
+    radial-gradient(ellipse 46% 21% at 91% 110%, #ffd2db 99%, transparent 100%),
+    linear-gradient(#b0e7ff, #e5f7ff 39%, #fffaf1 73%, #ffebc4);
+}
+@media (orientation: portrait) {
+  :root { --elxie-sky-art-size: 165% 58%; }
+}
+.elxie-page { min-width:0; padding: 1rem 1rem 1.25rem; }
+.elxie-sky-bg { isolation: isolate; }
+.elxie-sky-bg::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0 0 calc(var(--elxie-nav-height) + var(--elxie-safe-bottom));
+  pointer-events: none;
+  background: var(--elxie-sky-background);
+}
+.elxie-theme.elxie-connection-dialog {
+  background: var(--elxie-sky-background);
+  border: 2px solid white;
+  color: #103f67;
+}
+.elxie-connection-dialog :is(h2, p) { text-align: center; }
+.elxie-connection-dialog .elxie-button { border-radius: 2rem; }
+.elxie-connection-dialog .elxie-button[data-variant="primary"]:enabled {
+  border: 2px solid white;
+  background: var(--elxie-glossy-blue-bg);
+  box-shadow: var(--elxie-glossy-blue-shadow);
+  font-family: var(--elxie-font-display);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.elxie-connection-dialog .elxie-button[data-variant="outline"] {
+  background: white;
+  border-color: #65b1df;
+  color: #103f67;
+}
+.elxie-modal-heading { display:flex; align-items:center; justify-content:space-between; gap:.5rem; min-width:0; }
+.elxie-modal { position:fixed; inset:0; margin:auto; width:min(27rem,calc(100% - 2rem)); max-height:calc(100dvh - 2rem - var(--elxie-safe-top) - var(--elxie-safe-bottom)); border:1px solid var(--elxie-line); border-radius:1.5rem; padding:1.25rem; overflow:auto; }
+.elxie-modal::backdrop { background:rgb(23 43 64 / .55); }
+.elxie-modal[data-fullscreen] { width:100%; max-width:none; height:100dvh; max-height:none; border:0; border-radius:0; padding:max(1rem,env(safe-area-inset-top,0px)) max(1rem,env(safe-area-inset-right,0px)) max(1rem,env(safe-area-inset-bottom,0px)) max(1rem,env(safe-area-inset-left,0px)); }
+.elxie-activity-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; }
+.elxie-activity { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; min-width:0; min-height:7.5rem; gap:.375rem; padding:1rem; border-radius:1.25rem; color:var(--elxie-ink); text-align:left; text-decoration:none; background:var(--elxie-blue-soft); overflow-wrap:anywhere; font:inherit; cursor:pointer; touch-action:manipulation; }
+.elxie-activity[data-tone="amber"] { background:var(--elxie-amber-soft); }
+.elxie-activity[data-tone="coral"] { background:var(--elxie-coral-soft); }
+.elxie-activity[data-tone="teal"] { background:var(--elxie-teal-soft); }
+.elxie-activity strong { font-family:var(--elxie-font-display); font-weight:600; font-size:1.125rem; }
+.elxie-activity span { font-size:.875rem; color:var(--elxie-muted); }
+.elxie-activity:active { transform:scale(.98); }
+.elxie-profile-row { display:flex; align-items:center; gap:.75rem; min-width:0; }
+.elxie-avatar { width:3.5rem; height:3.5rem; flex:none; border-radius:1rem; background:var(--elxie-teal-soft); display:grid; place-items:center; object-fit:cover; }
+@media (max-width:359px) { .elxie-page { padding-inline:.75rem; } .elxie-activity { padding:.75rem; } }
+
+/* Free ride page width. The steering card lives in components/ride. */
+.elxie-ride-content { width:100%; max-width:30rem; margin-inline:auto; }
+.elxie-joystick { display:grid; justify-items:center; gap:.5rem; min-width:0; }
+.elxie-joystick[data-disabled] .elxie-joystick-pad { opacity:.55; cursor:not-allowed; }
+.elxie-joystick-pad { position:relative; aspect-ratio:1; width:min(100%,clamp(10rem,34dvh,14rem)); border:2px solid var(--elxie-outline); border-radius:50%; background:var(--elxie-blue-soft); touch-action:none; user-select:none; cursor:grab; }
+.elxie-joystick-ring { position:absolute; inset:22.5%; border:1px dashed var(--elxie-blue-ink); border-radius:50%; pointer-events:none; }
+.elxie-joystick-arrow { position:absolute; font-size:1.375rem; font-weight:800; color:var(--elxie-blue-ink); transform:translate(-50%,-50%); pointer-events:none; }
+.elxie-joystick-arrow[data-direction="up"] { left:50%; top:12%; }
+.elxie-joystick-arrow[data-direction="right"] { left:88%; top:50%; }
+.elxie-joystick-arrow[data-direction="down"] { left:50%; top:88%; }
+.elxie-joystick-arrow[data-direction="left"] { left:12%; top:50%; }
+.elxie-joystick-thumb { position:absolute; left:50%; top:50%; width:31%; aspect-ratio:1; border:2px solid var(--elxie-ink); border-radius:50%; background:var(--elxie-surface); color:var(--elxie-ink); display:grid; place-items:center; transform:translate(-50%,-50%); pointer-events:none; box-shadow:0 3px 0 rgb(23 43 64 / .15); }
+.elxie-joystick-thumb[data-dragging] { background:var(--elxie-ink); color:var(--elxie-surface); }
+.elxie-joystick-label { text-align:center; font-weight:800; }
+.elxie-led-swatch { display:inline-block; width:1.5rem; height:1.5rem; border:1px solid var(--elxie-outline); border-radius:50%; flex:none; }
+.elxie-color-wheel { position:relative; width:min(100%,13.75rem); aspect-ratio:1; margin-inline:auto; }
+.elxie-color-wheel canvas { display:block; width:100%; height:100%; border-radius:50%; touch-action:none; cursor:crosshair; }
+.elxie-color-indicator { position:absolute; width:1rem; height:1rem; border:2px solid white; border-radius:50%; transform:translate(-50%,-50%); box-shadow:0 0 0 1px #172B40; pointer-events:none; }
+.elxie-color-presets { display:grid; grid-template-columns:repeat(auto-fit,minmax(3rem,1fr)); gap:.5rem; }
+.elxie-color-presets button { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:3.5rem; gap:.25rem; font-size:.8125rem; font-weight:800; border:1px solid var(--elxie-line); border-radius:.75rem; background:var(--elxie-surface); }
+.elxie-color-presets button span { width:1.5rem; height:1.5rem; border-radius:50%; border:1px solid var(--elxie-outline); }
+
+.elxie-auth { display:grid; align-content:center; }
+.elxie-auth-heading { display:grid; justify-items:center; gap:.5rem; text-align:center; }
+.elxie-auth-icon { display:grid; place-items:center; width:3.5rem; height:3.5rem; border-radius:1rem; background:var(--elxie-teal-soft); color:var(--elxie-action); }
+
+/* Canonical mascot: opt-in idle float; no animation on live driving screens. */
+.elxie-robot { display:block; object-fit:contain; flex:none; }
+.elxie-robot-float { animation:elxie-robot-float 4s ease-in-out infinite; }
+@keyframes elxie-robot-float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-5px); } }
+@media(prefers-reduced-motion:reduce) { .elxie-robot-float { animation:none; } }
+
+/* Shared chapter colours for the adventure map, previews and journal. */
+.elxie-theme [data-chapter="1"] { --tint:var(--elxie-teal-soft); --accent:var(--elxie-teal); }
+.elxie-theme [data-chapter="2"] { --tint:var(--elxie-coral-soft); --accent:var(--elxie-coral); }
+.elxie-theme [data-chapter="3"] { --tint:var(--elxie-amber-soft); --accent:#C99434; }
+.elxie-theme [data-chapter="4"] { --tint:var(--elxie-blue-soft); --accent:#5B86C4; }

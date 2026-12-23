@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150">
+<defs><linearGradient id="robot-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E9EDF2"/></linearGradient>
+<linearGradient id="robot-o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7A142"/><stop offset="1" stop-color="#E07A17"/></linearGradient>
+<linearGradient id="robot-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A3446"/><stop offset="1" stop-color="#05080F"/></linearGradient>
+<filter id="robot-f" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<ellipse cx="100" cy="140" rx="86" ry="7" fill="#172B40" opacity=".12"/>
+<rect x="10" y="78" width="26" height="58" rx="11" fill="#1E2532"/><rect x="164" y="78" width="26" height="58" rx="11" fill="#1E2532"/>
+<path d="M18 120c-4-28 2-52 22-62l20-6 4 76H30c-6 0-11-3-12-8z" fill="url(#robot-o)"/>
+<path d="M182 120c4-28-2-52-22-62l-20-6-4 76h34c6 0 11-3 12-8z" fill="url(#robot-o)"/>
+<path d="M44 128c-6-36 0-62 16-76 12-10 26-14 40-14s28 4 40 14c16 14 22 40 16 76z" fill="url(#robot-b)" stroke="#D6DCE4" stroke-width="1.5"/>
+<path d="M62 54c8-10 22-14 38-14s30 4 38 14l4 32c-12 6-26 8-42 8s-30-2-42-8z" fill="url(#robot-s)"/>
+<path d="M70 50c8-6 18-8 30-8" stroke="#fff" stroke-opacity=".25" stroke-width="3" fill="none" stroke-linecap="round"/>
+<g fill="none" stroke="#59B9FF" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#robot-f)"><path d="M75 64l15 4M110 68l15-4"/><circle cx="83" cy="71" r="3.5" fill="#59B9FF"/><circle cx="117" cy="71" r="3.5" fill="#59B9FF"/><path d="M90 82q5-4 10 0t10 0" stroke-width="3"/></g>
+<rect x="66" y="100" width="68" height="18" rx="9" fill="#1E2532"/>
+<circle cx="86" cy="109" r="7.5" fill="#3A4558" stroke="#C9D1DC" stroke-width="2.2"/><circle cx="86" cy="109" r="3" fill="#101622"/>
+<circle cx="114" cy="109" r="7.5" fill="#3A4558" stroke="#C9D1DC" stroke-width="2.2"/><circle cx="114" cy="109" r="3" fill="#101622"/>
+<circle cx="146" cy="104" r="4" fill="#59B9FF" filter="url(#robot-f)"/><circle cx="54" cy="104" r="3" fill="#1E2532"/>
+<rect x="56" y="124" width="24" height="3.5" rx="1.75" fill="#59B9FF" filter="url(#robot-f)"/><rect x="120" y="124" width="24" height="3.5" rx="1.75" fill="#59B9FF" filter="url(#robot-f)"/>
+</svg>

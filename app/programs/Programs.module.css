@@ -1,0 +1,84 @@
+.programs {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  color: var(--elxie-ink);
+  overflow-wrap: anywhere;
+}
+.programs h1 {
+  font-size: clamp(2.125rem, 10cqw, 2.75rem);
+  font-weight: 700;
+}
+.programs h2 {
+  font-size: clamp(1.5rem, 7cqw, 2rem);
+  font-weight: 700;
+  color: #163966;
+  text-wrap: balance;
+}
+.programs p {
+  font-size: clamp(1.0625rem, 4.7cqw, 1.1875rem);
+  font-weight: 700;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.hero, .saved {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border-radius: 1.625rem;
+  box-shadow: 0 5px 0 #ffad40, 0 10px 18px #7b35082b;
+}
+.hero {
+  padding: .75rem;
+  background:
+    url("/brand/programs/blocks.svg") center top / 100% auto no-repeat,
+    radial-gradient(ellipse at 50% 20%, #fffbdc, #ffda66 50%, #ffa13e);
+}
+.robot {
+  justify-self: center;
+  width: clamp(7rem, 36cqw, 9rem);
+  height: auto;
+  margin-block: -.5rem -1rem;
+}
+.intro, .saved {
+  display: grid;
+  gap: .75rem;
+  padding: clamp(1rem, 5cqw, 1.5rem);
+  background: #fffef9;
+}
+.intro {
+  text-align: center;
+  border-radius: 1.125rem;
+  text-wrap: balance;
+}
+.intro p { text-wrap: balance; }
+.saved {
+  box-shadow: 0 5px 0 #6ab9ec, 0 10px 18px #17486d26;
+}
+.saved h2 {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.saved h2 svg {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  color: #a8410a;
+  fill: #ffcf54;
+}
+.saved a[data-variant="outline"] {
+  justify-content: flex-start;
+  text-align: left;
+  background: #e6f6ff;
+  border: 2px solid #489ad1;
+  color: #153f72;
+  font-size: 1.125rem;
+}
+.saved .tip {
+  border-top: 2px dashed #a9d5ee;
+  padding-top: .75rem;
+  font-size: clamp(1rem, 4.4cqw, 1.125rem);
+  color: #334c68;
+}
+.tip strong { color: #993606; font-weight: 900; }

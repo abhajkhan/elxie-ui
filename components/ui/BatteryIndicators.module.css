@@ -1,0 +1,78 @@
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .625rem;
+  container-type: inline-size;
+}
+.indicator {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .75rem;
+  background: var(--elxie-surface);
+  border: 1px solid var(--elxie-line);
+  border-radius: var(--elxie-radius-md);
+  font-size: .875rem;
+  font-weight: 700;
+}
+.indicator strong {
+  margin-left: auto;
+  color: var(--elxie-action);
+  font-variant-numeric: tabular-nums;
+}
+.gauge {
+  position: relative;
+  flex: none;
+  width: 1.625rem;
+  height: .95rem;
+  margin-right: .15rem;
+  padding: 2px;
+  border: 2px solid currentColor;
+  border-radius: .3rem;
+  color: var(--elxie-action);
+}
+.gauge::after {
+  content: "";
+  position: absolute;
+  right: -5px;
+  top: 25%;
+  height: 50%;
+  width: 2px;
+  background: currentColor;
+  border-radius: 2px;
+}
+.gauge span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+}
+.indicator[data-low] { background: var(--elxie-danger-soft); }
+.indicator[data-low] :is(.gauge, strong) { color: var(--elxie-danger); }
+.indicator[data-unknown] :is(.gauge, strong) { color: var(--elxie-muted); }
+@container (max-width: 21rem) {
+  .indicator { flex-wrap: wrap; justify-content: center; padding: .625rem .25rem; gap: .25rem .5rem; }
+  .indicator strong { flex-basis: 100%; text-align: center; }
+}
+
+.compact {
+  display: grid;
+  align-content: center;
+  justify-content: center;
+  gap: .125rem;
+}
+.compact .indicator {
+  gap: .375rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: .75rem;
+}
+.compact .gauge {
+  width: 1rem;
+  height: .625rem;
+  padding: 1px;
+  border-width: 1px;
+  border-radius: .175rem;
+}
+.compact .gauge::after { right: -3px; }

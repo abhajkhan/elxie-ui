@@ -1,0 +1,76 @@
+main.page {
+  min-height: var(--elxie-content-height);
+  padding-block: 1.25rem 2.5rem;
+  background:
+    url("/brand/play/chapter-hills.svg") center bottom / 100% 10rem no-repeat,
+    linear-gradient(#a5e3ff, #dcf6ff 36%, #d6f9e6);
+}
+.content {
+  max-width: 30rem;
+  margin-inline: auto;
+}
+.welcome {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 38%;
+  gap: .5rem;
+  align-items: center;
+  padding: .25rem .5rem .625rem;
+}
+.welcome h1 {
+  font: 600 clamp(1.875rem, 8.5vw, 2.75rem)/1 var(--elxie-font-display);
+  color: #153e68;
+  text-shadow: 0 3px white;
+  text-wrap: balance;
+}
+.welcome p {
+  max-width: 26ch;
+  margin-top: .625rem;
+  font-size: .9375rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.mascot {
+  position: relative;
+  width: min(100%, 11rem);
+  justify-self: center;
+  padding: 12% 0 0;
+  background: url("/brand/play/chapter-sparks.svg") center / contain no-repeat;
+}
+.mascot img { width: 100%; height: auto; }
+.mascot img:last-child {
+  position: absolute;
+  width: 30%;
+  left: -6%;
+  top: 27%;
+  rotate: -18deg;
+}
+.count {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin: .5rem 0 1rem;
+  font-weight: 800;
+  font-size: .875rem;
+  color: #27587b;
+}
+.count::before, .count::after {
+  content: "";
+  flex: 1;
+  border-top: 3px dashed #73bfd8;
+}
+.chapters {
+  display: grid;
+  gap: 1.375rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.chapters > a { border: 3px solid white; }
+.map { max-width: 28rem; margin: 1.875rem auto 0; }
+@media (min-width: 50rem) {
+  .content { max-width: 56rem; }
+  .chapters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .welcome { max-width: 38rem; margin: auto; }
+}
+@media (max-width: 23rem) {
+  .chapters > a { gap: .625rem; padding: .625rem; }
+  .chapters > a > span:last-child { width: 1.875rem; }
+}

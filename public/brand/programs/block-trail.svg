@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 400 90">
+  <defs>
+    <g id="piece" stroke="white" stroke-width="2.5" stroke-linejoin="round">
+      <path d="M6 0h12l5 5h12l5-5h29q6 0 6 6v15q0 6-6 6H40l-5 5H23l-5-5H6q-6 0-6-6V6q0-6 6-6Z"/>
+      <path d="M13 13h14m-5-5 5 5-5 5" fill="none" stroke-linecap="round"/>
+      <rect x="43" y="10" width="21" height="7" rx="3.5" fill="white" stroke="none" opacity=".8"/>
+    </g>
+  </defs>
+  <path d="M0 59Q46 22 100 57T200 58T300 53Q349 15 400 59V90H0Z" fill="#62b6f4"/>
+  <path d="M0 80Q76 50 127 74T244 73T400 80V90H0Z" fill="#419ce6"/>
+  <path d="M0 40C66 30 66 79 112 55S180 22 224 47S295 67 327 43Q353 26 400 40" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 8"/>
+  <g transform="translate(17 25) rotate(-12)">
+    <use xlink:href="#piece" y="27" fill="#7561db"/>
+    <use xlink:href="#piece" fill="#119dec"/>
+  </g>
+  <use xlink:href="#piece" transform="translate(124 20) rotate(10)" fill="#ffab24"/>
+  <use xlink:href="#piece" transform="translate(217 45) rotate(-7)" fill="#13b59a"/>
+  <g transform="translate(317 7) rotate(12) scale(.9)">
+    <use xlink:href="#piece" y="27" fill="#3085e5"/>
+    <use xlink:href="#piece" fill="#9466e6"/>
+  </g>
+</svg>

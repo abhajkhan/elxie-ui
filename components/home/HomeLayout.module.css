@@ -1,0 +1,19 @@
+/* Center the two visible panels together, including the gap between them. */
+@media (min-width: 60rem) and (orientation: landscape) {
+  .home {
+    --gap: 3vw;
+    --half: calc((100% - var(--gap)) / 2);
+    --activity-width: min(var(--half), clamp(24rem, 100svh - 17rem, 36rem));
+    display: grid;
+    grid-template-columns: calc(var(--half) * .8) var(--activity-width);
+    justify-content: center;
+    align-items: center;
+    gap: var(--gap);
+    width: 96%;
+    min-height: var(--elxie-content-height);
+    margin-inline: auto;
+    padding-block: clamp(.25rem, 10svh - 4rem, 1rem) clamp(.75rem, 12svh - 4rem, 2rem);
+  }
+  .home .activities { padding: 0; }
+  .home .content { max-width: none; }
+}

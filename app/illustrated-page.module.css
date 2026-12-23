@@ -1,0 +1,55 @@
+/* Fill the shell content area and stop above the bottom nav. */
+main.programs, main.journal {
+  position: relative;
+  min-height: var(--elxie-content-height);
+  padding-block: 1rem 6.25rem;
+  background: var(--pattern), var(--sky);
+}
+.programs {
+  --sky: linear-gradient(#8ed5ff, #daf5ff 42%, #bceaff 75%, #86cbff);
+  --pattern:
+    url("/brand/programs/block-sky.svg") center top / 26rem 20rem repeat,
+    radial-gradient(circle, #ffffff80 1.5px, transparent 2px) center top / 1.5rem 1.5rem;
+  --sticker: url("/brand/play/programs.svg");
+  --ground: url("/brand/programs/block-trail.svg");
+  --title: #164674;
+}
+.journal {
+  --sky: linear-gradient(#71d5ff, #c7f4ff 25rem, #acf1d9 32%, #ffedab 53%, #ffcfdd 73%, #cbbaff 90%, #94dcff);
+  --pattern:
+    url("/brand/play/home-sky.svg") center top / 100% 32rem no-repeat,
+    url("/brand/journal/stamp-sky.svg") center top / 26rem 22rem repeat,
+    radial-gradient(circle, #ffffff96 1.5px, transparent 2px) center / 1.5rem 1.5rem;
+  --sticker: url("/brand/play/journal.svg");
+  --ground: url("/brand/journal/meadow-ground.svg");
+  --title: #234574;
+}
+.programs h1, .journal h1 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  color: var(--title);
+  text-shadow: 0 3px white;
+  text-wrap: balance;
+}
+.programs h1::after, .journal h1::after {
+  content: "";
+  flex: 0 0 clamp(3.5rem, 18vw, 5.25rem);
+  aspect-ratio: 4 / 3;
+  background: var(--sticker) center / contain no-repeat;
+  filter: drop-shadow(0 3px 0 white);
+  rotate: 8deg;
+  margin-right: .375rem;
+}
+.programs::after, .journal::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 5.625rem;
+  background: var(--ground) center bottom / 25rem auto repeat-x;
+  pointer-events: none;
+}
+.programs::after {
+  background-size: min(100%, 25rem) auto;
+}

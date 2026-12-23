@@ -1,0 +1,69 @@
+Scenario #6 — Acquire and release Free Ride (2026-12-21)
+Branch: feature/ui-product-device-state; starting SHA: 6e1d72220813ecb01a8ea865b8e14d6807aea805.
+References: firmware COMPANION.md, FREE_RIDE.md and messages.json; contracts remain untouched at 0.3.0.
+
+Changes:
+- lib/ble/freeRide.ts: pause stops all drive scheduling and invalidates queued input immediately; actual page/tab exit retains only the session needed for confirmed release and blocks resume until release and acquisition.
+- app/rc-mode/page.tsx: mark actual unmount as exit; show the release decision on re-entry before another acquisition.
+- components/ride/ControlPrompt.tsx: label deferred release without suggesting that the old joystick session can resume after exit.
+- lib/ble/freeRide.test.ts: cover paused drive cancellation, actual exit and re-entry, expiry/disconnect, remote-started activity, release to remote/none, acquire/release error codes, and stop/control independent of pending P3 sync.
+
+Audit:
+- Connection/state discovery and navigation do not start Free Ride or acquire control. P3 status is not explicitly subscribed when sync.progress is advertised.
+- Existing confirmation dialogs gate acquisition and release. Remote-started Free Ride does not need another activity.startFreeRide; release applies the firmware-reported owner and activity.
+- Drive eligibility is cancelled before urgent stop. Paused exit sends no drive keepalives; cancelling the in-page dialog permits fresh input, while actual exit requires release and a new acquisition.
+- Disconnect/expiry and rejected or uncertain control requests invalidate local input; recovery queries device state without retrying acquisition or replaying motion.
+- Stop uses the urgent transport path and neither acquisition nor release waits for mission sync completion.
+- Production control authorization gating remains unchanged. No authorization/claim messages, tokens, contract changes, fixture cache or profile identity changes were introduced.
+
+Verification on Node v24.24.0:
+- npm test: exit 0; 132 tests passed, 0 failed.
+- npm run lint: exit 0.
+- npm run typecheck (next typegen && tsc --noEmit): exit 0.
+- npm run build: exit 0; production compile, TypeScript and static generation passed.
+- git diff --check: exit 0.
+- Environment preparation: unpacked the existing UI 0.3.0 contract tarball into ignored node_modules because the dependency was absent. No dependency manifests or lockfiles changed. Initial offline npm installation could not resolve cached metadata.
+- Initial sandbox npm test failed because tsx IPC was blocked; the requested npm test passed outside the sandbox. Initial typecheck failed on obsolete playground declarations; preserved the generated .next cache in /tmp/scenario6-next-cache and regenerated it. Initial sandbox build was interrupted (exit 130) after stalling during compilation; the production build passed outside the sandbox.
+
+Firmware handoff checks still needed (not performed; no flashing/deployment):
+- On the Scenario #4 firmware branch, verify connect/navigation/full or interrupted sync leave the owner unchanged and acquisition can proceed independently of sync when otherwise authorized.
+- With supervised robot/remote hardware, confirm takeover stops remote motion, ignores remote input, and waits for fresh app input; confirm release stops motion and returns idle with owner remote or none.
+- Exit/back/tab hide during held and queued input and during sync: observe immediate stop, no subsequent queued drive, and no motion on page re-entry without confirmed release, acquisition and fresh input.
+- Drop BLE and let sessionIdleMs expire while an exit decision is pending: confirm session revocation, idle/owner events, no automatic resume, and remote centre-then-fresh-input behavior.
+- Exercise INVALID_STATE, BUSY, CONTROL_DENIED, SESSION_EXPIRED and SAFETY_RESTRICTED on hardware, including uncertain/lost replies; confirm no replay or automatic acquisition.
+- Protected production hardware acceptance remains gated on the separately deferred BLE session/claim authorization work.
+
+Scenario #7 — Drive, LED, honk and stop (2026-12-21)
+Branch: feature/ui-product-device-state; starting SHA: fd93cecbe340c4f3e629c8cb86c0db8f44c398e9.
+References: firmware COMPANION.md, FREE_RIDE.md and messages.json; contract version 0.3.0, read only.
+- lib/ble/freeRide.ts: urgent stop invalidates queued input and blocks steering/keepalives/feedback until its reply; uncertain stop clears the session and reads state without replay. Expired local motion leases end the old gesture; elapsed sessionIdleMs invalidates control before input or idle keepalives. LED/honk require app ownership, Free Ride, capability and a fresh session. Stale feedback replies cannot revoke a later gesture or drain old colors after stop.
+- lib/ble/freeRide.test.ts: add drive bounds/rounding/sequence-wrap, stop acknowledgement/lost reply, elapsed lease/session, head-touch event, feedback gating/ranges/coalescing/lost reply, stalled-write and pending sync/sensors/status independence regressions; adapt existing feedback test to await stop acknowledgement.
+- Session entries appended to both jesso_elxie/dev_log and documentation/dev_log at the user's request; these logs are the only authorized exception to UI-only edits.
+- Verification in progress. Firmware/contracts, fixture IDs/caches, authorization and production control enablement remain unchanged.
+
+Final verification on Node v24.24.0:
+- npm test: exit 0; 148 passed, 0 failed (9 new Scenario #7 regressions).
+- npm run lint: exit 0.
+- npm run typecheck (next typegen && tsc --noEmit): exit 0.
+- npm run build: exit 0; production compilation, TypeScript and static generation passed.
+- git diff --check: exit 0. Contract/dependency diff check: exit 0.
+- Sandbox test runner failed (exit 1); approved outside-sandbox npm test passed. Sandbox Turbopack compilation stalled and was interrupted (exit 130); approved outside-sandbox build passed. Validation logs: /tmp/scenario7-{test,lint,typecheck,build}.log.
+- No firmware, contracts, production enablement, authorization, fixture caches/IDs, or dependency changes. No commit/push/merge/flash/deploy performed.
+
+Consolidated hardware bench checklist (pending; no hardware tests performed):
+[ ] #2 Device state: connect hello -> authorized state; verify stable robot identity, boot-restored active child, A/B card switches, null/unmapped selection, dropped/out-of-order events, generation reset and reconnect recovery; connecting/navigation never changes activity or ownership.
+[ ] #1 Profile link: unallocated physical card, missing/changed card at commit, third-profile rejection, same-tuple retry after a lost durable reply and reconnect; verify unauthorized read/write rejection and backend reconciliation.
+[ ] #3 Progress: A completes 1.1 offline/reboots, reconnect with B selected; sync both children once under correct IDs; switch cards mid-page, interrupt transfer, rollover journal/generation, and retry pages. Confirm atomic roster/cursor commit, snapshot replacement and cloud acknowledgement only after durable backend receipt. Fixture caches/IDs never enter production profiles.
+[ ] #4 Vital telemetry: no status before full-roster local commit and successful sync.finish reply; include empty/no-change sync, failure/abandonment, offline cloud, later manual sync and reconnect gate reset. Verify battery nulls, remote age/freshness and no P3 status subscription.
+[ ] #6 Ownership: explicit acquire/release confirmation; app takeover stops remote movement and ignores remote input; release/disconnect/idle expiry returns reported owner and idle. Exit/tab hide/back cancels held/queued input; reentry needs release/new acquisition/fresh input. Exercise BUSY, INVALID_STATE, CONTROL_DENIED, SESSION_EXPIRED and SAFETY_RESTRICTED.
+[ ] #5 Sensors: subscribe on page entry pending -> granted on acquisition, stop on ownership loss, unsubscribe on connected exit; validate 5 Hz, invalid/null readings, motion validity, touch/obstacles and 600 ms UI stale threshold independently of the status/sync gate.
+[ ] #7 Drive/feedback/stop: verify axis polarity, limits, sequence wrap and stale-session rejection; held drive cadence follows lease and neutral keepalives follow sessionIdleMs. Measure stop latency/braking distance under concurrent sync + sensor/status traffic and low MTU/queue pressure. Exercise joystick release/cancel, head touch, lease expiry, browser suspension, disconnect and lost/late replies: no queued motion or automatic resume. LED/honk require current app Free Ride ownership; verify RGB bounds, coalescing and honk duration bounds/default. Repeat binary Blocks integration regressions.
+Protected production hardware acceptance remains gated on the separately deferred BLE session/claim authorization work; no bypass was added.
+
+UI-BLOCKS-CONNECT — Connection dialog in the Blocks editor (2026-12-23)
+Branch `feat/profile-scoped-blocks`, starting SHA `4c62212b4bad04f598ccb738549dbe5bfaf8428f`. Contract version `0.3.0`.
+- `components/games/ElxieBlocksFrame.tsx` loads the editor offline and opens the homepage Bluetooth dialog when the embedded workspace is ready. Dismissing the dialog keeps the workspace open. Reconnect opens the same dialog so the Bluetooth chooser starts from a button click.
+- The VM bridge advertises robot access and forwards robot data only after the active child matches the signed-in account. The existing messages for an unmatched child or no selected child still apply.
+- `npm test` exited 0 with 154 passing tests. `npm run typecheck` exited 0. `npm run lint` exited 0 with eight existing warnings in the packaged editor assets.
+- A headless Chromium check passed with the packaged Blockly iframe and simulated Bluetooth. It covered the initial dialog, dismissal, Reconnect, a failed connection and retry, VM access after a profile match, and link loss. Physical Bluetooth pairing and robot operation remain untested.
+- `npm run build` exited 0 outside the sandbox after the initial compilation stalled and was interrupted. `git diff --check` exited 0.

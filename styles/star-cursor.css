@@ -1,0 +1,48 @@
+/* Star cursor for mouse and trackpad users. Touch screens have no cursor, so
+   everything here sits behind (pointer: fine). The click point is the star's centre. */
+@media (pointer: fine) {
+  html { cursor: url("/brand/cursor/star.svg") 16 16, auto; }
+  /* Beats single-class rules such as .elxie-button { cursor: pointer }. */
+  :root :is(a[href], button, summary, label[for], select, [role="button"], [role="tab"],
+    input:is([type="checkbox"], [type="radio"], [type="range"], [type="submit"], [type="button"]),
+    .elxie-button, .elxie-activity):not(:disabled, [aria-disabled="true"]) {
+    cursor: url("/brand/cursor/star-pointer.svg") 16 16, pointer;
+  }
+  /* Typing still shows the text cursor. */
+  :root :is(textarea, [contenteditable="true"], input:not([type]),
+    input:is([type="text"], [type="email"], [type="password"], [type="search"], [type="number"], [type="tel"], [type="url"])) {
+    cursor: text;
+  }
+}
+
+/* Trail stars drawn by components/StarTrail.tsx. */
+.elxie-star-trail {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* The outline sits on the span and the star shape on its ::before, so the
+   clip-path does not cut the shadow off. */
+.elxie-star-trail span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--size);
+  aspect-ratio: 1;
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  filter: drop-shadow(0 0 1px #5a3a0099) drop-shadow(0 0 2px #ffffff);
+  animation: elxie-star-fade 800ms ease-out forwards;
+}
+.elxie-star-trail span::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--colour);
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+@keyframes elxie-star-fade {
+  from { opacity: 1; transform: translate(var(--x), var(--y)) scale(1) rotate(0deg); }
+  to { opacity: 0; transform: translate(var(--x), calc(var(--y) + 18px)) scale(.2) rotate(var(--spin)); }
+}

@@ -4,11 +4,13 @@
   'use strict';
   const SVC = '8d3a0001-5e1c-4a8e-9b2d-e1a1e0c0de01', RXU = '8d3a0002-5e1c-4a8e-9b2d-e1a1e0c0de01', TXU = '8d3a0003-5e1c-4a8e-9b2d-e1a1e0c0de01';
   const C = { HELLO: 1, UP_BEGIN: 0x10, UP_CHUNK: 0x11, UP_END: 0x12, RUN: 0x13, STOP: 0x14, LIST: 0x15, DELETE: 0x16, AUTORUN: 0x17, TELEMETRY: 0x20, TRACE: 0x21, CAL: 0x30 };
-  const M = { ACK: 0x80, INFO: 0x81, SLOTS: 0x85, NAK: 0x8f, TEL: 0x90, TRACE: 0x91, STATUS: 0x92, ERROR: 0x93 };
+  const M = { ACK: 0x80, INFO: 0x81, SLOTS: 0x85, NAK: 0x8f, TEL: 0x90, TRACE: 0x91, STATUS: 0x92, ERROR: 0x93, SCOPE: 0x94 };
+  const SCRATCH = 0xfe; // "run now" slot on robots that keep programs per child
   const S = root.ELX_SPEC;
   const LOAD_ERR = Object.fromEntries(Object.entries(S.errors.load).map(([k, v]) => [v, k]));
   const RT_ERR = Object.fromEntries(Object.entries(S.errors.runtime).map(([k, v]) => [v, k]));
-  const LINK_ERR = { 0x41: 'BAD_SLOT', 0x42: 'BAD_SEQUENCE', 0x43: 'TOO_LARGE', 0x44: 'CRC_MISMATCH', 0x45: 'STORAGE', 0x46: 'EMPTY_SLOT', 0x47: 'UNKNOWN_CMD', 0x48: 'BAD_ARGS' };
+  const LINK_ERR = { 0x41: 'BAD_SLOT', 0x42: 'BAD_SEQUENCE', 0x43: 'TOO_LARGE', 0x44: 'CRC_MISMATCH', 0x45: 'STORAGE', 0x46: 'EMPTY_SLOT', 0x47: 'UNKNOWN_CMD', 0x48: 'BAD_ARGS',
+    0x49: 'SCOPE_CHANGED', 0x4a: 'NO_PROFILE', 0x4b: 'BUSY', 0x4c: 'NOT_AUTHORIZED', 0x4d: 'LOCKED' };
 
   function crc16(b) {
     let c = 0xffff;
@@ -46,12 +48,13 @@
   }
 
   class Robot {
-    constructor() { this.t = null; this.waiters = []; this.busy = Promise.resolve(); this.listeners = {}; this.info = null; }
+    constructor() { this.t = null; this.waiters = []; this.busy = Promise.resolve(); this.listeners = {}; this.info = null; this.scope = null; }
     on(ev, f) { (this.listeners[ev] = this.listeners[ev] || []).push(f); }
     emit(ev, ...a) { (this.listeners[ev] || []).forEach((f) => f(...a)); }
     get connected() { return !!this.t; }
 
     _onMsg(t, p) {
+      if (t === M.SCOPE) { this.scope = { id: p[0] | (p[1] << 8), state: p[2] }; return this.emit('scope', this.scope); }
       if (t === M.TEL) return this.emit('telemetry', decodeTelemetry(p));
       if (t === M.TRACE) return this.emit('trace', decodeTrace(p));
       if (t === M.STATUS) return this.emit('status', { running: !!p[0], slot: p[1], lastError: RT_ERR[p[2]] });
@@ -113,19 +116,42 @@
       const caps = new Set();
       for (let id = 0; id < 256; id++) if (p[8 + (id >> 3)] & (1 << (id & 7))) caps.add(id);
       this.info = { name: new TextDecoder().decode(p.subarray(44, 64)).replace(/\0.*$/s, ''), fw: `${p[0]}.${p[1]}`, bytecode: p[2],
-        maxProgram: dv.getUint16(3, true), slots: p[5], caps, events: dv.getUint16(40, true), leds: p[42], kind: this.t.kind };
-      await this.request(C.TELEMETRY, new Uint8Array([150, 0]));
-      await this.request(C.TRACE, new Uint8Array([1]));
+        maxProgram: dv.getUint16(3, true), slots: p[5], caps, events: dv.getUint16(40, true), leds: p[42], kind: this.t.kind,
+        scoped: !!(p[62] & 1), granted: !!(p[62] & 2) }; // flags: programs belong to the active child / this link may use them
+      // A robot that is protecting a child's programs answers HELLO but refuses everything else
+      // (BAD_SEQUENCE). Stay connected and tell the editor, instead of failing the whole connection.
+      this.info.locked = this.info.scoped && !this.info.granted; // newer firmware says so up front: send nothing it would refuse
+      if (!this.info.locked) for (const [cmd, payload] of [[C.TELEMETRY, new Uint8Array([150, 0])], [C.TRACE, new Uint8Array([1])]]) {
+        try { await this.request(cmd, payload); } catch (e) { if (e.message === 'BAD_SEQUENCE') this.info.locked = true; else throw e; }
+      }
       this.emit('connected', this.info);
       return this.info;
     }
-    _lost() { if (!this.t) return; this.t = null; this.waiters = []; this.emit('disconnected'); }
+    _lost() { if (!this.t) return; this.t = null; this.waiters = []; this.scope = null; this.emit('disconnected'); }
     async disconnect() { const t = this.t; this._lost(); if (t) await t.close(); }
 
+    // Robots that keep programs per child take the child's `scope` (from SCOPE messages) on slot
+    // commands and answer SCOPE_CHANGED if the child changed. BUSY means the store is working: retry.
+    _scope() {
+      const b = new Uint8Array(this.info && this.info.scoped && this.scope ? 2 : 0);
+      if (b.length) { b[0] = this.scope.id & 255; b[1] = this.scope.id >> 8; }
+      return b;
+    }
+    async _retry(cmd, payload, timeout) {
+      for (let i = 0; ; i++) {
+        try { return await this.request(cmd, payload, timeout); }
+        catch (e) { if (e.message !== 'BUSY' || i >= 25) throw e; await new Promise((r) => setTimeout(r, 200)); }
+      }
+    }
+    _slotCmd(cmd, slot, timeout) {
+      const sc = this._scope(), pl = new Uint8Array(1 + sc.length);
+      pl[0] = slot; pl.set(sc, 1);
+      return this._retry(cmd, pl, timeout);
+    }
     async upload(image, slot, onProgress) {
-      const pb = new Uint8Array(7), dv = new DataView(pb.buffer);
-      pb[0] = slot; dv.setUint16(1, image.length, true); dv.setUint32(3, root.ElxAsm.crc32(image), true);
-      await this.request(C.UP_BEGIN, pb);
+      const sc = this._scope(), pb = new Uint8Array(7 + sc.length), dv = new DataView(pb.buffer);
+      pb[0] = slot; dv.setUint16(1, image.length, true); dv.setUint32(3, root.ElxAsm.crc32(image), true); pb.set(sc, 7);
+      await this._retry(C.UP_BEGIN, pb, 4000);
       let off = 0;
       while (off < image.length) {
         const chunk = image.subarray(off, off + 128), p = new Uint8Array(chunk.length + 2);
@@ -134,15 +160,21 @@
         off = a[1] | (a[2] << 8);
         if (onProgress) onProgress(off / image.length);
       }
-      await this.request(C.UP_END, new Uint8Array(), 6000);
+      await this._retry(C.UP_END, new Uint8Array(), 6000);
     }
-    run(slot) { return this.request(C.RUN, new Uint8Array([slot])); }
+    // "Run now": the scratch slot on per-child robots (nothing is saved), slot 0 on older firmware.
+    async runNow(image, onProgress) {
+      const slot = this.info && this.info.scoped ? SCRATCH : 0;
+      await this.upload(image, slot, onProgress);
+      return this.run(slot);
+    }
+    run(slot) { return this._slotCmd(C.RUN, slot, 4000); }
     stop() { return this.request(C.STOP); }
     setAutorun(slot) { return this.request(C.AUTORUN, new Uint8Array([slot === null ? 0xff : slot])); }
-    deleteSlot(slot) { return this.request(C.DELETE, new Uint8Array([slot])); }
+    deleteSlot(slot) { return this._slotCmd(C.DELETE, slot, 4000); }
     calibrate(what) { return this.request(C.CAL, new Uint8Array([{ lineStart: 1, lineEnd: 2, gyro: 3, compass: 4 }[what]]), 6000); }
     async listSlots() {
-      const p = await this.request(C.LIST), out = [];
+      const p = await this._retry(C.LIST, new Uint8Array(), 4000), out = [];
       for (let i = 0; i < p[0]; i++) {
         const e = p.subarray(1 + i * 20, 21 + i * 20);
         out.push({ slot: e[0], used: !!(e[1] & 1), autorun: !!(e[1] & 2), size: e[2] | (e[3] << 8), name: new TextDecoder().decode(e.subarray(4, 20)).replace(/\0.*$/s, '') });
@@ -172,12 +204,12 @@
 
   // Byte pipe to the host app's BLE link over a MessagePort, used when Blocks
   // runs embedded in the Elxie app (components/games/ElxieBlocksFrame.tsx).
-  // Port messages: in {t:'state', connected, vm, name} | {t:'data', bytes} | {t:'written', id, error?};
-  // out {t:'write', id, bytes}.
+  // Port messages: in {t:'state', connected, vm, name, phase} | {t:'data', bytes} | {t:'written', id, error?};
+  // out {t:'write', id, bytes} | {t:'reconnect'}.
   class AppBridge {
     constructor(port) {
       this.port = port; this.seq = 0; this.pending = new Map();
-      this.state = { connected: false, vm: false, name: null };
+      this.state = { connected: false, vm: false, name: null, phase: 'disconnected' };
       this.onData = null; this.onState = null;
       port.onmessage = ({ data: m }) => {
         if (m.t === 'data') { if (this.onData) this.onData(m.bytes); return; }
@@ -195,6 +227,8 @@
       };
     }
     get usable() { return this.state.connected && this.state.vm; }
+    // Ask the host app to bring its Bluetooth connection back (the app owns the link and its chooser).
+    requestReconnect() { this.port.postMessage({ t: 'reconnect' }); }
     write(bytes) {
       return new Promise((res, rej) => { const id = ++this.seq; this.pending.set(id, { res, rej }); this.port.postMessage({ t: 'write', id, bytes }); });
     }

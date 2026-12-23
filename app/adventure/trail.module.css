@@ -1,0 +1,390 @@
+/* Same sky scenery is provided via the shared .elxie-sky-bg utility. */
+.map {
+  --route: #076bd7;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-inline: max(-1rem, calc(50% - 50vw));
+  padding-block: 1.5rem;
+  border-radius: 1.5rem;
+  background: linear-gradient(#e4f6a3, #dcef83 35%, #ffdb89 55%, #e3f4ff 80%);
+}
+
+/* Overlap the two halves of the illustration at the summer/autumn transition. */
+.map::before, .map::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-inline: 0;
+  background: url("/brand/adventure-seasons.webp") left / 201% 100% no-repeat;
+}
+.map::before { top: 0; height: 49%; }
+.map::after {
+  bottom: 0;
+  height: 54%;
+  background-position: right;
+  mask-image: linear-gradient(transparent, black 5%);
+}
+
+.chapter { --route: #076bd7; }
+.chapter[data-chapter="2"] { --route: #d82e50; }
+.chapter[data-chapter="3"] { --route: #ad5212; }
+.chapter[data-chapter="4"] { --route: #6651be; }
+.region {
+  position: relative;
+  padding-block: 2.25rem .75rem;
+}
+.header {
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  width: fit-content;
+  max-width: 85%;
+  margin-inline: auto;
+  text-align: center;
+  font-weight: 800;
+  border-radius: 2rem;
+  border: 2px solid #ffffffdf;
+  box-shadow: 0 3px 0 #17355438;
+  background: var(--route);
+  color: white;
+  padding: .5rem 1rem;
+  min-width: 72%;
+}
+.header h2 { font-size: 1.0625rem; }
+.header small { display: block; font-size: .8125rem; }
+.header svg { flex-shrink: 0; }
+.chapter[data-locked] .header { background: #586f87; }
+.header:hover { filter: brightness(1.1); }
+.landmark {
+  --avatar-width: 8.75rem;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: .25rem;
+  width: min(13rem, calc(100% - 2rem));
+  margin-inline: auto;
+  padding-bottom: .35rem;
+  text-align: center;
+  color: #162846;
+}
+.landmarkRoad {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.landmark[data-start] .landmarkRoad {
+  top: calc(var(--avatar-width) * .375);
+  height: calc(100% - var(--avatar-width) * .375);
+}
+.landmark[data-end] .landmarkRoad { height: calc(var(--avatar-width) * .375); }
+.landmarkAvatar {
+  position: relative;
+  isolation: isolate;
+  width: var(--avatar-width);
+  aspect-ratio: 4 / 3;
+}
+.landmark:not([data-locked]) .landmarkAvatar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -20% -16% -10%;
+  background: radial-gradient(ellipse, #fff7a1 15%, #ffd64eaa 34%, #ffbd5238 60%, transparent 74%);
+}
+.landmarkRobot {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 4px 3px #17355450);
+}
+.landmark[data-locked] .landmarkRobot { filter: saturate(.5) drop-shadow(0 3px 2px #17355435); }
+.landmarkDisplay {
+  position: absolute;
+  inset: 26.666% 29% 37.333%;
+  display: grid;
+  place-items: center;
+  /* The proportions match the display in the existing 200 × 150 ELXIE illustration. */
+  clip-path: polygon(5% 26%, 15% 12%, 30% 3%, 50% 0, 70% 3%, 85% 12%, 95% 26%, 100% 85%, 90% 92%, 74% 98%, 50% 100%, 26% 98%, 10% 92%, 0 85%);
+  background: linear-gradient(#2a3446, #05080f);
+  color: #ffe277;
+}
+.landmarkDisplay svg { width: 42%; height: auto; filter: drop-shadow(0 0 2px currentColor); }
+.landmark[data-locked] .landmarkDisplay { color: #9fc5e5; }
+.landmarkStars {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  pointer-events: none;
+}
+.landmarkStars svg {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  color: #9f5107;
+  fill: #ffdb47;
+  filter: drop-shadow(0 0 4px #fff2a6);
+  transform: translate(var(--star-x), var(--star-y)) scale(var(--star-scale, 1)) rotate(var(--star-angle, 0deg));
+}
+.landmarkStars svg:nth-child(1) { --star-x: -3.375rem; --star-y: -1rem; --star-angle: -19deg; }
+.landmarkStars svg:nth-child(2) { --star-x: -2rem; --star-y: -2.375rem; --star-scale: .75; --star-angle: -10deg; }
+.landmarkStars svg:nth-child(3) { --star-x: .125rem; --star-y: -2.75rem; --star-scale: 1.15; --star-angle: 11deg; }
+.landmarkStars svg:nth-child(4) { --star-x: 2.25rem; --star-y: -2.125rem; --star-scale: .7; --star-angle: 19deg; }
+.landmarkStars svg:nth-child(5) { --star-x: 3.5rem; --star-y: -.625rem; --star-angle: 24deg; }
+@media (prefers-reduced-motion: no-preference) {
+  .landmarkStars svg { animation: landmark-stars .7s cubic-bezier(.2, .7, .3, 1) both; }
+  .landmarkStars svg:nth-child(even) { animation-delay: .09s; }
+}
+@keyframes landmark-stars {
+  from { opacity: 0; transform: translate(0, 0) scale(.2); }
+  45% { opacity: 1; }
+}
+.landmarkCaption {
+  display: grid;
+  justify-items: center;
+  gap: .15rem;
+  padding: .2rem .625rem .3rem;
+  border-radius: .875rem;
+  background: #fffef2f2;
+}
+.landmarkTitle {
+  font: 600 clamp(1rem, 4.6vw, 1.375rem)/1.1 var(--elxie-font-display);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.landmarkStatus {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  color: #12654e;
+  font-size: .8125rem;
+  font-weight: 800;
+}
+.landmark[data-locked] .landmarkStatus { color: #405770; }
+
+.trail { position: relative; }
+.road, .entry, .exit {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+}
+.road { top: 0; height: 100%; }
+.entry { top: 0; height: 2.25rem; }
+.exit { bottom: 0; height: .75rem; }
+.trail ol {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 1fr;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.trail li { position: relative; }
+.stop {
+  display: grid;
+  grid-template-columns: var(--x) 1fr;
+  align-items: center;
+  height: 100%;
+  min-height: clamp(7rem, 30vw, 8rem);
+  border-radius: 1rem;
+}
+.number {
+  position: relative;
+  grid-area: 1 / 1;
+  justify-self: end;
+  transform: translateX(50%);
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 3px solid white;
+  border-radius: 50%;
+  background: var(--route);
+  color: white;
+  box-shadow: 0 4px 0 #17355445;
+  font: 600 1.1875rem var(--elxie-font-display);
+}
+.label {
+  grid-area: 1 / 2;
+  justify-self: start;
+  display: grid;
+  margin-inline: 2.625rem .5rem;
+  padding: .25rem .5rem;
+  border-radius: .875rem;
+  background: #fffef0d9;
+  overflow-wrap: anywhere;
+}
+.label strong { font: 600 1rem/1.15 var(--elxie-font-display); }
+.label small { font-size: .8125rem; font-weight: 800; }
+.trail li[data-right] .label {
+  grid-area: 1 / 1;
+  justify-self: end;
+  text-align: right;
+  margin-inline: .5rem 2.625rem;
+}
+a.stop:hover .number, .stop:focus-visible .number { border-color: var(--elxie-ink); }
+.stop[data-locked] .number { color: #405770; background: #e3ecf5; }
+.stop[aria-current] .number {
+  background: #fff6bd;
+  box-shadow: 0 0 0 4px var(--route), 0 0 0 8px #ffffffad;
+}
+.stop[aria-current] .label { background: white; box-shadow: 0 0 0 2px var(--route); }
+.number img { position: absolute; width: 4rem; max-width: none; height: auto; }
+.stars {
+  position: absolute;
+  bottom: calc(100% + .625rem);
+  display: flex;
+  gap: 2px;
+  filter: drop-shadow(0 2px 0 #172b4030);
+}
+.stars svg:nth-child(2) { transform: translateY(-4px) scale(1.15); }
+.lock {
+  position: absolute;
+  bottom: -.5rem;
+  right: -.625rem;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  border: 2px solid white;
+  background: #096954;
+  color: white;
+}
+.stop[data-locked] .lock { background: #475e72; }
+
+.friend {
+  position: absolute;
+  top: 100%;
+  left: 7%;
+  width: min(15%, 3.75rem);
+  transform: translateY(-50%) rotate(-10deg);
+  pointer-events: none;
+  filter: drop-shadow(0 3px 1px #263e4759);
+}
+.friend[data-right] { left: auto; right: 7%; transform: translateY(-50%) rotate(10deg); }
+.friend img { width: 100%; height: auto; }
+.friend svg { position: absolute; top: 0; right: -6px; color: #dc8003; fill: #fff482; }
+@media (prefers-reduced-motion: no-preference) {
+  .friend img { animation: bob 3s ease-in-out infinite; }
+  .friend[data-right] img { animation-delay: -1.5s; }
+}
+@keyframes bob { 50% { transform: translateY(-4px) rotate(4deg); } }
+
+.title { flex-shrink: 0; }
+@media (max-width: 359px) {
+  .title { font-size: 1.375rem; }
+  .map { margin-inline: -.75rem; }
+  .header { max-width: 94%; padding-inline: .75rem; }
+}
+
+.landscapeRoad { display: none; }
+
+@media (min-width: 60rem) and (orientation: landscape) {
+  .content {
+    max-width: 84rem;
+    grid-template-columns: minmax(0, 1fr) min(32%, 22rem);
+    align-items: center;
+    gap: 1.5rem;
+  }
+  .content > :last-child {
+    grid-column: 1 / -1;
+    width: min(100%, 24rem);
+    justify-self: center;
+  }
+  .map {
+    --turn: 12%;
+    grid-column: 1 / -1;
+    margin: 0;
+    padding-block: 4rem;
+    background: #e5f4c2 url("/brand/adventure-landscape.webp") center / 100% 100% no-repeat;
+  }
+  .map::before, .map::after, .road, .entry, .exit, .landmarkRoad { display: none; }
+  .chapter {
+    position: relative;
+    height: clamp(21rem, 25vw, 23rem);
+  }
+  .region {
+    height: 100%;
+    padding: 0;
+    margin-inline: var(--turn);
+  }
+  .header {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    transform: translate(-50%, -50%);
+  }
+  .header { left: 50%; min-width: 22rem; }
+  .header h2 { font-size: 1.25rem; }
+  .header small { font-size: .9375rem; }
+  .landmark {
+    --avatar-width: 7.875rem;
+    position: absolute;
+    top: 100%;
+    left: var(--turn);
+    transform: translate(-50%, calc(var(--avatar-width) * -.375));
+    width: min(17%, 11rem);
+  }
+  .map > .landmark { top: 4rem; }
+  .chapter:nth-of-type(odd) .landmark { left: calc(100% - var(--turn)); }
+  .landmarkCaption { translate: -.875rem 0; }
+  .chapter:nth-of-type(odd) .landmarkCaption { translate: .875rem 0; }
+  .chapter:is([data-chapter="3"], [data-chapter="4"]) .landmarkCaption {
+    position: absolute;
+    bottom: calc(100% + .1875rem);
+    max-width: 100%;
+    translate: none;
+  }
+  .chapter:is([data-chapter="3"], [data-chapter="4"]) .landmarkStars { top: 56%; }
+  .landmarkTitle { font-size: clamp(1rem, 1.5vw, 1.25rem); }
+  .landscapeRoad {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    /* The turns run along the SVG's side edges; keep the full road width there. */
+    overflow: visible;
+    pointer-events: none;
+  }
+  .trail, .trail ol { height: 100%; }
+  .trail ol { display: flex; }
+  .trail li { flex: 1; min-width: 0; position: static; }
+  /* Reverse the visual route and its stops together, keeping keyboard order. */
+  .chapter:nth-of-type(even) .trail ol { flex-direction: row-reverse; }
+  .chapter:nth-of-type(even) .landscapeRoad { transform: scaleX(-1); }
+  .stop {
+    position: relative;
+    top: calc(var(--y) - 1.75rem);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-height: 0;
+    height: auto;
+    margin-inline: .2rem;
+  }
+  .number { transform: none; }
+  .trail li .label, .trail li[data-right] .label {
+    margin: 0;
+    max-width: 100%;
+    text-align: center;
+    text-wrap: balance;
+    padding-inline: .35rem;
+    background: #fffef0ef;
+  }
+  .stop:focus-visible { outline-offset: 4px; }
+  .trail .friend {
+    left: -12%;
+    right: auto;
+    top: 50%;
+    width: clamp(3.5rem, 5vw, 4.75rem);
+  }
+  .trail li:not(:first-child) .friend { left: auto; right: -12%; }
+}
