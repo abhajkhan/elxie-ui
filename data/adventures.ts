@@ -12,6 +12,8 @@ export type Mission = {
   materials: string[];
   steps?: string[];
   hints: string[];
+  /** What earns the second star. Unset until the mission's rule is agreed. */
+  another?: string;
   bonus: string;
   learn: string;
 };
@@ -37,6 +39,7 @@ export const chapters: Chapter[] = [
         materials: ["Remote"],
         steps: ["Pick up the remote", "Push the joystick a little, then more: ELXIE goes faster", "Let go: ELXIE stops"],
         hints: ["Try a small push first.", "Follow the arrow on the remote.", "Watch ELXIE do one short drive and stop."],
+        another: "Play again and start with a different move",
         bonus: "Do the playful spin",
         learn: "Push further to go faster. Let go to stop.",
       },
@@ -47,6 +50,7 @@ export const chapters: Chapter[] = [
         materials: ["Remote"],
         steps: ["Watch ELXIE's lights", "GO (arrow): drive", "STOP (hand): let go of the joystick fast"],
         hints: ["Watch the lights before you move.", "Move only when you see the GO arrow.", "Watch one full round."],
+        another: "Drive backward on a GO, then stop in time",
         bonus: "3 rounds in a row with no miss",
         learn: "Robots and drivers follow signals.",
       },
@@ -57,6 +61,7 @@ export const chapters: Chapter[] = [
         materials: ["Remote", "A shoebox"],
         steps: ["Make a garage from a shoebox", "Line ELXIE up in front of it", "Drive in slowly and stop before the back"],
         hints: ["Look at the garage opening.", "Face the opening before you drive.", "See where to start."],
+        another: "Creep in with 3 small pushes, letting go between them",
         bonus: "Park twice",
         learn: "Slow and careful wins.",
       },
@@ -67,6 +72,7 @@ export const chapters: Chapter[] = [
         materials: ["Remote", "A light paper cup"],
         steps: ["Put a light paper cup on ELXIE", "Drive slowly to the target", "Stop, and watch the cup"],
         hints: ["Find the start mark.", "Drive slowly near the end.", "Watch a full delivery."],
+        another: "Stop when the happy lights play, then finish the delivery",
         bonus: "A gentle stop",
         learn: "When ELXIE stops, the cup wants to keep going. That's inertia.",
       },
@@ -82,6 +88,7 @@ export const chapters: Chapter[] = [
         job: "Pick three cards, like spin, beep and happy. Feed them in, then press Go.",
         materials: ["Programming cards", "Program strip"],
         hints: ["Try another move.", "Check the order of your cards.", "Watch a short example dance."],
+        another: "Swap a card in your 3-card dance for a different one",
         bonus: "Use 5 cards",
         learn: "A program is a list of steps, done in order.",
       },
@@ -91,6 +98,7 @@ export const chapters: Chapter[] = [
         job: "Change the order of your dance and watch what changes. If a card is wrong, fix it with Oops.",
         materials: ["Programming cards", "Program strip"],
         hints: ["Change one part.", "Move one card to a new place.", "Watch an example remix."],
+        another: "Use 5 cards in your dance and in your remix",
         bonus: "Make 2 different dances",
         learn: "Order matters. Oops fixes the last step.",
       },
@@ -100,7 +108,8 @@ export const chapters: Chapter[] = [
         job: "Count the crossings on the mat, then use cards to reach the cake.",
         materials: ["Play mat", "Programming cards"],
         hints: ["Look at the cake.", "Trace the way with your finger.", "Watch a short route to a different place."],
-        bonus: "Add a happy-face card at the end",
+        another: "Use just one happy-face card, at the very end",
+        bonus: "Put a happy-face card at the start and the end",
         learn: "Counting tells you how far to go.",
       },
       {
@@ -109,6 +118,7 @@ export const chapters: Chapter[] = [
         job: "Put your token where you think ELXIE will stop. Then press Go. Pat ELXIE's head if your guess was right.",
         materials: ["Play mat", "A token"],
         hints: ["Look at the first card.", "Follow each arrow with your finger.", "Watch how to guess a different program."],
+        another: "Guess right once",
         bonus: "Guess 2 different programs",
         learn: "Reading a program tells you what will happen.",
       },
@@ -118,16 +128,18 @@ export const chapters: Chapter[] = [
         job: "Add a turn to reach the star.",
         materials: ["Play mat", "Programming cards"],
         hints: ["Find the star.", "Trace the route and spot the corner.", "Watch how a turn works from a different start."],
+        another: "Finish on the star facing up the mat",
         bonus: "Reach it by a second route",
         learn: "Turns change where you face.",
       },
       {
         id: "2.6", name: "Dodge the Rock", type: "cards", where: "cards", challenge: true,
         say: "A rock is in my way! Can you plan around it?",
-        job: "Plan a route around the rock. Then see your cards as blocks in the app, change one block and send it.",
-        materials: ["Play mat", "Programming cards", "App"],
+        job: "Plan a route around the rock and stop on square 11. Don't drive onto the rock!",
+        materials: ["Play mat", "Programming cards"],
         hints: ["Find a way around.", "Trace a safe route.", "Watch a route around a different rock."],
-        bonus: "Change a block in the app and run it",
+        another: "Add beep, happy or spin as your last card",
+        bonus: "Do it again with a different ending: beep, happy or spin",
         learn: "Your cards are code. The app shows them as blocks.",
       },
     ],
