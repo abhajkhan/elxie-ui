@@ -1,0 +1,114 @@
+/* ELXIE's guide: one animated scene per step, a speech bubble that reveals word by word. */
+.intro {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
+  gap: .75rem;
+}
+.stage {
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+  border: 3px solid white;
+  border-radius: 1.5rem;
+  background: linear-gradient(#fff9ea, var(--soft));
+  box-shadow: 0 5px var(--ledge), 0 8px 14px #20406120;
+}
+.stage > span { position: absolute; display: grid; place-items: center; opacity: 0; transition: opacity 250ms ease; }
+.floor { inset: auto 0 0 0; height: 22%; background: #ebddbb; opacity: 1 !important; }
+.robot { left: 10%; bottom: 14%; opacity: 1 !important; }
+
+/* Bat Ears: rings that leave the robot and come back like an echo. */
+.waves { left: 34%; bottom: 30%; width: 3rem; height: 3rem; }
+.waves i {
+  position: absolute;
+  inset: 0;
+  border: 4px solid var(--bright);
+  border-radius: 50%;
+  opacity: 0;
+  scale: .2;
+}
+.stage[data-scene="meet"] .waves, .stage[data-scene="hand"] .waves, .stage[data-scene="run"] .waves { opacity: 1; }
+.stage[data-scene="meet"] .waves i, .stage[data-scene="hand"] .waves i, .stage[data-scene="run"] .waves i {
+  animation: ring 1.8s ease-out infinite;
+}
+.waves i:nth-child(2) { animation-delay: .6s !important; }
+.waves i:nth-child(3) { animation-delay: 1.2s !important; }
+.radar {
+  left: 30%;
+  bottom: 56%;
+  padding: .25rem .625rem;
+  border-radius: 1rem;
+  background: var(--ink);
+  color: white;
+}
+.stage[data-scene="meet"] .radar { opacity: 1; animation: pop 600ms ease both; }
+
+.hand { right: 8%; bottom: 20%; color: #c26a00; }
+.stage[data-scene="hand"] .hand, .stage[data-scene="run"] .hand { opacity: 1; animation: approach 3s ease-in-out infinite; }
+.stage[data-scene="hand"] .robot { animation: freeze 3s ease-in-out infinite; }
+.spark { right: 20%; top: 16%; color: var(--bright); }
+.stage[data-scene="hand"] .spark { opacity: 1; animation: blink 3s ease-in-out infinite; }
+
+.ifBlock, .thenBlock {
+  top: 22%;
+  padding: .75rem 1.25rem;
+  border-radius: 1rem;
+  color: white;
+  font: 600 1.5rem/1 var(--elxie-font-display);
+  box-shadow: 0 4px #0003;
+}
+.ifBlock { left: 14%; background: var(--ink); }
+.thenBlock { right: 14%; background: var(--bright); color: #172b40; }
+.stage[data-scene="blocks"] .ifBlock { opacity: 1; animation: snapLeft 2.4s ease-in-out infinite; }
+.stage[data-scene="blocks"] .thenBlock { opacity: 1; animation: snapRight 2.4s ease-in-out infinite; }
+.stage[data-scene="blocks"] .robot { scale: .8; translate: -20% 0; }
+
+.play {
+  left: 50%;
+  top: 28%;
+  translate: -50% 0;
+  width: 4.5rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #2e9d63;
+  color: white;
+  box-shadow: 0 5px #1c6b42;
+}
+.stage[data-scene="run"] .play { opacity: 1; animation: pulse 1.2s ease-in-out infinite; }
+
+.speech p {
+  margin: 0;
+  min-height: 4.5rem;
+  padding: .875rem 1rem;
+  border: 3px solid white;
+  border-radius: 1.25rem;
+  background: white;
+  box-shadow: 0 5px var(--ledge), 0 8px 14px #20406120;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+.speech p span { opacity: 0; animation: word 300ms ease forwards; }
+.dots { display: flex; justify-content: center; gap: .5rem; }
+.dots span { width: .625rem; aspect-ratio: 1; border-radius: 50%; background: var(--ledge); transition: scale 200ms ease; }
+.dots span[data-on] { background: var(--ink); scale: 1.25; }
+.actions { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.nav { display: flex; gap: .5rem; }
+
+@keyframes ring { 0% { opacity: .9; scale: .2; } 100% { opacity: 0; scale: 2.2; translate: 4rem 0; } }
+@keyframes approach { 0%, 15% { translate: 6rem 0; } 55%, 85% { translate: -4.5rem 0; } 100% { translate: 6rem 0; } }
+@keyframes freeze { 0%, 45% { rotate: 0deg; } 55% { rotate: -6deg; } 65%, 85% { rotate: 0deg; } }
+@keyframes blink { 0%, 50% { opacity: 0; } 60%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pop { from { opacity: 0; scale: .4; } to { opacity: 1; scale: 1; } }
+@keyframes snapLeft { 0%, 15% { translate: -1.5rem 0; } 50%, 85% { translate: 2.2rem 0; } 100% { translate: -1.5rem 0; } }
+@keyframes snapRight { 0%, 15% { translate: 1.5rem 0; } 50%, 85% { translate: -2.2rem 0; } 100% { translate: 1.5rem 0; } }
+@keyframes pulse { 0%, 100% { scale: 1; } 50% { scale: 1.15; } }
+@keyframes word { from { opacity: 0; translate: 0 .35rem; } to { opacity: 1; translate: 0 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .stage *, .speech p span { animation: none !important; transition: none !important; }
+  .speech p span { opacity: 1; }
+  .stage[data-scene="hand"] .hand, .stage[data-scene="run"] .hand { translate: -2rem 0; }
+}

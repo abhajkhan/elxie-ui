@@ -1,0 +1,156 @@
+/* One-screen playground: status, stage, rule and actions share the phone's content height, so
+   nothing needs scrolling. Chapter colours (--ink, --bright, --soft, --ledge) come from the page. */
+.play {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: .5rem;
+}
+.status { display: flex; align-items: center; gap: .375rem; flex-wrap: wrap; }
+.help { margin-left: auto; min-height: 2.25rem; }
+
+.stage {
+  position: relative;
+  min-height: 7.5rem;
+  overflow: hidden;
+  border: 3px solid white;
+  border-radius: 1.25rem;
+  background: linear-gradient(#fff9ea, var(--soft));
+  box-shadow: 0 4px var(--ledge), 0 6px 12px #20406120;
+}
+.floor { position: absolute; inset: auto 0 0 0; height: 30%; background: #ebddbb; }
+.robot {
+  position: absolute;
+  left: 4%;
+  bottom: 14%;
+  display: grid;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: default;
+  touch-action: manipulation;
+}
+.robot:not(:disabled) { cursor: pointer; }
+.robot:not(:disabled) .body { outline: 3px dashed var(--bright); outline-offset: 4px; border-radius: 1rem; }
+.robot:focus-visible { outline: 3px solid var(--elxie-ink); outline-offset: 2px; }
+.body { display: block; }
+.body[data-reaction="stop"] { animation: halt 500ms ease; filter: drop-shadow(0 0 .5rem #e0453d); }
+.body[data-reaction="beep"] { animation: wiggle 500ms ease; }
+.body[data-reaction="spin"] { animation: spin 700ms ease; }
+.body[data-reaction="face"] { animation: hop 500ms ease; }
+.echo { position: absolute; left: 90%; top: 40%; width: 1.5rem; aspect-ratio: 1; }
+.echo i {
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--bright);
+  border-radius: 50%;
+  opacity: 0;
+  animation: ring 1.6s ease-out infinite;
+}
+.echo i:nth-child(2) { animation-delay: .8s; }
+.bubble {
+  position: absolute;
+  left: 40%;
+  top: -40%;
+  padding: .25rem .625rem;
+  border-radius: 1rem 1rem 1rem .25rem;
+  background: white;
+  box-shadow: 0 2px var(--ledge);
+  color: var(--ink);
+  font-weight: 800;
+  white-space: nowrap;
+  animation: pop 300ms ease;
+}
+
+.spots {
+  position: absolute;
+  inset: auto 0 .25rem 38%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: .125rem;
+}
+.spot {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: .125rem;
+  min-height: 3.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #c26a00;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.spot i { width: .875rem; aspect-ratio: 1; border-radius: 50%; background: #0000002e; }
+.spot small { color: #3f4d5c; font-weight: 800; }
+.spot[aria-pressed="true"] small { color: var(--ink); }
+.spot:focus-visible { outline: 3px solid var(--elxie-ink); outline-offset: 1px; border-radius: .5rem; }
+
+.rule {
+  display: grid;
+  gap: .375rem;
+  padding: .625rem;
+  border: 3px solid white;
+  border-radius: 1.25rem;
+  background: white;
+  box-shadow: 0 4px var(--ledge), 0 6px 12px #20406120;
+}
+.line { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; }
+.line b {
+  min-width: 3.25rem;
+  padding: .25rem .5rem;
+  border-radius: .75rem;
+  background: var(--ink);
+  color: white;
+  text-align: center;
+  font: 600 .9375rem/1 var(--elxie-font-display);
+}
+.line[data-kind="then"] b { background: var(--bright); color: #172b40; }
+.line > div { display: flex; flex-wrap: wrap; gap: .25rem; }
+.line button {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  min-height: 2.5rem;
+  padding: .25rem .625rem;
+  border: 0;
+  border-radius: .875rem;
+  background: var(--soft);
+  box-shadow: inset 0 0 0 2px var(--ledge);
+  color: var(--ink);
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.line button[aria-checked="true"] { background: var(--ink); color: white; box-shadow: 0 2px var(--ledge); }
+.line button:disabled { cursor: default; }
+.line button:focus-visible { outline: 3px solid var(--elxie-ink); outline-offset: 2px; }
+.sentence { margin: 0; color: #3f4d5c; font-size: .875rem; font-weight: 700; line-height: 1.3; }
+
+.bar { display: grid; gap: .375rem; }
+.message { display: flex; align-items: center; gap: .375rem; margin: 0; color: #3f4d5c; font-size: .8125rem; font-weight: 800; }
+.message svg { flex: none; color: var(--bright); }
+.buttons { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: .5rem; }
+.buttons > :global(.elxie-button) { min-width: 0; padding-inline: .5rem; }
+
+@media (min-width: 60rem) and (orientation: landscape) {
+  .play { grid-template-columns: 1.2fr 1fr; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .status { grid-column: 1 / -1; }
+  .stage { grid-row: 2 / 4; }
+}
+
+@keyframes ring { 0% { opacity: .9; scale: .3; } 100% { opacity: 0; scale: 2.4; translate: 2.5rem 0; } }
+@keyframes halt { 0% { scale: 1.2; } 100% { scale: 1; } }
+@keyframes wiggle { 0%, 100% { rotate: 0deg; } 25% { rotate: -8deg; } 75% { rotate: 8deg; } }
+@keyframes spin { to { rotate: 360deg; } }
+@keyframes hop { 40% { translate: 0 -.75rem; } }
+@keyframes pop { from { opacity: 0; scale: .5; } to { opacity: 1; scale: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .body, .echo i, .bubble { animation: none !important; }
+}

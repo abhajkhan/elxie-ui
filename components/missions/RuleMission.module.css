@@ -1,0 +1,40 @@
+/* Adventure 3 colours, and a page that is exactly one screen tall (no page scroll on a phone). */
+.page {
+  --ink: #8a4206;
+  --bright: #e07b12;
+  --soft: #fff1d6;
+  --ledge: #f0c27a;
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  height: var(--elxie-content-height);
+  min-height: 0;
+  padding: .5rem .75rem .625rem;
+  overflow: hidden auto;
+  color: var(--elxie-ink);
+}
+.top { display: flex; align-items: center; gap: .5rem; }
+.top a {
+  display: grid;
+  place-items: center;
+  width: var(--elxie-touch);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 3px var(--ledge);
+  color: var(--ink);
+}
+.top h1 { margin: 0; color: var(--ink); font-size: 1.25rem; line-height: 1.1; text-wrap: balance; }
+.locked {
+  display: grid;
+  justify-items: center;
+  gap: .75rem;
+  padding: 1.25rem 1rem;
+  border: 3px solid white;
+  border-radius: 1.5rem;
+  background: white;
+  box-shadow: 0 5px var(--ledge), 0 8px 14px #20406120;
+  text-align: center;
+  font-weight: 800;
+}
+.locked p { display: flex; align-items: center; gap: .5rem; margin: 0; }

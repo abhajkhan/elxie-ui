@@ -4,7 +4,7 @@ import { chapters, missionCount, trailStops } from "../../data/adventures";
 import { chapterTrailEnd, mockRideAt, simulateTrail, supportsDeveloperControls } from "./developerControls";
 
 test("developer controls cover companion pages, Adventure previews and Free Ride", () => {
-  for (const path of ["/", "/adventure", "/journal", "/programs", "/settings", "/playground", "/adventure/1", "/adventure/2.6", "/rc-mode"])
+  for (const path of ["/", "/adventure", "/journal", "/programs", "/settings", "/playground", "/adventure/1", "/adventure/2.6", "/adventure/3.3/rules", "/rc-mode"])
     assert.equal(supportsDeveloperControls(path), true, path);
   for (const path of ["/sign-in", "/welcome", "/settings/firmware", "/playground/blocks", "/playground/2.6", "/playground/echo-memory/challenges/1"])
     assert.equal(supportsDeveloperControls(path), false, path);

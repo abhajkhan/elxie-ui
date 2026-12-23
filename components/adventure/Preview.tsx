@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { ArrowLeft, Backpack, BadgeCheck, Blocks, ChevronDown, Eye, LockKeyhole, Gamepad2, Gauge, Layers, Lightbulb,
   ListOrdered, MapPin, Route, Star, Target, Telescope, Trophy, Waves, type LucideIcon } from "lucide-react";
 import { locationLabel, type Chapter, type Mission } from "@/data/adventures";
+import { isRuleMission } from "@/lib/domain/rules";
 import { ElxieRobot } from "../ui/ElxieRobot";
 import { ButtonLink } from "../ui/primitives";
 import { Scene } from "./Scene";
@@ -93,7 +94,8 @@ export function MissionPreview({ chapter, mission }: { chapter: Chapter; mission
             <ul className={styles.hints}>{mission.hints.map(hint => <li key={hint}>{hint}</li>)}</ul>
           </Fold>
           <Fold icon={Telescope} title="What you’ll discover"><p>{mission.learn}</p></Fold>
-          <p className={styles.soon}>Mission play and star tracking are coming soon.</p>
+          {isRuleMission(mission.id) && <ButtonLink href={`/adventure/${mission.id}/rules`}>Build your rule</ButtonLink>}
+          <p className={styles.soon}>{isRuleMission(mission.id) ? "Stars come from ELXIE, not the app." : "Mission play and star tracking are coming soon."}</p>
           <ButtonLink href="/adventure">Back to the adventure map</ButtonLink>
         </div>
       </div>
