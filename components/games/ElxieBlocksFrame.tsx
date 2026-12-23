@@ -2,9 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+
 import { Bluetooth } from "lucide-react";
-import { useBleContext } from "@/context/BleContext";
+
 import { Button } from "@/components/ui/primitives";
+import { useBleContext } from "@/context/BleContext";
+import BluetoothConnectionGate from "@/features/bluetooth/BluetoothConnectionGate";
 import { OCCUPIED_MESSAGE } from "@/lib/domain/family";
 
 const BLOCKS_SRC = "/elxie-blocks/index.html?embed=1";
@@ -19,6 +22,10 @@ type BridgeState = {
   child: string | null;
 };
 
+function backPath() {
+  return new URLSearchParams(window.location.search).get("from") === "programs" ? "/programs" : "/playground";
+}
+
 /**
  * Hosts the standalone Elxie Blocks editor and lends it the app's BLE
  * connection: VM frames go over the shared GATT link via `vmChannel`, so the
@@ -26,40 +33,46 @@ type BridgeState = {
  */
 export default function ElxieBlocksFrame() {
   const router = useRouter();
-  const { status, vmChannel, deviceName, connect, disconnect, openModal, selectionKind, activeChildName } = useBleContext();
+  const { status, vmChannel, deviceName, disconnect, openModal, closeModal, selectionKind, activeChildName } = useBleContext();
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const portRef = useRef<MessagePort | null>(null);
-
-  // The editor opens only over a link this account owns. Once open it stays mounted through a
-  // dropped link (so Reconnect works) and closes again if the robot turns out to belong to someone else.
-  const [entered, setEntered] = useState(false);
-  if (!entered && status === "connected" && selectionKind === "matched") setEntered(true);
-  else if (entered && status === "connected" && (selectionKind === "unmatched" || selectionKind === "none")) setEntered(false);
-
   const stateRef = useRef<BridgeState>({ t: "state", connected: false, vm: false, name: null, phase: "disconnected", child: null });
   const vmRef = useRef(vmChannel);
-  const connectRef = useRef(connect);
   const ownedRef = useRef(false);
+  const [editorReady, setEditorReady] = useState(false);
+
+  const occupied = status === "connected" && selectionKind === "unmatched";
+  const needsChild = status === "connected" && selectionKind === "none";
+  const blocked = occupied || needsChild;
+
+  useEffect(() => {
+    openModal();
+    return closeModal;
+  }, [openModal, closeModal]);
 
   useEffect(() => {
     vmRef.current = vmChannel;
-    connectRef.current = connect;
     ownedRef.current = selectionKind === "matched";
-    stateRef.current = { t: "state", connected: status === "connected", vm: vmChannel !== null, name: deviceName, phase: status, child: activeChildName };
+    stateRef.current = { t: "state", connected: status === "connected", vm: ownedRef.current && vmChannel !== null, name: deviceName, phase: status, child: activeChildName };
     portRef.current?.postMessage(stateRef.current);
-  }, [status, vmChannel, deviceName, connect, selectionKind, activeChildName]);
+  }, [status, vmChannel, deviceName, selectionKind, activeChildName]);
 
   useEffect(() => {
     if (!vmChannel) return;
-    return vmChannel.subscribe((bytes) => portRef.current?.postMessage({ t: "data", bytes }));
+    return vmChannel.subscribe((bytes) => {
+      if (ownedRef.current) portRef.current?.postMessage({ t: "data", bytes });
+    });
   }, [vmChannel]);
 
   useEffect(() => {
+    const iframe = iframeRef.current;
+    if (blocked || !iframe) return;
+
     const onMessage = (event: MessageEvent<FrameMessage>) => {
-      if (event.origin !== window.location.origin || event.source !== iframeRef.current?.contentWindow) return;
+      if (event.origin !== window.location.origin || event.source !== iframe.contentWindow) return;
 
       if (event.data?.type === "elxie-blocks:exit") {
-        router.push(new URLSearchParams(window.location.search).get("from") === "programs" ? "/programs" : "/playground");
+        router.push(backPath());
         return;
       }
       if (event.data?.type !== "elxie-blocks:ready") return;
@@ -69,9 +82,9 @@ export default function ElxieBlocksFrame() {
       const channel = new MessageChannel();
       portRef.current = channel.port1;
       channel.port1.onmessage = ({ data }: MessageEvent<PortRequest>) => {
-        // The editor asks the app to bring its own Bluetooth link back; the app's gate shows any error.
+        // The dialog's button supplies the user gesture required by the Bluetooth chooser.
         if (data?.t === "reconnect") {
-          void connectRef.current().catch(() => {});
+          openModal();
           return;
         }
         if (data?.t !== "write") return;
@@ -89,35 +102,31 @@ export default function ElxieBlocksFrame() {
             })
           );
       };
-      iframeRef.current?.contentWindow?.postMessage({ type: "elxie-blocks:bridge" }, window.location.origin, [channel.port2]);
+      iframe.contentWindow?.postMessage({ type: "elxie-blocks:bridge" }, window.location.origin, [channel.port2]);
       channel.port1.postMessage(stateRef.current);
+      setEditorReady(true);
     };
 
     window.addEventListener("message", onMessage);
+    // Start loading after the listener is in place so a cached iframe can always announce readiness.
+    if (iframe.getAttribute("src") !== BLOCKS_SRC) iframe.src = BLOCKS_SRC;
     return () => {
       window.removeEventListener("message", onMessage);
       portRef.current?.close();
       portRef.current = null;
     };
-  }, [router]);
+  }, [blocked, openModal, router]);
 
-  if (!entered) {
-    const occupied = status === "connected" && selectionKind === "unmatched";
-    const waiting = status === "connecting" || (status === "connected" && selectionKind === "unknown");
-    const goBack = () => router.push(new URLSearchParams(window.location.search).get("from") === "programs" ? "/programs" : "/playground");
+  if (blocked) {
     return (
       <main className="elxie-theme elxie-screen">
         <div className="elxie-stack">
           <h1 className="elxie-title">Programs</h1>
           <p role="status">
-            {occupied ? OCCUPIED_MESSAGE
-              : waiting ? "Checking your ELXIE…"
-              : status === "connected" ? "Select a child on ELXIE to open Programs."
-              : "Connect your ELXIE in the app to open Programs."}
+            {occupied ? OCCUPIED_MESSAGE : "Select a child on ELXIE to open Programs."}
           </p>
-          {status === "disconnected" && <Button icon={<Bluetooth />} onClick={openModal}>Connect ELXIE</Button>}
           {occupied && <Button icon={<Bluetooth />} onClick={disconnect}>Disconnect ELXIE</Button>}
-          <Button variant="outline" onClick={goBack}>Back</Button>
+          <Button variant="outline" onClick={() => router.push(backPath())}>Back</Button>
         </div>
       </main>
     );
@@ -127,11 +136,11 @@ export default function ElxieBlocksFrame() {
     <main className="fixed inset-0 h-dvh w-full bg-[#F2F3F7]">
       <iframe
         ref={iframeRef}
-        src={BLOCKS_SRC}
         title="Elxie Blocks"
         allow="bluetooth; serial"
         className="h-full w-full border-0"
       />
+      {editorReady && <BluetoothConnectionGate />}
     </main>
   );
 }
