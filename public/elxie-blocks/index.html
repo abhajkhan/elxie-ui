@@ -24,6 +24,8 @@
   <button id="btnConnect" class="connect"><span class="led" id="led"></span><span id="connText">Connect Elxie</span></button>
 </header>
 
+<div id="notice" class="notice" role="status" hidden></div>
+
 <div class="main">
   <div id="blocklyArea"><div id="blocklyDiv"></div></div>
   <div class="runbar">
@@ -50,6 +52,7 @@
 
     <section class="panel">
       <h3>Tricks saved on Elxie</h3>
+      <div id="childLine" class="muted" hidden></div>
       <div id="slots" class="muted">Connect to see saved tricks.</div>
       <button id="btnSaveRobot" class="wide" disabled>Save this program to Elxie…</button>
     </section>

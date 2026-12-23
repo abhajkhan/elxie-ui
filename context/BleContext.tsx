@@ -12,7 +12,7 @@ import { companionFixtureStorage } from "@/lib/robot/mockSync/cache";
 import { productionRobotId } from "@/lib/ble/missionSync";
 import { missionStorage } from "@/lib/ble/missionCache";
 import { missionSyncError, type MissionView } from "@/lib/ble/missionSync";
-import { activeSelectionKind, confirmedProfileIds, type Family } from "@/lib/domain/family";
+import { activeSelectionKind, confirmedProfileIds, resolveActiveChild, type Family } from "@/lib/domain/family";
 
 export type BleStatus = "disconnected" | "connecting" | "connected";
 
@@ -26,6 +26,10 @@ type ConnectionSnapshot = {
   companion: CompanionState | null;
   companionSwitch: number;
   companionError: string | null;
+  /** Whether the robot's active child belongs to the signed-in account ("unknown" until both are known). */
+  selectionKind: "unknown" | "none" | "matched" | "unmatched";
+  /** Name of the robot's active child when it belongs to this account. */
+  activeChildName: string | null;
   status: BleStatus;
   connectionLost: boolean;
   deviceName: string | null;
@@ -84,6 +88,7 @@ export function BleProvider({ children }: { children: ReactNode }) {
   const family = accountFamily?.parent === userId && accountFamily?.family.robotId === progressRobot
     ? accountFamily?.family ?? null : null;
   const selectionKind = family && companion ? activeSelectionKind(family, companion.companion) : "unknown";
+  const activeChildName = family && companion ? resolveActiveChild(family, companion.companion)?.name ?? null : null;
   const keepIds = family && progressRobot ? [...confirmedProfileIds(family, progressRobot)].sort().join(",") : "";
 
   useEffect(() => {
@@ -309,9 +314,9 @@ export function BleProvider({ children }: { children: ReactNode }) {
       (!progressGeneration || missionView?.generation === progressGeneration) ? missionView : null,
     missionStatus, retryMissionSync,
     profileLinkSupported, beginProfileLink, linkProfile,
-    companion, companionSwitch, companionError, status, connectionLost, deviceName: info?.name ?? null, firmwareVersion: info?.firmware ?? null,
+    companion, companionSwitch, companionError, selectionKind, activeChildName, status, connectionLost, deviceName: info?.name ?? null, firmwareVersion: info?.firmware ?? null,
     isModalOpen, openModal, closeModal, connect, disconnect,
-  }), [missionParent, userId, progressRobot, progressGeneration, missionView, missionStatus, retryMissionSync, profileLinkSupported, companion, companionSwitch, companionError, status, connectionLost, info, isModalOpen, openModal, closeModal, connect, disconnect, beginProfileLink, linkProfile]);
+  }), [missionParent, userId, progressRobot, progressGeneration, missionView, missionStatus, retryMissionSync, profileLinkSupported, companion, companionSwitch, companionError, selectionKind, activeChildName, status, connectionLost, info, isModalOpen, openModal, closeModal, connect, disconnect, beginProfileLink, linkProfile]);
   const { robotBatteryPct, remoteBatteryPct } = rideState;
   const battery = useMemo<BatterySnapshot>(() => ({
     robot: robotBatteryPct, remote: remoteBatteryPct,

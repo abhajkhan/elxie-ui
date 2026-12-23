@@ -59,3 +59,11 @@ Consolidated hardware bench checklist (pending; no hardware tests performed):
 [ ] #5 Sensors: subscribe on page entry pending -> granted on acquisition, stop on ownership loss, unsubscribe on connected exit; validate 5 Hz, invalid/null readings, motion validity, touch/obstacles and 600 ms UI stale threshold independently of the status/sync gate.
 [ ] #7 Drive/feedback/stop: verify axis polarity, limits, sequence wrap and stale-session rejection; held drive cadence follows lease and neutral keepalives follow sessionIdleMs. Measure stop latency/braking distance under concurrent sync + sensor/status traffic and low MTU/queue pressure. Exercise joystick release/cancel, head touch, lease expiry, browser suspension, disconnect and lost/late replies: no queued motion or automatic resume. LED/honk require current app Free Ride ownership; verify RGB bounds, coalescing and honk duration bounds/default. Repeat binary Blocks integration regressions.
 Protected production hardware acceptance remains gated on the separately deferred BLE session/claim authorization work; no bypass was added.
+
+UI-BLOCKS-CONNECT — Connection dialog in the Blocks editor (2026-12-23)
+Branch `feat/profile-scoped-blocks`, starting SHA `4c62212b4bad04f598ccb738549dbe5bfaf8428f`. Contract version `0.3.0`.
+- `components/games/ElxieBlocksFrame.tsx` loads the editor offline and opens the homepage Bluetooth dialog when the embedded workspace is ready. Dismissing the dialog keeps the workspace open. Reconnect opens the same dialog so the Bluetooth chooser starts from a button click.
+- The VM bridge advertises robot access and forwards robot data only after the active child matches the signed-in account. The existing messages for an unmatched child or no selected child still apply.
+- `npm test` exited 0 with 154 passing tests. `npm run typecheck` exited 0. `npm run lint` exited 0 with eight existing warnings in the packaged editor assets.
+- A headless Chromium check passed with the packaged Blockly iframe and simulated Bluetooth. It covered the initial dialog, dismissal, Reconnect, a failed connection and retry, VM access after a profile match, and link loss. Physical Bluetooth pairing and robot operation remain untested.
+- `npm run build` exited 0 outside the sandbox after the initial compilation stalled and was interrupted. `git diff --check` exited 0.
