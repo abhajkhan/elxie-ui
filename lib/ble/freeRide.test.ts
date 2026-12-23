@@ -1059,3 +1059,55 @@ test("late unsubscribe failure from the old page cannot overwrite the reopened s
   assert.equal(sim.state.error, null);
   assert.equal(sim.state.sensorSubscription, "pending");
 });
+
+test("first touch after an idle spell drives instead of being turned into a stop", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let clock = 1000;
+  t.mock.method(performance, "now", () => clock);
+  const sim = simulation();
+  t.after(sim.disconnect);
+  await sim.connect();
+  await sim.ride.confirmControl("app");
+  const reset = sim.state.reset;
+  const count = sim.sent.length;
+  clock += 2000;
+  await flush();
+  sim.ride.steer(0, 1);
+  await flush();
+  assert.equal(sim.state.reset, reset);
+  assert.equal(sim.sent.length, count + 1);
+  assert.equal(sim.sent.at(-1)!.name, "control.drive");
+});
+
+test("a drive write that never settles stops the held input, then fresh movement drives again", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let clock = 1000;
+  t.mock.method(performance, "now", () => clock);
+  const sim = simulation();
+  t.after(sim.disconnect);
+  await sim.connect();
+  await sim.ride.confirmControl("app");
+  const { channel } = sim.ride as unknown as { channel: { sendStream: (...args: unknown[]) => Promise<void> } };
+  const send = channel.sendStream.bind(channel);
+  let calls = 0;
+  let settleLate = () => {};
+  t.mock.method(channel, "sendStream", (...args: unknown[]) =>
+    ++calls === 1 ? new Promise<void>(resolve => { settleLate = resolve; }) : send(...args));
+  const count = sim.sent.length;
+  sim.ride.steer(0, 1);
+  await flush();
+  for (let elapsed = 0; elapsed < 400; elapsed += 50) {
+    clock += 50;
+    t.mock.timers.tick(50);
+    await flush();
+  }
+  assert.ok(sim.sent.slice(count).some(frame => frame.name === "control.stop"));
+  assert.equal(sim.sent.slice(count).some(frame => frame.name === "control.drive"), false);
+  sim.ride.steer(0, 0.9);
+  await flush();
+  assert.equal(sim.sent.at(-1)!.name, "control.drive");
+  assert.equal(sim.state.driving, true);
+  settleLate();
+  await flush();
+  assert.equal(sim.state.driving, true);
+});

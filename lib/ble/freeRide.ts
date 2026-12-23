@@ -40,6 +40,8 @@ export class FreeRide {
   private gestureMoved = false;
   private lastSent = 0;
   private writing = false;
+  private writeToken = 0;
+  private writeWatchdog?: ReturnType<typeof setTimeout>;
   private stopsPending = 0;
   private latestColor?: object;
   private sendingColor = false;
@@ -216,6 +218,8 @@ export class FreeRide {
 
   private invalidate() {
     this.session = undefined;
+    clearTimeout(this.writeWatchdog);
+    this.writing = false;
     this.paused = false;
     clearTimeout(this.pulse);
     clearTimeout(this.sensorTimer);
@@ -298,16 +302,30 @@ export class FreeRide {
       const vector = neutral ? { x: 0, y: 0 } : this.vector;
       this.neutralPending = false;
       const data = { sessionId: session.sessionId, seq: this.sequence++ & 65535, ...vector };
+      // A Bluetooth write that never settles must not block every later drive frame. Once the lease
+      // has passed, give up on it: held input is stopped, and fresh movement drives again.
+      const token = ++this.writeToken;
+      const settle = () => {
+        if (this.writeToken !== token || !this.writing) return false;
+        this.writing = false;
+        clearTimeout(this.writeWatchdog);
+        return true;
+      };
+      clearTimeout(this.writeWatchdog);
+      this.writeWatchdog = setTimeout(() => {
+        if (!settle() || this.session !== session) return;
+        logBle("warn", "free_ride.writeStalled", { operation: "control.drive" });
+        this.transmit();
+      }, Math.max(100, session.leaseMs));
       this.channel.sendStream("control.drive", data, () => current() && performance.now() - now < session.leaseMs)
         .catch(error => {
-          if (!current()) return;
+          if (!current() || this.writeToken !== token || !this.writing) return;
           // Held up past the lease: stop, but keep the session. If the link is really down, the stop fails and recovers.
           if (performance.now() - now >= session.leaseMs) void this.stop(false);
           else void this.recover(error);
         })
         .finally(() => {
-          this.writing = false;
-          if (this.session !== session) return;
+          if (!settle() || this.session !== session) return;
           if (this.neutralPending || (neutral && current() && (this.vector.x || this.vector.y))) this.transmit();
         });
     }
@@ -326,7 +344,12 @@ export class FreeRide {
       this.transmit();
     } else {
       this.gestureMoved = true;
-      if (idle) this.transmit();
+      if (idle) {
+        // Nothing was moving, so the time since the last idle heartbeat is not a stale drive lease.
+        // Without this, the first push after a pause becomes a stop.
+        this.lastSent = performance.now();
+        this.transmit();
+      }
     }
   }
 
