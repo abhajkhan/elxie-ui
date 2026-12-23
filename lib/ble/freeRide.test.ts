@@ -233,9 +233,9 @@ test("old samples, invalid readings, stop, owner loss and disconnect", async t =
   ride.steer(1, 0);
   const drive = sim.sent.at(-1)!;
   const reset = sim.state.reset;
-  emit("stopped event");
+  emit("stopped event"); // leaseExpired: the queued drive is cancelled, the grip is kept
   assert.equal(drive.current(), false);
-  assert.equal(sim.state.reset, reset + 1);
+  assert.equal(sim.state.reset, reset);
   emit("owner event: handed back");
   assert.equal(sim.state.driving, false);
   ride.steer(1, 1);
@@ -673,7 +673,8 @@ test("head-touch stop and lease events cancel queued drive and require fresh inp
     sim.receive({ v: 1, type: "event", name: "control.stopped", data: { reason } });
     await flush();
     assert.equal(drive.current(), false);
-    assert.equal(sim.state.reset, reset + 1);
+    // Only a deliberate stop lets go of the joystick; a late frame keeps the grip.
+    assert.equal(sim.state.reset, reason === "stop" ? reset + 1 : reset);
     assert.equal(sim.state.driving, true);
     const count = sim.sent.length;
     t.mock.timers.tick(100);
@@ -776,6 +777,69 @@ test("a stalled drive write expires at the lease without sending another directi
   assert.equal(sim.names().filter(name => name === "control.drive").length, 1);
   sim.ride.steer(1, 0);
   assert.equal(sim.sent.at(-1)?.data.y, 0);
+});
+
+test("a drive frame dropped for being late stops the robot but keeps control and the grip", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  for (const centred of [false, true]) {
+    const held = Promise.withResolvers<void>();
+    let drives = 0;
+    const sim = simulation(true, () => ++drives === (centred ? 2 : 1) ? held.promise : undefined);
+    t.after(sim.disconnect);
+    await sim.connect();
+    await sim.ride.confirmControl("app");
+    const reset = sim.state.reset;
+    sim.ride.steer(0, 1);
+    await flush();
+    if (centred) sim.ride.steer(0, 0);
+    now += 300;
+    held.reject(new Error("Cancelled obsolete BLE write."));
+    await flush();
+    assert.equal(sim.names().at(-1), "control.stop");
+    assert.equal(sim.state.driving, true);
+    assert.equal(sim.state.error, null);
+    assert.equal(sim.state.reset, reset);
+    const count = sim.sent.length;
+    t.mock.timers.tick(100);
+    await flush();
+    assert.equal(sim.sent.length, count); // no automatic resume
+    sim.ride.steer(1, 0);
+    assert.equal(sim.sent.at(-1)?.data.x, 1000);
+    sim.ride.releaseSteering();
+    assert.equal(sim.names().at(-1), "control.stop");
+    assert.equal(sim.state.reset, reset + 1);
+  }
+});
+
+test("a drive write that fails at once still ends app control", async t => {
+  const sim = simulation(true, () => Promise.reject(new Error("BLE write failed.")));
+  t.after(sim.disconnect);
+  await sim.connect();
+  await sim.ride.confirmControl("app");
+  sim.ride.steer(0, 1);
+  await flush();
+  assert.equal(sim.state.driving, false);
+});
+
+test("the remote coming and going never disturbs a held app joystick", async t => {
+  const sim = simulation();
+  t.after(sim.disconnect);
+  await sim.connect();
+  await sim.ride.confirmControl("app");
+  const reset = sim.state.reset;
+  sim.ride.steer(0, 1);
+  const drive = sim.sent.at(-1)!;
+  const status = valid.find(item => item.note === "status telemetry")!.frame as { data: Record<string, unknown> };
+  for (const [i, remoteConnected] of [true, false, true].entries()) {
+    sim.receive({ ...status, data: { ...status.data, seq: 900 + i, uptimeMs: 900000 + i, remoteConnected,
+      remoteBatteryPct: null, remoteBatteryAgeMs: null } });
+    assert.equal(sim.state.remoteConnected, remoteConnected);
+  }
+  assert.equal(sim.state.driving, true);
+  assert.equal(sim.state.reset, reset);
+  assert.equal(drive.current(), true);
 });
 
 test("stop remains universal with sync and sensor requests pending and status traffic arriving", async t => {

@@ -64,7 +64,8 @@ export class FreeRide {
     });
     channel.subscribe<{ reason: string }>("control.stopped", data => {
       if (!this.connected) return;
-      if (data.reason === "stop" || data.reason === "leaseExpired") { this.neutral(); this.schedule(); }
+      // A late frame stops the robot but keeps the child's grip: the next joystick movement drives again.
+      if (data.reason === "stop" || data.reason === "leaseExpired") { this.neutral(data.reason === "stop"); this.schedule(); }
       else this.invalidate();
     });
     channel.subscribe<Battery & Sample & { remoteBatteryAgeMs: number | null }>("telemetry.status", data => {
@@ -298,7 +299,12 @@ export class FreeRide {
       this.neutralPending = false;
       const data = { sessionId: session.sessionId, seq: this.sequence++ & 65535, ...vector };
       this.channel.sendStream("control.drive", data, () => current() && performance.now() - now < session.leaseMs)
-        .catch(error => { if (current()) void this.recover(error); })
+        .catch(error => {
+          if (!current()) return;
+          // Held up past the lease: stop, but keep the session. If the link is really down, the stop fails and recovers.
+          if (performance.now() - now >= session.leaseMs) void this.stop(false);
+          else void this.recover(error);
+        })
         .finally(() => {
           this.writing = false;
           if (this.session !== session) return;
@@ -330,10 +336,10 @@ export class FreeRide {
     }
   }
 
-  async stop() {
+  async stop(resetGesture = true) {
     const session = this.session;
     this.stopsPending++;
-    this.neutral();
+    this.neutral(resetGesture);
     clearTimeout(this.pulse);
     try {
       await this.request("control.stop");
@@ -355,8 +361,8 @@ export class FreeRide {
       return false;
     }
     if ((this.vector.x || this.vector.y) && elapsed >= session.leaseMs) {
-      // Browser suspension or a blocked write must end the old gesture.
-      void this.stop();
+      // Browser suspension or a blocked write must stop the old input; only fresh movement drives again.
+      void this.stop(false);
       return false;
     }
     return true;
