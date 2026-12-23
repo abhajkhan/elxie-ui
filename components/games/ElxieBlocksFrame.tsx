@@ -22,6 +22,18 @@ type BridgeState = {
   child: string | null;
 };
 
+// Blocks link frame "CLOSE" (0x18, no payload): the robot stops the editor's program and returns to its menu.
+// Frame layout: A5 5A | type | len u16 LE | payload | CRC-16/CCITT-FALSE over type, len, payload (spec/03-protocol.md).
+function closeFrame() {
+  const body = [0x18, 0, 0];
+  let crc = 0xffff;
+  for (const byte of body) {
+    crc ^= byte << 8;
+    for (let bit = 0; bit < 8; bit++) crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+  }
+  return new Uint8Array([0xa5, 0x5a, ...body, crc & 0xff, crc >> 8]);
+}
+
 function backPath() {
   return new URLSearchParams(window.location.search).get("from") === "programs" ? "/programs" : "/playground";
 }
@@ -49,6 +61,12 @@ export default function ElxieBlocksFrame() {
     openModal();
     return closeModal;
   }, [openModal, closeModal]);
+
+  // Leaving the editor (back button, navigation, or the owner check closing it) hands the robot back to its menu.
+  useEffect(() => {
+    if (!editorReady || blocked) return;
+    return () => { void vmRef.current?.write(closeFrame()).catch(() => {}); };
+  }, [editorReady, blocked]);
 
   useEffect(() => {
     vmRef.current = vmChannel;
