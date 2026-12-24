@@ -9,7 +9,7 @@ import LoginGreeting from "./LoginGreeting";
 
 export const LoginGreetingActive = createContext(false);
 
-const key = "elxie_login:" + process.env.NEXT_PUBLIC_ELXIE_BUILD;
+const key = "elxie_login";
 
 export default function LoginSession({ children }: { children: ReactNode }) {
   const { isLoaded, session } = useSession();
@@ -38,6 +38,7 @@ export default function LoginSession({ children }: { children: ReactNode }) {
       signingOut.current = null;
       if (action === "begin") localStorage.setItem(key, "pending:" + now);
       if (action === "clear") localStorage.removeItem(key);
+      if (action === "resume" && session) localStorage.setItem(key, session.id);
       if (action === "accept" && session) {
         localStorage.setItem(key, session.id);
         setGreetingSession(session.id);

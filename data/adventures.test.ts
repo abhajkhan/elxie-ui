@@ -13,6 +13,7 @@ test("the four chapter previews cover the prototype's 22 missions", () => {
       assert.equal(mission.id, `${chapter.number}.${index + 1}`);
       assert.equal(findPreview(mission.id)?.mission, mission);
       assert.ok(mission.materials.length && mission.hints.length && mission.job && mission.bonus);
+      if (chapter.number <= 2) assert.ok(mission.another, `${mission.id} needs its second-star goal`);
     });
   }
 });
