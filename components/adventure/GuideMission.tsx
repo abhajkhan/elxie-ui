@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Backpack, ChevronDown, Eye, Lightbulb, ListOrdered, Telescope, Trophy } from "lucide-react";
+import { ArrowLeft, Backpack, ChevronDown, Eye, Lightbulb, ListOrdered, Telescope, TriangleAlert, Trophy } from "lucide-react";
 import type { Chapter, Mission } from "@/data/adventures";
 import { ElxieRobot } from "../ui/ElxieRobot";
 import { ButtonLink } from "../ui/primitives";
@@ -65,6 +65,10 @@ export function GuideMission({ chapter, mission, page }: GuideMissionProps) {
         <h2>Get all three stars</h2>
         <ol>{page.plan.map((step, index) => <li key={step}><span aria-hidden="true">{index + 1}</span>{step}</li>)}</ol>
       </section>
+
+      {page.watchOut && <p className={styles.watchOut}>
+        <TriangleAlert size={24} aria-hidden="true" /><span><strong>Watch out!</strong> {page.watchOut}</span>
+      </p>}
 
       <div className={styles.folds}>
         {folds.map(({ title, Icon, items }) => <details key={title} className={styles.fold}>

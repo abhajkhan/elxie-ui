@@ -75,7 +75,7 @@ function CardRow({ kinds, y, cx = 170, scale = 1, gap = 7, label, glow = [] }:
 }
 
 /** ELXIE from above, facing up. */
-function TopRobot({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
+export function TopRobot({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
   return <g transform={`translate(${x} ${y}) scale(${scale})`}>
     <rect x="-16" y="-7" width="32" height="17" rx="3" fill="#1e2532" />
     <rect x="-13" y="-12" width="26" height="26" rx="8" fill="#f08c2b" />
@@ -127,16 +127,18 @@ function DiscoBall({ x }: { x: number }) {
   </g>;
 }
 
-function PattingHand() {
+/** An open hand, fingers up until turned. */
+export function Hand({ x, y, turn = 0, scale = 1, fill = "white", nudge = false }:
+  { x: number; y: number; turn?: number; scale?: number; fill?: string; nudge?: boolean }) {
   const fingers = "M-10 -8V-26M-2 -8V-32M6 -8V-31M14 -8V-24M-12 6-22 -5";
   const palm = "M-13 -11H17V2Q17 15 4 15H0Q-8 15 -13 7Z";
-  return <g transform="translate(262 72) rotate(195) scale(1.05)"><g className={styles.nudge}>
+  return <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${scale})`}><g className={nudge ? styles.nudge : undefined}>
     <g stroke="#172b40" strokeLinecap="round" strokeLinejoin="round"><path d={fingers} strokeWidth="12" /><path d={palm} strokeWidth="5" /></g>
-    <path d={fingers} stroke="white" strokeWidth="7" strokeLinecap="round" /><path d={palm} fill="white" />
+    <path d={fingers} stroke={fill} strokeWidth="7" strokeLinecap="round" /><path d={palm} fill={fill} />
   </g></g>;
 }
 
-function Pill({ x, y, width, color, children }: { x: number; y: number; width: number; color: string; children: ReactNode }) {
+export function Pill({ x, y, width, color, children }: { x: number; y: number; width: number; color: string; children: ReactNode }) {
   return <g><rect x={x - width / 2} y={y - 13} width={width} height="26" rx="13" fill={color} />
     <text x={x} y={y + 5} className={styles.pill}>{children}</text></g>;
 }
@@ -242,7 +244,7 @@ export function MakeGuessArt() {
 export function RightGuessArt() {
   return <svg viewBox="0 0 340 300" aria-hidden="true">
     <Mat x={16} y={34} scale={.9} goals={[{ square: 7, icon: TOKEN, tint: "#fff0b8" }]} />
-    <Robot x={205} y={112} width={118} /><PattingHand />
+    <Robot x={205} y={112} width={118} /><Hand x={262} y={72} turn={195} scale={1.05} nudge />
     <text x="95" y="226">Place your token</text><text x="264" y="226">Pat ELXIE’s head</text>
     <Pill x={170} y={260} width={150} color="#4b3ca7">within 8 seconds</Pill>
   </svg>;

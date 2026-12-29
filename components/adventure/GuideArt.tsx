@@ -39,8 +39,9 @@ export function Arrow({ x, y, turn = 0, scale = 1, tone = "red", delay, opacity 
   </g>;
 }
 
-export function Robot({ x, y, width }: { x: number; y: number; width: number }) {
-  return <image href="/brand/elxie-happy.svg" x={x} y={y} width={width} height={width * .75} />;
+export function Robot({ x, y, width, mood = "happy" }:
+  { x: number; y: number; width: number; mood?: "happy" | "confused" | "excited" }) {
+  return <image href={`/brand/elxie-${mood}.svg`} x={x} y={y} width={width} height={width * .75} />;
 }
 
 function Joystick({ x, y, knob = 0, scale = 1 }: Spot & { knob?: number }) {
@@ -111,7 +112,7 @@ function DeliveryRobot({ x }: { x: number }) {
   </g>;
 }
 
-function FinishFlag({ x, scale = 1 }: { x: number; scale?: number }) {
+export function FinishFlag({ x, scale = 1 }: { x: number; scale?: number }) {
   return <g transform={`translate(${x} 214) scale(${scale})`}>
     <path d="M2 -112H56V-70H2Z" fill="white" stroke="#172b40" strokeWidth="2" />
     <path d="M2 -112h13.5v14H2zM29 -112h13.5v14H29zM15.5 -98H29v14H15.5zM42.5 -98H56v14H42.5zM2 -84h13.5v14H2zM29 -84h13.5v14H29z" fill="#172b40" />
