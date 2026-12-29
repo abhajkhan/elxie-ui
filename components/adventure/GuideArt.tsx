@@ -1,11 +1,11 @@
 import styles from "./GuideMission.module.css";
 
 // The Star Guide's Adventure 1 pictures, on one shared 340 × 300 canvas.
-type Tone = "red" | "blue" | "green" | "orange" | "sky";
+type Tone = "red" | "blue" | "green" | "orange" | "sky" | "teal" | "ink";
 type Spot = { x: number; y: number; scale?: number };
 
 const ARROW = "M0 -32 28 -2H12V32H-12V-2H-28Z";
-const STAR = "M0 -20 6 -7 20 -5.5 9.5 4 12.5 18 0 11 -12.5 18 -9.5 4 -20 -5.5 -6 -7Z";
+export const STAR = "M0 -20 6 -7 20 -5.5 9.5 4 12.5 18 0 11 -12.5 18 -9.5 4 -20 -5.5 -6 -7Z";
 const OCTAGON = "M-21 -51H21L51 -21V21L21 51H-21L-51 21V-21Z";
 const DIRECTIONS = [
   { label: "Forward", x: 170, y: 68, turn: 0, labelX: 170, labelY: 26 },
@@ -31,7 +31,7 @@ const SLOWING = [
 ];
 
 /** Points up until turned. With a delay it nudges the way it points. */
-function Arrow({ x, y, turn = 0, scale = 1, tone = "red", delay, opacity }:
+export function Arrow({ x, y, turn = 0, scale = 1, tone = "red", delay, opacity }:
   Spot & { turn?: number; tone?: Tone; delay?: number; opacity?: number }) {
   return <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${scale})`} opacity={opacity}>
     <path d={ARROW} className={delay === undefined ? styles[tone] : `${styles[tone]} ${styles.nudge}`}
@@ -39,7 +39,7 @@ function Arrow({ x, y, turn = 0, scale = 1, tone = "red", delay, opacity }:
   </g>;
 }
 
-function Robot({ x, y, width }: { x: number; y: number; width: number }) {
+export function Robot({ x, y, width }: { x: number; y: number; width: number }) {
   return <image href="/brand/elxie-happy.svg" x={x} y={y} width={width} height={width * .75} />;
 }
 
@@ -50,13 +50,13 @@ function Joystick({ x, y, knob = 0, scale = 1 }: Spot & { knob?: number }) {
   </g>;
 }
 
-function Stars({ spots }: { spots: Spot[] }) {
+export function Stars({ spots }: { spots: Spot[] }) {
   return <g fill="#ffc929" stroke="#d98a00" strokeWidth="2.5" strokeLinejoin="round">
     {spots.map(({ x, y, scale = 1 }) => <path key={x} d={STAR} transform={`translate(${x} ${y}) scale(${scale})`} />)}
   </g>;
 }
 
-function Check({ x, y, scale = 1 }: Spot) {
+export function Check({ x, y, scale = 1 }: Spot) {
   return <g transform={`translate(${x} ${y}) scale(${scale})`}>
     <circle r="24" className={styles.green} stroke="white" strokeWidth="3" />
     <path d="M-10 1 -3 8 11 -7" fill="none" stroke="white" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />

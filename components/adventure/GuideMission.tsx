@@ -37,7 +37,7 @@ export function GuideMission({ chapter, mission, page }: GuideMissionProps) {
         </div>
         <ul className={styles.tags}>
           <li><Eye size={17} aria-hidden="true" />Preview</li>
-          <li><Backpack size={17} aria-hidden="true" />You need: {mission.materials.join(" + ").replaceAll("+ A ", "+ a ")}</li>
+          <li><Backpack size={17} aria-hidden="true" />You need: {mission.materials.join(" + ").replace(/\+ [A-Z]/g, start => start.toLowerCase())}</li>
           {mission.challenge && <li><Trophy size={17} aria-hidden="true" />Big challenge</li>}
         </ul>
       </div>
