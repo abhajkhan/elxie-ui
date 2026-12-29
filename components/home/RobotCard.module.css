@@ -1,21 +1,17 @@
 .card {
-  --profile-clearance: clamp(1.75rem, 7.7vw, 2.6rem);
   container-type: inline-size;
   position: relative;
-  isolation: isolate;
   margin-bottom: clamp(2.75rem, 1.25rem + 8vw, 3.75rem);
-  padding-block: var(--profile-clearance) clamp(1.25rem, 5.5vw, 2rem);
-}
-.scenery {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: url("/brand/home-tropical-candy.webp") center / 100% 100% no-repeat;
-  filter: drop-shadow(0 6px 8px #07537938);
-  pointer-events: none;
+  padding-block: clamp(.75rem, 3vw, 1.25rem);
+  border-radius: clamp(1.5rem, 6vw, 2.75rem);
+  background:
+    linear-gradient(#ffefce 0%, #fff0c999 11%, transparent 28%),
+    url("/brand/home-tropical.webp") center / 100% 100% no-repeat,
+    linear-gradient(#93eaff 48%, #14bfe3 64%, #ffd77f 64%);
+  box-shadow: 0 8px 18px #7b35082d;
 }
 .card .profile {
-  padding-inline: clamp(.875rem, 4.25cqw, 1.45rem);
+  padding-inline: clamp(.625rem, 3vw, 1.25rem);
   margin-bottom: clamp(.375rem, 2vw, .75rem);
 }
 .profile :global(.elxie-caption), .profile h1 {
@@ -83,7 +79,7 @@
 .intro {
   position: absolute;
   inset-inline: 14%;
-  bottom: 12%;
+  bottom: 9%;
   display: grid;
   place-items: center;
   aspect-ratio: 707 / 159;
@@ -96,7 +92,7 @@
 .controls {
   position: absolute;
   inset-inline: 0;
-  bottom: clamp(.375rem, 3.2cqw, 1rem);
+  bottom: 0;
   translate: 0 50%;
   display: flex;
   align-items: center;
@@ -168,26 +164,28 @@
   .card {
     margin-top: calc(-1 * var(--elxie-safe-top));
     margin-inline: calc(-1 * env(safe-area-inset-left, 0px)) calc(-1 * env(safe-area-inset-right, 0px));
-    padding-top: calc(var(--elxie-safe-top) + var(--profile-clearance));
+    padding-top: calc(var(--elxie-safe-top) + clamp(.75rem, 3vw, 1.25rem));
     padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
   }
 }
 
 @media (min-width: 60rem) and (orientation: landscape) {
   .card {
-    --profile-clearance: clamp(1.875rem, 4.7svh, 2.75rem);
-    --desktop-bottom-padding: 1.5rem;
+    --desktop-bottom-padding: 1.25rem;
     align-self: stretch;
     display: flex;
     flex-direction: column;
     min-width: 0;
     margin-block: 8svh 12svh;
     margin-inline: 0;
-    padding: var(--profile-clearance) 0 var(--desktop-bottom-padding);
+    padding: 2svh 0 var(--desktop-bottom-padding);
+    border-radius: 2.5rem;
   }
   .card .profile {
     max-width: none;
-    padding-inline: max(1.6vw, 4.25cqw);
+    padding-inline: 1.6vw;
     margin-bottom: 1.5svh;
   }
   /* The profile can grow when the second-child action or a status appears. */

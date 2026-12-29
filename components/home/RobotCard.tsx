@@ -42,7 +42,6 @@ export default function RobotCard({ children, messages }: { children: ReactNode;
   const connection = connected ? "Robot connected" : status === "connecting" ? "Connecting…" : "Robot offline";
 
   return <section className={styles.card} aria-label="Meet ELXIE">
-    <div className={styles.scenery} aria-hidden="true" />
     <div className={`elxie-content elxie-stack ${styles.profile}`}>{children}</div>
     <div className={styles.stage}>
       <div className={styles.ring}>
