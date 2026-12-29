@@ -421,6 +421,43 @@ test("state re-reads cannot regress card selection; gaps and conflicts trigger r
   assert.deepEqual(errors, []);
 });
 
+test("pet score refreshes from the robot and never carries across a card switch", async t => {
+  const sent: Request[] = [];
+  const product = new ProductChannel(async line => { sent.push(JSON.parse(line)); });
+  const observed: (CompanionState | null)[] = [];
+  product.open();
+  const stop = watchCompanionState(product, state => observed.push(state), error => assert.fail(String(error)));
+  t.after(() => { stop(); product.close(); });
+  const settle = () => new Promise<void>(resolve => setImmediate(resolve));
+  const reply = (selectionRevision: string, activeProfileId: string, petScore: number) => receive(product, {
+    v: 1, type: "res", id: sent.at(-1)!.id, ok: true, data: {
+      ...snapshot, companion: { robotId: "real-robot", name: "ELXIE", generation: "2", selectionRevision, activeProfileId, petScore },
+    },
+  });
+  const refresh = () => receive(product, { v: 1, type: "event", name: "device.stateChanged", data: { activity: "idle" } });
+
+  reply("5", "a", 0);
+  await settle();
+  assert.equal(observed.at(-1)?.companion.petScore, 0);
+  refresh();
+  reply("5", "a", 1);
+  await settle();
+  assert.equal(observed.at(-1)?.companion.petScore, 1);
+
+  refresh();
+  receive(product, { v: 1, type: "event", name: "profile.changed", data: {
+    generation: "2", selectionRevision: "6", activeProfileId: "b",
+  } });
+  assert.equal(observed.at(-1)?.companion.petScore, null);
+  reply("5", "a", 2);
+  await settle();
+  assert.equal(observed.at(-1)?.companion.activeProfileId, "b");
+  assert.equal(observed.at(-1)?.companion.petScore, null);
+  reply("6", "b", 63);
+  await settle();
+  assert.equal(observed.at(-1)?.companion.petScore, 63);
+});
+
 test("generation changes during a pending read retry once and never expose an old-generation snapshot", async t => {
   const requests: Request[] = [];
   const product = new ProductChannel(async line => { requests.push(JSON.parse(line)); });

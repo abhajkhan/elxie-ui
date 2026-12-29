@@ -7,8 +7,14 @@ export type Battery = { robotBatteryPct: number | null; remoteBatteryPct: number
 export type DeviceState = Battery & { activity: Activity; owner: Owner };
 
 export type ActiveProfile = { generation: string; selectionRevision: string; activeProfileId: string | null };
-export type CompanionIdentity = ActiveProfile & { robotId: string; name: string };
+export type CompanionIdentity = ActiveProfile & { robotId: string; name: string; petScore?: number | null };
 export type CompanionState = DeviceState & { companion: CompanionIdentity };
+
+function withSelection(companion: CompanionIdentity, selection: ActiveProfile): CompanionIdentity {
+  const selected = { ...companion, ...selection };
+  if (companion.petScore !== undefined && companion.activeProfileId !== selection.activeProfileId) selected.petScore = null;
+  return selected;
+}
 
 type DeviceHello = {
   protocol: { major: number; minor: number };
@@ -72,7 +78,8 @@ export function watchCompanionState(
         return;
       }
       const selected = newest?.generation === companion.generation && compare(newest, companion) > 0
-        ? { ...companion, ...newest } : companion;
+        ? withSelection(companion, newest) : companion;
+      if (retry && companion.petScore !== undefined && selected.activeProfileId !== companion.activeProfileId) dirty = true;
       if (state && state.companion.generation !== selected.generation) {
         state = null;
         onState(null, false);
@@ -108,7 +115,9 @@ export function watchCompanionState(
       BigInt(profile.selectionRevision) > BigInt(newest.selectionRevision) + BigInt(1);
     newest = profile;
     if (state && profile.generation === state.companion.generation && !gap) {
-      publish({ ...state, companion: { ...state.companion, ...profile } });
+      const previous = state.companion;
+      publish({ ...state, companion: withSelection(previous, profile) });
+      if (previous.petScore !== undefined && previous.activeProfileId !== profile.activeProfileId) void refresh();
       return;
     }
     if (state) { state = null; onState(null, false); }
