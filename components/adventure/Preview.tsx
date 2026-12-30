@@ -49,7 +49,7 @@ function Fold({ icon: Icon, title, children }: { icon: LucideIcon; title: string
 }
 
 export function MissionPreview({ chapter, mission }: { chapter: Chapter; mission: Mission }) {
-  const goals = ["Finish the mission", "Try another way", mission.bonus];
+  const goals = ["Finish the mission", mission.another, mission.bonus];
   return <main className={`elxie-page elxie-sky-bg ${styles.page}`} data-chapter={chapter.number}>
     <div className={styles.content}>
       <nav className={styles.topbar} aria-label="Adventure navigation">

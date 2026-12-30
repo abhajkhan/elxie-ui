@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  env: { NEXT_PUBLIC_ELXIE_BUILD: crypto.randomUUID() },
 // Configures external image domains for the <Image /> component
   images: {
     remotePatterns: [

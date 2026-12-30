@@ -1,17 +1,21 @@
-/* Extend the background through the shell insets, keeping controls in the safe area. */
 .card {
-  margin-top: calc(-1 * var(--elxie-safe-top));
-  margin-inline: calc(-1 * env(safe-area-inset-left, 0px)) calc(-1 * env(safe-area-inset-right, 0px));
-  margin-bottom: clamp(2.25rem, 10vw, 3rem);
-  padding-top: calc(var(--elxie-safe-top) + .875rem);
-  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
-  border-radius: 0 0 clamp(2rem, 10vw, 4rem) clamp(2rem, 10vw, 4rem);
-  background: radial-gradient(ellipse at 50% 54%, #fff 34%, #fff8c4 62%, #ffcc65 90%, #ffad59 110%);
-  box-shadow: inset 0 -4px 18px 3px #ffa14d, 0 8px 14px #7b35083b;
+  container-type: inline-size;
+  position: relative;
+  margin-bottom: clamp(2.75rem, 1.25rem + 8vw, 3.75rem);
+  padding-block: clamp(.75rem, 3vw, 1.25rem);
+  border-radius: clamp(1.5rem, 6vw, 2.75rem);
+  background:
+    linear-gradient(#ffefce 0%, #fff0c999 11%, transparent 28%),
+    url("/brand/home-tropical.webp") center / 100% 100% no-repeat,
+    linear-gradient(#93eaff 48%, #14bfe3 64%, #ffd77f 64%);
+  box-shadow: 0 8px 18px #7b35082d;
 }
-.profile {
-  padding-inline: 1rem;
-  margin-bottom: .5rem;
+.card .profile {
+  padding-inline: clamp(.625rem, 3vw, 1.25rem);
+  margin-bottom: clamp(.375rem, 2vw, .75rem);
+}
+.profile :global(.elxie-caption), .profile h1 {
+  text-shadow: 0 1px 2px #fff, 0 0 5px #fff, 0 0 9px #fffc;
 }
 /* Match Home profile actions to the glossy card. */
 .profile :global(.elxie-button):not([data-icon-only]) {
@@ -44,25 +48,25 @@
   position: relative;
   container-type: inline-size;
   aspect-ratio: 1;
-  width: min(94%, 27rem);
+  width: var(--ring-width);
   margin-inline: auto;
 }
 
-.ring button { cursor: pointer; touch-action: manipulation; }
-.ring button:focus-visible { outline: 4px solid var(--elxie-blue-ink); outline-offset: 3px; }
+.face, .controls button { cursor: pointer; touch-action: manipulation; }
+.face:focus-visible, .controls button:focus-visible { outline: 4px solid var(--elxie-blue-ink); outline-offset: 3px; }
 .face {
   position: absolute;
   inset: 0;
   padding: 0;
   border: 0;
   border-radius: 12%;
-  background: radial-gradient(ellipse 40% 3% at 50% 73%, #c3601377, transparent);
+  background: radial-gradient(ellipse 37% 4% at 50% 69%, #a54b2473, transparent);
 }
 .avatar {
   position: absolute;
-  left: 10%;
-  top: 16%;
-  width: 80%;
+  left: 6%;
+  top: 9%;
+  width: 88%;
   aspect-ratio: 4 / 3;
 }
 .robot {
@@ -70,84 +74,66 @@
   width: 100%;
   height: auto;
   aspect-ratio: 4 / 3;
-  filter: saturate(1.45) brightness(1.04) drop-shadow(0 1cqw .8cqw #ae5b0029);
+  filter: saturate(1.55) brightness(1.08) drop-shadow(0 1cqw .8cqw #17384f45);
 }
-/* Introduction under the avatar, above the bottom-edge controls. */
 .intro {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 77%;
-  text-align: center;
-  font: 600 5.2cqw/1.1 var(--elxie-font-display);
-  color: #6f260b;
-  text-shadow: 0 .3cqw white;
-  pointer-events: none;
-}
-.hello {
-  position: absolute;
-  width: 45%;
-  top: 13%;
-  left: 27.5%;
-  color: #fff4d1;
-  filter: drop-shadow(0 .6cqw 0 #f19218) drop-shadow(0 .8cqw 1cqw #ab520044);
-}
-.hello svg { width: 100%; display: block; }
-.hello strong {
-  position: absolute;
-  inset: 0;
+  inset-inline: 14%;
+  bottom: 9%;
   display: grid;
   place-items: center;
-  font: 600 6cqw/1 var(--elxie-font-display);
-  color: #6f260b;
-  text-shadow: 0 .4cqw white;
-  transform: rotate(-3deg);
+  aspect-ratio: 707 / 159;
+  padding: 0 7% .7%;
+  background: url("/brand/home-parchment.webp") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 .8cqw .7cqw #8c471950);
+  color: #642008;
+  font: 800 5.4cqw/1.1 var(--elxie-font-display);
 }
 .controls {
   position: absolute;
   inset-inline: 0;
-  bottom: -6%;
+  bottom: 0;
+  translate: 0 50%;
   display: flex;
+  align-items: center;
   justify-content: center;
-  gap: clamp(.375rem, 3cqw, .8rem);
+  gap: clamp(.5rem, 2.5vw, .8rem);
   pointer-events: none;
 }
 .controls button {
-  width: max(17%, var(--elxie-touch));
+  width: max(var(--elxie-touch), var(--control-scale-width) * .17);
   aspect-ratio: 1;
   display: grid;
   place-items: center;
   padding: 0;
-  border: 0;
+  border: 3px solid #ee7908;
   border-radius: 50%;
-  background: radial-gradient(circle, white 49%, #fff6d5 62%, #ffbf39 78%);
-  box-shadow: 0 .8cqw 1.6cqw #a54a0659;
+  background: linear-gradient(#fffef7, #ffebbf);
+  box-shadow: inset 0 0 0 2px #fffbed, inset 0 0 0 4px #ffc265,
+    0 4px 0 #a53c0a, 0 6px 7px #a54a0659;
   pointer-events: auto;
 }
 .battery { color: #131417; }
 .link { color: #6b6f76; }
-.messages { color: #6f260b; }
-.link[data-status="connecting"] { color: #ff8100; }
-.link[data-status="connected"] { color: #1a8cd8; }
+.link[data-status="connecting"] { color: #984501; }
+.link[data-status="connected"] { color: #075986; }
 
-/* Keep the wordmark below the profile controls and above the greeting. */
 .name {
   position: absolute;
-  top: 0;
+  top: 1%;
   left: 50%;
   translate: -50% 0;
-  font-size: 10cqw;
-  line-height: 1.2;
-  color: #ffb112;
-  -webkit-text-stroke: .5cqw #000;
-  paint-order: stroke fill;
-  text-shadow: 0 .6cqw 1cqw #a54a0659;
+  width: 36%;
+  height: auto;
+  filter: drop-shadow(0 .7cqw .4cqw #7a381655) drop-shadow(0 0 1.1cqw #9bf8ff);
   pointer-events: none;
-  white-space: nowrap;
 }
-.ring button:active { filter: brightness(.94); }
+.face:active, .controls button:active { filter: brightness(.94); }
 .battery svg { position: relative; width: 49%; height: auto; }
-.link svg, .messages svg { width: 46%; height: auto; }
+.link svg { width: 46%; height: auto; }
+.trust svg { width: 49%; height: auto; }
+.progressDetails summary { cursor: pointer; font-weight: 700; }
+.progressDetails[open] summary { margin-bottom: .75rem; }
 /* Tap ELXIE to wave: same hand, pivot and swing as the login greeting. */
 .hand {
   position: absolute;
@@ -168,17 +154,33 @@
 }
 @media (prefers-reduced-motion: reduce) { .hand { animation: none; } }
 
-.stage { display: contents; }
+.stage {
+  --ring-width: min(96cqw, 29rem);
+  --control-scale-width: min(27rem, 94cqw);
+  display: contents;
+}
+
+@media (width < 60rem), (orientation: portrait) {
+  .card {
+    margin-top: calc(-1 * var(--elxie-safe-top));
+    margin-inline: calc(-1 * env(safe-area-inset-left, 0px)) calc(-1 * env(safe-area-inset-right, 0px));
+    padding-top: calc(var(--elxie-safe-top) + clamp(.75rem, 3vw, 1.25rem));
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+}
 
 @media (min-width: 60rem) and (orientation: landscape) {
   .card {
+    --desktop-bottom-padding: 1.25rem;
     align-self: stretch;
     display: flex;
     flex-direction: column;
     min-width: 0;
     margin-block: 8svh 12svh;
     margin-inline: 0;
-    padding: 2svh 0 0;
+    padding: 2svh 0 var(--desktop-bottom-padding);
     border-radius: 2.5rem;
   }
   .card .profile {
@@ -188,11 +190,12 @@
   }
   /* The profile can grow when the second-child action or a status appears. */
   .stage {
+    --ring-width: min(96cqw, 100cqh, 29rem);
+    --control-scale-width: min(92cqw, 100cqh + var(--desktop-bottom-padding));
     display: grid;
     place-items: center;
     container-type: size;
     flex: 1;
     min-height: 16rem;
   }
-  .ring { width: min(92cqw, 100cqh); }
 }
