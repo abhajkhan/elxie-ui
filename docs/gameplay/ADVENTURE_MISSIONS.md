@@ -53,27 +53,27 @@ Instructions and order · **Milestone — Your cards become blocks**
 
 Senses and rules · **Milestone — Open the sealed envelope**
 
-| ID | Mission | Where | Activity |
-| --- | --- | --- | --- |
-| 3.1 | Peekaboo! | On ELXIE | ELXIE rolls slowly. Put your hand in front of its Bat Ears and see what happens. |
-| 3.2 | Freeze! | On ELXIE | Your hand in front of Bat Ears is a red light: ELXIE freezes. Hand away: ELXIE moves. 6 rounds. |
-| 3.3 | Teach ELXIE to Stop | App + ELXIE | Build a rule: if something is in front, then stop. Send it to ELXIE and try it. |
-| 3.4 | Silly Rules | App + ELXIE | Change what ELXIE does: beep, a face or a spin. Compare it with stop. |
-| 3.5 | **Treasure Guard** | App + ELXIE | Put a toy near ELXIE. Make a rule so ELXIE reacts when something comes near. |
+| ID | Mission | Where | Activity | Second star | Bonus star |
+| --- | --- | --- | --- | --- | --- |
+| 3.1 | Peekaboo! | On ELXIE | ELXIE rolls slowly. Pop your hand in front of its Bat Ears and it stops. Take your hand away and it rolls on. | Keep something in front for 3 seconds, then take it away | Use 2 different things |
+| 3.2 | Freeze! | On ELXIE | Your hand in front of Bat Ears is a red light: ELXIE freezes. Hand away: ELXIE moves. Get 5 of 6 rounds right. | Win a game with a freeze while ELXIE rolls backward | Win 2 games in a row |
+| 3.3 | Teach ELXIE to Stop | On ELXIE | Make a rule on ELXIE’s screen: IF a thing is in front, THEN STOP. Send it and try it out. | Pick STOP again and make it work in a second run | Stop ELXIE with a different thing |
+| 3.4 | Silly Rules | On ELXIE | ELXIE shows you a scene. Pick the THEN command that fits, then act the scene out in front of ELXIE. | Solve one scene again with a different good answer | Solve 3 scenes in a row on the first try |
+| 3.5 | **Treasure Guard** | On ELXIE | Put a toy behind ELXIE. Pick what ELXIE does when somebody comes close, then get caught 3 times. | Do 2 guards with different commands, 3 catches in each | Keep one guard going for 1 minute |
 
 ## 4 · Road Builders (later, locked preview)
 
 Tracks and speed · **Milestone — ELXIE Licence**
 
-| ID | Mission | Where | Activity |
-| --- | --- | --- | --- |
-| 4.1 | Follow the Line | On ELXIE | Put ELXIE on the printed line and watch it follow. Lift it off: it shows it's lost. |
-| 4.2 | Round and Round | On ELXIE | Watch ELXIE ride the printed circle all the way round. |
-| 4.3 | Build a Road | On ELXIE | Build a curved road with black tape and the guide dots. ELXIE drives to the finish pad. |
-| 4.4 | Road Repair | On ELXIE | This road has a curve that's too tight or a gap that's too big. ELXIE gets lost. Fix it! |
-| 4.5 | Too Fast! | On ELXIE | Use speed cards to make ELXIE faster until it leaves the circle. Then find the fastest speed that still works. |
-| 4.6 | Twisty Turn | On ELXIE | Try the small circle. Does your speed from the big circle still work? |
-| 4.7 | **My Road Trip** | On ELXIE | Design your own road inside the limits and let ELXIE drive it from start to finish. |
+| ID | Mission | Where | Activity | Second star | Bonus star |
+| --- | --- | --- | --- | --- | --- |
+| 4.1 | Follow the Line | On ELXIE | Put ELXIE on a black line and pat its head. It follows the line. Lift it up: it says it’s lost. | Stop ELXIE with your hand, then pat it to go on for 5 seconds | Do another 15-second run from a different spot |
+| 4.2 | Round and Round | On ELXIE | Put ELXIE on the big circle road, pat its head and watch it go all the way round. | Do one lap in each direction | 3 laps in one run |
+| 4.3 | Build a Road | On ELXIE | Tape your own road on a light floor, with a black finish pad at the end. ELXIE drives to the pad. | Reach the pad on a road with a curve | Finish a road that takes 1½ times as long as your first |
+| 4.4 | Road Repair | On ELXIE | Leave a gap in your road. ELXIE gets lost there. Fix the road so ELXIE can reach the finish pad. | Fix a road with 2 breaks, one at a time | Do another repair in a new way |
+| 4.5 | Too Fast! | On ELXIE | Pick a speed with the joystick. Find out when ELXIE is too fast to stay on the big circle, then slow it down. | Start slow and go faster until a speed fails | Do a lap one speed below the one that failed |
+| 4.6 | Twisty Turn | On ELXIE | Try the small circle. Find a speed that is too fast for the tight turn, then one that works. | Do one lap in each direction | Do laps at 2 different speeds |
+| 4.7 | **My Road Trip** | On ELXIE | Plan and tape your own road, with a finish pad at the end. ELXIE drives it from start to finish. | Stop at a toll gate, pat to pay and drive on to the finish | Finish a road with 3 curves |
 
 ## Progression and app access
 
@@ -81,7 +81,7 @@ Tracks and speed · **Milestone — ELXIE Licence**
 - **One star completes a mission.** ELXIE retains the highest count up to three. A lower replay cannot reduce it. Use confirmed robot unlocks and rewards. Do not infer individual goals from a count.
 - **1.4** — Completing Special Delivery earns Feed Me and opens Card Magic. The first instruction card does not impose another progression gate.
 - **2.6** — Completing the physical checkride does not require the app bonus. Keep Adventure 3 locked in the Milestone 1 build. Show at most 10 playable missions and 30 available stars per child.
-- **Later curriculum** — The full map has 22 missions and 66 possible stars. The 2.6 checkride leads to Adventure 3 when shipped. Missions 3.3–3.5 use the miniature rule builder. The 3.5 checkride leads to the envelope and Adventure 4. The Licence follows 4.7 and gates full block coding. Weekly timing remains deferred.
+- **Later curriculum** — The full map has 22 missions and 66 possible stars. The 2.6 checkride leads to Adventure 3 when shipped. Missions 3.3–3.5 use the rule picker on ELXIE’s screen; the app has no rule builder yet. The 3.5 checkride leads to the envelope and Adventure 4. The Licence follows 4.7 and gates full block coding. Weekly timing remains deferred.
 
 Use the firmware-owned [product contract](../../../elxie-firmware/contracts/product/COMPANION.md) for physical mission progress. Product BLE does not support legacy envelopes or old game result messages. The [implementation plan](../core-docs/IMPLEMENTATION_PLAN.md) requires the offline 1.1 integration gate before expanding to other missions.
 
