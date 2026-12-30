@@ -1,0 +1,39 @@
+/* The live game: RulePlayground.module.css has the one-screen layout; this adds what only ELXIE's game shows. */
+.stars, .bigStars { display: inline-flex; gap: .125rem; }
+.stars svg, .bigStars svg { fill: white; color: var(--ledge); }
+.stars svg[data-won], .bigStars svg[data-won] { fill: #ffc62e; color: #a86400; animation: won 500ms ease; }
+
+.stage { min-height: 10rem; }
+.stage[data-phase="waiting"] { background: linear-gradient(#ffe9e2, #ffd9cd); }
+.stage[data-phase="result"], .stage[data-phase="asking"] { background: linear-gradient(#fffdf4, #ffe9a8); }
+.say { position: relative; z-index: 1; padding: .75rem .875rem 0; text-align: center; }
+.say h2 { margin: 0; color: var(--ink); font: 600 1.5rem/1.15 var(--elxie-font-display); text-wrap: balance; }
+.say p { margin: .25rem 0 0; color: #3f4d5c; font-weight: 700; line-height: 1.3; text-wrap: balance; }
+.scene { position: absolute; right: 10%; bottom: 16%; font-size: 4rem; line-height: 1; }
+
+.sent { margin: 0; }
+.buttons { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.buttons > * { grid-column: span 2; }
+.buttons:has(> .leave:nth-child(2)) { grid-template-columns: 1fr auto; }
+.buttons:has(> .leave:nth-child(2)) > * { grid-column: span 1; }
+.buttons:has(> :nth-child(3)) > :nth-child(-n + 2) { grid-column: span 1; min-width: 0; padding-inline: .5rem; }
+.buttons > .leave { min-height: 2.75rem; }
+
+.result {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1rem;
+  flex: 1;
+  padding: 1.25rem 1rem;
+  border: 3px solid white;
+  border-radius: 1.5rem;
+  background: linear-gradient(#fff9ea, var(--soft));
+  box-shadow: 0 5px var(--ledge), 0 8px 14px #20406120;
+  text-align: center;
+}
+.result h2 { margin: 0; color: var(--ink); font: 600 1.75rem/1.15 var(--elxie-font-display); }
+.result p { margin: .25rem 0 0; color: #3f4d5c; font-weight: 700; }
+
+@keyframes won { 0% { scale: .4; rotate: -40deg; } 60% { scale: 1.3; } 100% { scale: 1; rotate: 0deg; } }
+@media (prefers-reduced-motion: reduce) { .stars svg, .bigStars svg { animation: none !important; } }

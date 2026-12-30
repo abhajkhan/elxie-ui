@@ -24,18 +24,18 @@ const common = {
 const steps: Record<RuleMissionId, readonly Step[]> = {
   "3.3": [
     common.meet, common.hand, common.blocks,
-    { scene: "run", say: "Let's teach me to STOP. Pick how near, press Run, then move the hand close!" },
+    { scene: "run", say: "Teach me to STOP. Pick STOP, then put your hand in front of me. Hold it 10 to 20 cm away!" },
   ],
   "3.4": [
     common.meet, common.blocks,
-    { scene: "hand", say: "Stopping is boring! Keep the IF part and change what I do: beep, spin or make a face." },
-    { scene: "run", say: "Press Run, bring the hand close and watch me. Then try a different THEN!" },
+    { scene: "hand", say: "I'm in a story! You see a scene, like a monster or a sleepy cat. What should I do?" },
+    { scene: "run", say: "Pick the THEN that fits. Then act the scene out in front of me!" },
   ],
   "3.5": [
     common.meet,
     { scene: "hand", say: "I'm going to guard your treasure! Anyone who sneaks up gets noticed." },
     common.blocks,
-    { scene: "run", say: "Build my guard rule and press Run. Keep me guarding for a whole minute!" },
+    { scene: "run", say: "Put a toy behind me and pick my guard rule. Then sneak up on me from the front!" },
   ],
 };
 

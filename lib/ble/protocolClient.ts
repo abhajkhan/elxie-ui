@@ -8,7 +8,8 @@ import { BleTransport } from "./transport";
 import { BleError, ProductResponseError, bleErrorCode } from "./errors";
 import { logBle } from "./diagnostics";
 import { pullFixtureMissions, pullMissions, flushMissionCloud, uploadMissionView, type MissionStorage, type MissionView, type CloudReceipt, type ProfileFilter } from "./missionSync";
-import type { MissionCommand, MissionInput, MissionState } from "../domain/ruleMission";
+import type { MissionInput, MissionState } from "../domain/ruleMission";
+import type { MissionCommand } from "../domain/rules";
 
 const MAX_HELLO_ATTEMPTS = 3;
 

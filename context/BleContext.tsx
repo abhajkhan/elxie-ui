@@ -13,7 +13,8 @@ import { productionRobotId } from "@/lib/ble/missionSync";
 import { missionStorage } from "@/lib/ble/missionCache";
 import { missionSyncError, type MissionView } from "@/lib/ble/missionSync";
 import { activeSelectionKind, confirmedProfileIds, resolveActiveChild, type Family } from "@/lib/domain/family";
-import type { MissionCommand, MissionInput, MissionState } from "@/lib/domain/ruleMission";
+import type { MissionInput, MissionState } from "@/lib/domain/ruleMission";
+import type { MissionCommand } from "@/lib/domain/rules";
 
 export type BleStatus = "disconnected" | "connecting" | "connected";
 

@@ -57,7 +57,7 @@ Senses and rules · **Milestone — Open the sealed envelope**
 | --- | --- | --- | --- | --- | --- |
 | 3.1 | Peekaboo! | On ELXIE | ELXIE rolls slowly. Pop your hand in front of its Bat Ears and it stops. Take your hand away and it rolls on. | Keep something in front for 3 seconds, then take it away | Use 2 different things |
 | 3.2 | Freeze! | On ELXIE | Your hand in front of Bat Ears is a red light: ELXIE freezes. Hand away: ELXIE moves. Get 5 of 6 rounds right. | Win a game with a freeze while ELXIE rolls backward | Win 2 games in a row |
-| 3.3 | Teach ELXIE to Stop | On ELXIE | Make a rule on ELXIE’s screen: IF a thing is in front, THEN STOP. Send it and try it out. | Pick STOP again and make it work in a second run | Stop ELXIE with a different thing |
+| 3.3 | Teach ELXIE to Stop | On ELXIE | Make a rule in the app or on ELXIE’s screen: IF a thing is in front, THEN STOP. Send it and try it out. | Pick STOP again and make it work in a second run | Stop ELXIE with a different thing |
 | 3.4 | Silly Rules | On ELXIE | ELXIE shows you a scene. Pick the THEN command that fits, then act the scene out in front of ELXIE. | Solve one scene again with a different good answer | Solve 3 scenes in a row on the first try |
 | 3.5 | **Treasure Guard** | On ELXIE | Put a toy behind ELXIE. Pick what ELXIE does when somebody comes close, then get caught 3 times. | Do 2 guards with different commands, 3 catches in each | Keep one guard going for 1 minute |
 
@@ -81,7 +81,7 @@ Tracks and speed · **Milestone — ELXIE Licence**
 - **One star completes a mission.** ELXIE retains the highest count up to three. A lower replay cannot reduce it. Use confirmed robot unlocks and rewards. Do not infer individual goals from a count.
 - **1.4** — Completing Special Delivery earns Feed Me and opens Card Magic. The first instruction card does not impose another progression gate.
 - **2.6** — Completing the physical checkride does not require the app bonus. Keep Adventure 3 locked in the Milestone 1 build. Show at most 10 playable missions and 30 available stars per child.
-- **Later curriculum** — The full map has 22 missions and 66 possible stars. The 2.6 checkride leads to Adventure 3 when shipped. Missions 3.3–3.5 use the rule picker on ELXIE’s screen; the app has no rule builder yet. The 3.5 checkride leads to the envelope and Adventure 4. The Licence follows 4.7 and gates full block coding. Weekly timing remains deferred.
+- **Later curriculum** — The full map has 22 missions and 66 possible stars. The 2.6 checkride leads to Adventure 3 when shipped. Missions 3.3–3.5 start on ELXIE and are played in the app when it is connected, otherwise with the rule picker on ELXIE’s screen. ELXIE judges both. The 3.5 checkride leads to the envelope and Adventure 4. The Licence follows 4.7 and gates full block coding. Weekly timing remains deferred.
 
 Use the firmware-owned [product contract](../../../elxie-firmware/contracts/product/COMPANION.md) for physical mission progress. Product BLE does not support legacy envelopes or old game result messages. The [implementation plan](../core-docs/IMPLEMENTATION_PLAN.md) requires the offline 1.1 integration gate before expanding to other missions.
 

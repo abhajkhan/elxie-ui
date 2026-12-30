@@ -244,11 +244,11 @@ export const guidePages: Partial<Record<string, GuidePage>> = {
         text: "Stop ELXIE with a different thing. When it asks, pat its head for yes." },
     ],
     plan: [
-      "Pick STOP and send it. Stop ELXIE with your hand. Press B once.",
+      "Pick STOP and send it. Stop ELXIE with your hand. Choose Change rule (B on the remote).",
       "Pick STOP again and send it. Stop ELXIE with a book.",
       "ELXIE asks “A different thing?” Pat its head for yes.",
     ],
-    watchOut: "Do both STOP runs before you say yes. If ELXIE asks too soon, press B for no. The other commands are just for fun here.",
+    watchOut: "Do both STOP runs before you say yes. If ELXIE asks too soon, say no (B on the remote). The other commands are just for fun here.",
   },
   "3.4": {
     theme: "story",
@@ -282,7 +282,7 @@ export const guidePages: Partial<Record<string, GuidePage>> = {
     ],
     plan: [
       "Guard 1: pick STOP. Get caught 3 times.",
-      "Press B once, before the clock says 1:00.",
+      "Choose Change rule (B on the remote) before the clock says 1:00.",
       "Guard 2: pick BEEP. Get caught 3 times.",
       "Keep guard 2 going until the clock says 1:00.",
     ],
