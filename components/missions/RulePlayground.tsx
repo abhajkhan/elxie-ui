@@ -17,7 +17,7 @@ export type RulePlaygroundProps = {
   missionId: RuleMissionId;
   /** Opens ELXIE's guide again. */
   onHelp: () => void;
-  /** Next step: hand the validated rule to the robot link. Absent until that contract exists. */
+  /** Sends the rule to ELXIE. Absent while ELXIE is not waiting for one from this app. */
   onSend?: (rule: Rule) => Promise<void>;
 };
 
@@ -57,8 +57,11 @@ export function RulePlayground({ missionId, onHelp, onSend }: RulePlaygroundProp
 
   const problem = validateRule(missionId, rule);
   const readiness = sendReadiness({ connected: status === "connected", batteryPct: robot, cardMatches: Boolean(explorer) });
-  const canSend = Boolean(onSend) && readiness.ok && !problem;
-  const sendNote = !onSend ? "Sending to ELXIE is coming soon" : readiness.ok ? "" : readiness.reason;
+  // ELXIE looks 20 cm ahead and has no head-touch rule.
+  const elxieKnows = rule.trigger.kind === "front" && rule.trigger.maxCm === 20;
+  const canSend = Boolean(onSend) && readiness.ok && !problem && elxieKnows;
+  const sendNote = !readiness.ok ? readiness.reason : !onSend ? "Start this mission on ELXIE to send your rule."
+    : !elxieKnows ? "ELXIE can only use Bat Ears and Middle." : "";
   const { summary, armed, lastFired } = practice;
   const touchRule = rule.trigger.kind === "touch";
   const message = problem ?? sendError
@@ -78,7 +81,7 @@ export function RulePlayground({ missionId, onHelp, onSend }: RulePlaygroundProp
       await onSend(rule);
       setSent(true);
     } catch {
-      setSendError("ELXIE didn't accept that rule. Check it and try again.");
+      setSendError("ELXIE didn't take that rule. Look at ELXIE and try again.");
     }
   };
 

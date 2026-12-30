@@ -3,10 +3,12 @@
 import { FreeRide } from "./freeRide";
 import { helloDevice, watchCompanionState, type CompanionState } from "./deviceState";
 import { ProductChannel } from "./productChannel";
+import { watchRuleMission } from "./ruleMission";
 import { BleTransport } from "./transport";
 import { BleError, ProductResponseError, bleErrorCode } from "./errors";
 import { logBle } from "./diagnostics";
 import { pullFixtureMissions, pullMissions, flushMissionCloud, uploadMissionView, type MissionStorage, type MissionView, type CloudReceipt, type ProfileFilter } from "./missionSync";
+import type { MissionCommand, MissionInput, MissionState } from "../domain/ruleMission";
 
 const MAX_HELLO_ATTEMPTS = 3;
 
@@ -20,9 +22,12 @@ export class ProtocolClient {
   private progressEpoch = 0;
   private progressQueue: Promise<unknown> = Promise.resolve();
   private stopCompanion?: () => void;
+  private stopMission?: () => void;
   private rejectCompanion?: (error: unknown) => void;
   onCompanionState: (state: CompanionState | null, switched: boolean) => void = () => {};
   onCompanionError: (error: unknown) => void = () => {};
+  /** Missions 3.3-3.5 on ELXIE; null when none is open. */
+  onMission: (mission: MissionState | null) => void = () => {};
 
   private fixture = false;
 
@@ -81,6 +86,9 @@ export class ProtocolClient {
       this.robotId = companion?.companion.robotId ?? null;
       if (!this.isConnected()) throw new BleError("DISCONNECTED", "Bluetooth disconnected during setup");
       this.isHandshakeDone = true;
+      if (this.capabilities.includes("mission.rule")) {
+        this.stopMission = watchRuleMission(this.product, mission => this.onMission(mission));
+      }
       logBle("info", "connection.ready", this.transport.getConnectionDiagnostics());
       return { name: companion?.companion.name ?? this.transport.getDeviceName() ?? "ELXIE", firmware: hello.firmware };
     } catch (error) {
@@ -128,6 +136,15 @@ export class ProtocolClient {
     return run;
   }
 
+  // ok means ELXIE took the command. What the mission made of it comes with the next state.
+  async joinMission(attemptId: string) { await this.product.request("mission.join", { attemptId }); }
+  async sendMissionRule(attemptId: string, then: MissionCommand) {
+    await this.product.request("mission.setRule", { attemptId, if: "objectInFront", then });
+  }
+  async sendMissionInput(attemptId: string, input: MissionInput) {
+    await this.product.request("mission.input", { attemptId, input });
+  }
+
   private requireProfileLink(robotId: string) {
     if (!this.supportsProfileLink()) throw new BleError("UNSUPPORTED", "This firmware does not advertise profile.link. Update ELXIE’s firmware.");
     if (this.robotId !== robotId) throw new ProductResponseError("UNAUTHORIZED", false);
@@ -164,6 +181,11 @@ export class ProtocolClient {
     this.stopCompanion?.();
     this.stopCompanion = undefined;
     this.onCompanionState(null, false);
+    if (this.stopMission) {
+      this.stopMission();
+      this.stopMission = undefined;
+      this.onMission(null);
+    }
     this.product.close();
     this.ride.disconnect();
   }

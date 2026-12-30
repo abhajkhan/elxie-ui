@@ -13,6 +13,7 @@ import { productionRobotId } from "@/lib/ble/missionSync";
 import { missionStorage } from "@/lib/ble/missionCache";
 import { missionSyncError, type MissionView } from "@/lib/ble/missionSync";
 import { activeSelectionKind, confirmedProfileIds, resolveActiveChild, type Family } from "@/lib/domain/family";
+import type { MissionCommand, MissionInput, MissionState } from "@/lib/domain/ruleMission";
 
 export type BleStatus = "disconnected" | "connecting" | "connected";
 
@@ -56,10 +57,19 @@ type ControlSnapshot = {
   honk: () => Promise<void>;
 };
 
+type RuleMissionSnapshot = {
+  /** Mission 3.3-3.5 open on ELXIE, or the last finished one. */
+  mission: MissionState | null;
+  joinMission: (attemptId: string) => Promise<void>;
+  sendMissionRule: (attemptId: string, then: MissionCommand) => Promise<void>;
+  sendMissionInput: (attemptId: string, input: MissionInput) => Promise<void>;
+};
+
 const ConnectionContext = createContext<ConnectionSnapshot | null>(null);
 const BatteryContext = createContext<BatterySnapshot | null>(null);
 const ControlContext = createContext<ControlSnapshot | null>(null);
 const VmContext = createContext<VmChannel | null>(null);
+const RuleMissionContext = createContext<RuleMissionSnapshot | null>(null);
 
 export function BleProvider({ children }: { children: ReactNode }) {
   const { userId } = useAuth();
@@ -80,6 +90,7 @@ export function BleProvider({ children }: { children: ReactNode }) {
   const [info, setInfo] = useState<{ name: string; firmware: string } | null>(null);
   const [rideState, setRideState] = useState(initialRide);
   const [vmChannel, setVmChannel] = useState<VmChannel | null>(null);
+  const [mission, setMission] = useState<MissionState | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(true);
   const progressRobot = companion?.companion.robotId;
   const progressGeneration = companion?.companion.generation;
@@ -207,6 +218,7 @@ export function BleProvider({ children }: { children: ReactNode }) {
     setCompanionError(null);
     setRideState(initialRide);
     setVmChannel(null);
+    setMission(null);
   }, []);
 
   const connect = useCallback(async () => {
@@ -233,6 +245,9 @@ export function BleProvider({ children }: { children: ReactNode }) {
     };
     client.onCompanionError = error => {
       if (clientRef.current === client) setCompanionError(bleErrorMessage(error));
+    };
+    client.onMission = state => {
+      if (clientRef.current === client) setMission(state);
     };
     client.ride.onChange = state => {
       if (clientRef.current === client) setRideState(state);
@@ -300,6 +315,19 @@ export function BleProvider({ children }: { children: ReactNode }) {
     await clientRef.current.ride.feedback("feedback.honk", { durationMs: 400 });
   }, []);
 
+  const joinMission = useCallback(async (attemptId: string) => {
+    if (!clientRef.current) throw new BleError("DISCONNECTED", "ELXIE disconnected");
+    await clientRef.current.joinMission(attemptId);
+  }, []);
+  const sendMissionRule = useCallback(async (attemptId: string, then: MissionCommand) => {
+    if (!clientRef.current) throw new BleError("DISCONNECTED", "ELXIE disconnected");
+    await clientRef.current.sendMissionRule(attemptId, then);
+  }, []);
+  const sendMissionInput = useCallback(async (attemptId: string, input: MissionInput) => {
+    if (!clientRef.current) throw new BleError("DISCONNECTED", "ELXIE disconnected");
+    await clientRef.current.sendMissionInput(attemptId, input);
+  }, []);
+
   const beginProfileLink = useCallback(async (robotId: string) => {
     if (!clientRef.current) throw new BleError("DISCONNECTED", "ELXIE disconnected");
     return clientRef.current.beginProfileLink(robotId);
@@ -325,10 +353,15 @@ export function BleProvider({ children }: { children: ReactNode }) {
     status, rideState, confirmControl, steer, releaseSteering, pauseForExit, openRidePage, closeRidePage, resumeRide, leaveRide, setLedColor, honk,
   }), [status, rideState, confirmControl, steer, releaseSteering, pauseForExit, openRidePage, closeRidePage, resumeRide, leaveRide, setLedColor, honk]);
 
+  const ruleMission = useMemo<RuleMissionSnapshot>(() => ({ mission, joinMission, sendMissionRule, sendMissionInput }),
+    [mission, joinMission, sendMissionRule, sendMissionInput]);
+
   return <ConnectionContext.Provider value={connection}>
     <BatteryContext.Provider value={battery}>
       <ControlContext.Provider value={control}>
-        <VmContext.Provider value={vmChannel}>{children}</VmContext.Provider>
+        <RuleMissionContext.Provider value={ruleMission}>
+          <VmContext.Provider value={vmChannel}>{children}</VmContext.Provider>
+        </RuleMissionContext.Provider>
       </ControlContext.Provider>
     </BatteryContext.Provider>
   </ConnectionContext.Provider>;
@@ -344,6 +377,12 @@ export function useBleContext() {
 export function useBleConnection() {
   const value = useContext(ConnectionContext);
   if (!value) throw new Error("useBleConnection must be used inside BleProvider");
+  return value;
+}
+
+export function useRuleMission() {
+  const value = useContext(RuleMissionContext);
+  if (!value) throw new Error("useRuleMission must be used inside BleProvider");
   return value;
 }
 

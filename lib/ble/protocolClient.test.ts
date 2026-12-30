@@ -91,11 +91,11 @@ test("P3 discovery reads protected state; firmware authorization errors are pres
   assert.deepEqual(transport.requests.map(request => request.name), ["device.hello", "device.getState"]);
 });
 
-test("P3 connects hello 1.1 then state, follows cards, and re-reads on reconnect without switching profiles", async () => {
+test("P3 connects hello 1.2 then state, follows cards, and re-reads on reconnect without switching profiles", async () => {
   let revision = "1";
   const transport = new RobotTransport(request => {
     if (request.name === "device.hello") {
-      assert.deepEqual(request.data, { client: { name: "elxie-pwa", version: "0.1.0" }, protocol: { major: 1, minor: 1 } });
+      assert.deepEqual(request.data, { client: { name: "elxie-pwa", version: "0.1.0" }, protocol: { major: 1, minor: 2 } });
       return { type: "res", ok: true, data: { protocol: { major: 1, minor: 1 }, firmware: "p3", capabilities: ["profile.active"] } };
     }
     return { type: "res", ok: true, data: { ...snapshot, companion: {

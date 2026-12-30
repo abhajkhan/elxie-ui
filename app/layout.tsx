@@ -12,6 +12,7 @@ import AppShell from "@/components/AppShell";
 import UserSync from "@/features/auth-family/UserSync";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import StarTrail from "@/components/StarTrail";
+import { MissionLauncher } from "@/components/missions/MissionLauncher";
 
 const display = Fredoka({ subsets: ["latin"], variable: "--font-elxie-display", display: "swap" });
 const bodyFont = Nunito({ subsets: ["latin"], variable: "--font-elxie-body", display: "swap" });
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <UserSync />
             <BleProvider>
               <AppShell>{children}</AppShell>
+              <MissionLauncher />
             </BleProvider>
           </LoginSession>
         </ClerkProvider>

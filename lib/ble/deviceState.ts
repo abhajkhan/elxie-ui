@@ -24,7 +24,7 @@ type DeviceHello = {
 
 export async function helloDevice(channel: ProductChannel) {
   const hello = await channel.request<DeviceHello>("device.hello", {
-    client: { name: "elxie-pwa", version: "0.1.0" }, protocol: { major: 1, minor: 1 },
+    client: { name: "elxie-pwa", version: "0.1.0" }, protocol: { major: 1, minor: 2 }, // 1.2: this app plays missions 3.3-3.5
   }, { timeoutMs: 2000, timeoutError: () => new BleError("HELLO_TIMEOUT", "device.hello timed out") });
   if (hello.protocol.major !== 1) throw new ProductResponseError("VERSION_MISMATCH", false);
   return hello;
