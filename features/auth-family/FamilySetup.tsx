@@ -8,6 +8,7 @@ import ProfileHome from "@/components/ProfileHome";
 import { Button, IconButton } from "@/components/ui/primitives";
 import { useBleConnection } from "@/context/BleContext";
 import { bleErrorCode, bleErrorMessage } from "@/lib/ble/errors";
+import { TEST_PARENT_ID } from "@/lib/domain/testLogin";
 import { MAX_CHILDREN_PER_ROBOT, activeChildPrompt, activeSelectionKind, cardLabel, childRobotId, resolveActiveChild, type Child, type Family } from "@/lib/domain/family";
 import { ProfilePicker } from "./ProfileCards";
 import auth from "@/components/ui/AuthScreen.module.css";
@@ -72,6 +73,7 @@ export default function FamilySetup({ parentId, home, children }: {
   const [seenSelection, setSeenSelection] = useState("");
   const [dismissedSwitch, setDismissedSwitch] = useState(ble.companionSwitch);
   const connected = ble.status === "connected";
+  const testLogin = parentId === TEST_PARENT_ID; // no account, so no profiles
   const connecting = ble.status === "connecting";
   const identity = ble.companion?.companion;
   const robotId = connected ? identity?.robotId : undefined;
@@ -90,7 +92,8 @@ export default function FamilySetup({ parentId, home, children }: {
   // With no active child, open Add child. Matched selections return to Home.
   const selection = identity ? `${identity.robotId}/${identity.generation}/${identity.selectionRevision}/${identity.activeProfileId}` : "";
   let currentStep = step;
-  if (rosterLoading) currentStep = "loading";
+  if (ble.testRobot || testLogin) currentStep = step === "profiles" ? "profiles" : "home"; // no profiles to set up
+  else if (rosterLoading) currentStep = "loading";
   else if (connected && selection && selection !== seenSelection && step !== "loading" && step !== "add" && !busy) {
     currentStep = selectionKind === "none" && !fixture ? "add" : "home";
   } else if (step === "add" && !robotId) currentStep = "connect";
@@ -105,12 +108,13 @@ export default function FamilySetup({ parentId, home, children }: {
       ?? family.children[0];
   // Connect resolves only after the state read when profile.active is advertised, so a
   // connected robot without companion state is firmware without child-profile support.
-  const prompt = connected ? ble.companionError ?? (identity ? (pendingActiveLink
+  const prompt = ble.testRobot ? "Test robot · progress is not saved."
+    : testLogin ? (connected ? "Test login · Sign in to use this ELXIE’s child profiles." : null) : connected ? ble.companionError ?? (identity ? (pendingActiveLink
     ? "ELXIE’s selected card is waiting for link confirmation." : activeChildPrompt(displayFamily, identity))
     : `This ELXIE${ble.firmwareVersion ? ` (firmware ${ble.firmwareVersion})` : ""} doesn’t report child profiles. Connect the robot running the updated firmware, or update this one.`) : null;
 
   useEffect(() => {
-    if (fixture) return;
+    if (fixture || testLogin) return;
     const controller = new AbortController();
     const key = `elxie_profile_robot_${parentId}`;
     let requestedRobot = robotId;
@@ -136,7 +140,7 @@ export default function FamilySetup({ parentId, home, children }: {
       if (!controller.signal.aborted) setError("Couldn’t load your profiles. Check your connection and try again.");
     });
     return () => controller.abort();
-  }, [attempt, connected, fixture, parentId, robotId]);
+  }, [attempt, connected, fixture, testLogin, parentId, robotId]);
 
   function updateRoster(next: Family) {
     setFamily(previous => previous.robotId === next.robotId ? next : previous);
@@ -353,7 +357,7 @@ export default function FamilySetup({ parentId, home, children }: {
     </div>)}
     {homeChild?.robotRegistration === "confirmed"
       ? <MissionProgress robotId={homeChild.profileLink?.robotId ?? displayFamily.robotId} profileId={homeChild.robotProfileId} />
-      : <p role="status">{ble.missionStatus}</p>}
+      : !ble.testRobot && <p role="status">{ble.missionStatus}</p>}
   </>;
 
   if (fixture) {

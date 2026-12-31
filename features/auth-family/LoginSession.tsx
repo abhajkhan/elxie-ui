@@ -3,6 +3,7 @@
 import { useClerk, useSession } from "@clerk/nextjs";
 import { redirect, usePathname } from "next/navigation";
 import { createContext, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { testLoginEnabled } from "@/lib/domain/testLogin";
 import { isLoginForm, loginAction } from "@/lib/ui/loginSession";
 import { Button } from "@/components/ui/primitives";
 import LoginGreeting from "./LoginGreeting";
@@ -63,7 +64,7 @@ export default function LoginSession({ children }: { children: ReactNode }) {
     </LoginGreetingActive.Provider>;
   }
   if (isLoaded && !session && approved === "welcome" && !form) {
-    if (path !== "/welcome") redirect("/welcome");
+    if (path !== "/welcome" && !testLoginEnabled) redirect("/welcome");
     return children;
   }
   return <main className="elxie-theme elxie-screen"><p role="status">Checking your account…</p></main>;

@@ -73,6 +73,14 @@ export function activeSelectionKind(family: Family, companion?: ActiveSelection)
   return resolveActiveChild(family, companion) ? "matched" as const : "unmatched" as const;
 }
 
+/**
+ * A connected robot without child profiles (firmware esp32s3_sim_unlocked), accepted for testing only.
+ * A robot that reports profiles always keeps its checks, also while its state is still being read.
+ */
+export function isTestRobot(enabled: boolean, connected: boolean, capabilities: readonly string[]) {
+  return enabled && connected && !capabilities.includes("profile.active");
+}
+
 export function activeChildPrompt(family: Family, companion?: ActiveSelection) {
   switch (activeSelectionKind(family, companion)) {
     case "unknown": return "Reading ELXIE’s active child. Reconnect if this does not finish.";

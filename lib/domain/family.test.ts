@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { OCCUPIED_MESSAGE, activeChildPrompt, activeSelectionKind, cardLabel, confirmedProfileIds, displayCard, parseChild, parseRobotId, resolveActiveChild, type Family } from "./family";
+import { OCCUPIED_MESSAGE, activeChildPrompt, activeSelectionKind, cardLabel, confirmedProfileIds, displayCard, isTestRobot, parseChild, parseRobotId, resolveActiveChild, type Family } from "./family";
 
 test("only a nickname and a supported card come from the client", () => {
   for (const card of ["A", "B"]) {
@@ -76,4 +76,12 @@ test("a child's picture shows only a card the robot read: an unlinked child is n
   assert.equal(displayCard({ ...base, robotRegistration: "confirmed", profileLink: link("12") }), "A");
   assert.equal(displayCard({ ...base, robotRegistration: "confirmed", profileLink: link("20") }), null);
   assert.equal(displayCard({ ...base, card: "B", robotRegistration: "confirmed" }), "B"); // legacy link without profileLink
+});
+
+test("only a connected robot without profiles is a test robot, and only when enabled", () => {
+  const simulated = ["activity.freeRide", "control.app", "mission.rule"];
+  assert.equal(isTestRobot(true, true, simulated), true);
+  assert.equal(isTestRobot(false, true, simulated), false);
+  assert.equal(isTestRobot(true, false, simulated), false);
+  assert.equal(isTestRobot(true, true, [...simulated, "profile.active"]), false);
 });

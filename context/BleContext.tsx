@@ -7,14 +7,17 @@ import { BleError } from "@/lib/ble/errors";
 import { initialRide, type RideState } from "@/lib/ble/freeRide";
 import { ProtocolClient } from "@/lib/ble/protocolClient";
 import { BleTransport, type VmChannel } from "@/lib/ble/transport";
-import { useAuth } from "@clerk/nextjs";
+import { useAppAuth } from "@/lib/ui/useAppAuth";
 import { companionFixtureStorage } from "@/lib/robot/mockSync/cache";
 import { productionRobotId } from "@/lib/ble/missionSync";
 import { missionStorage } from "@/lib/ble/missionCache";
 import { missionSyncError, type MissionView } from "@/lib/ble/missionSync";
-import { activeSelectionKind, confirmedProfileIds, resolveActiveChild, type Family } from "@/lib/domain/family";
+import { activeSelectionKind, confirmedProfileIds, isTestRobot, resolveActiveChild, type Family } from "@/lib/domain/family";
 import type { MissionInput, MissionState } from "@/lib/domain/ruleMission";
 import type { MissionCommand } from "@/lib/domain/rules";
+
+// Development server only; see .env.example.
+const testRobotEnabled = process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_ELXIE_TEST_ROBOT === "true";
 
 export type BleStatus = "disconnected" | "connecting" | "connected";
 
@@ -30,6 +33,8 @@ type ConnectionSnapshot = {
   companionError: string | null;
   /** Whether the robot's active child belongs to the signed-in account ("unknown" until both are known). */
   selectionKind: "unknown" | "none" | "matched" | "unmatched";
+  /** Development only: a robot without child profiles, treated as matched. Its progress is never saved. */
+  testRobot: boolean;
   /** Name of the robot's active child when it belongs to this account. */
   activeChildName: string | null;
   status: BleStatus;
@@ -73,7 +78,7 @@ const VmContext = createContext<VmChannel | null>(null);
 const RuleMissionContext = createContext<RuleMissionSnapshot | null>(null);
 
 export function BleProvider({ children }: { children: ReactNode }) {
-  const { userId } = useAuth();
+  const { userId } = useAppAuth();
   const [missionView, setMissionView] = useState<MissionView | null>(null);
   const [missionParent, setMissionParent] = useState<string | null>(null);
   const [missionStatus, setMissionStatus] = useState("Progress has not synced yet.");
@@ -99,8 +104,9 @@ export function BleProvider({ children }: { children: ReactNode }) {
   const [accountFamily, setAccountFamily] = useState<{ parent: string; family: Family } | null>(null);
   const family = accountFamily?.parent === userId && accountFamily?.family.robotId === progressRobot
     ? accountFamily?.family ?? null : null;
-  const selectionKind = family && companion ? activeSelectionKind(family, companion.companion) : "unknown";
-  const activeChildName = family && companion ? resolveActiveChild(family, companion.companion)?.name ?? null : null;
+  const testRobot = isTestRobot(testRobotEnabled, status === "connected", rideState.capabilities);
+  const selectionKind = testRobot ? "matched" : family && companion ? activeSelectionKind(family, companion.companion) : "unknown";
+  const activeChildName = testRobot ? "Test child" : family && companion ? resolveActiveChild(family, companion.companion)?.name ?? null : null;
   const keepIds = family && progressRobot ? [...confirmedProfileIds(family, progressRobot)].sort().join(",") : "";
 
   useEffect(() => {
@@ -343,9 +349,9 @@ export function BleProvider({ children }: { children: ReactNode }) {
       (!progressGeneration || missionView?.generation === progressGeneration) ? missionView : null,
     missionStatus, retryMissionSync,
     profileLinkSupported, beginProfileLink, linkProfile,
-    companion, companionSwitch, companionError, selectionKind, activeChildName, status, connectionLost, deviceName: info?.name ?? null, firmwareVersion: info?.firmware ?? null,
+    companion, companionSwitch, companionError, selectionKind, testRobot, activeChildName, status, connectionLost, deviceName: info?.name ?? null, firmwareVersion: info?.firmware ?? null,
     isModalOpen, openModal, closeModal, connect, disconnect,
-  }), [missionParent, userId, progressRobot, progressGeneration, missionView, missionStatus, retryMissionSync, profileLinkSupported, companion, companionSwitch, companionError, selectionKind, activeChildName, status, connectionLost, info, isModalOpen, openModal, closeModal, connect, disconnect, beginProfileLink, linkProfile]);
+  }), [missionParent, userId, progressRobot, progressGeneration, missionView, missionStatus, retryMissionSync, profileLinkSupported, companion, companionSwitch, companionError, selectionKind, testRobot, activeChildName, status, connectionLost, info, isModalOpen, openModal, closeModal, connect, disconnect, beginProfileLink, linkProfile]);
   const { robotBatteryPct, remoteBatteryPct } = rideState;
   const battery = useMemo<BatterySnapshot>(() => ({
     robot: robotBatteryPct, remote: remoteBatteryPct,

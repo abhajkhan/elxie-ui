@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { getShellMode } from "@/lib/ui/shellRoutes";
-import { useAuth } from "@clerk/nextjs";
+import { useAppAuth } from "@/lib/ui/useAppAuth";
 import FamilySetup from "@/features/auth-family/FamilySetup";
 import { SettingsAccess } from "./SettingsAccess";
 import dynamic from "next/dynamic";
@@ -16,7 +16,7 @@ const DeveloperTools = process.env.NODE_ENV === "development"
   : null;
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
-  const { sessionId } = useAuth();
+  const { sessionId } = useAppAuth();
   const path = usePathname();
   if (getShellMode(path) === "standalone" && !path.startsWith("/settings/")) return <>{children}</>;
   const content = <SettingsAccess key={sessionId}><ShellContent>{children}</ShellContent></SettingsAccess>;
@@ -26,7 +26,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 }
 
 function ShellContent({ children }: { children: React.ReactNode }) {
-  const { userId } = useAuth();
+  const { userId } = useAppAuth();
   const pathname = usePathname();
   if (getShellMode(pathname) === "standalone") return <>{children}</>;
 

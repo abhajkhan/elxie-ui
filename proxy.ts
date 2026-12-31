@@ -1,10 +1,18 @@
 import { NextResponse } from "next/server";
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { testLoginEnabled } from "./lib/domain/testLogin";
 
+const isApiRoute = createRouteMatcher(["/(api|trpc)(.*)"]);
 const isPublicRoute = createRouteMatcher(["/sign-in(.*)", "/sign-up(.*)", "/api/robot-pairing"]);
 
 export default clerkMiddleware(async (auth, req) => {
   const path = req.nextUrl.pathname;
+  if (testLoginEnabled && !isApiRoute(req)) {
+    if (path !== "/welcome") return NextResponse.next();
+    const home = req.nextUrl.clone();
+    home.pathname = "/";
+    return NextResponse.redirect(home);
+  }
   if (path === "/" || path === "/welcome") {
     const { userId } = await auth();
     if (path === "/welcome" && !userId) return NextResponse.next();
