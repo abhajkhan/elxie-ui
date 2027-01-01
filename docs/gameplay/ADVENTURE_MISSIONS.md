@@ -71,8 +71,8 @@ Tracks and speed · **Milestone — ELXIE Licence**
 | 4.2 | Round and Round | On ELXIE | Put ELXIE on the big circle road, pat its head and watch it go all the way round. | Do one lap in each direction | 3 laps in one run |
 | 4.3 | Build a Road | On ELXIE | Tape your own road on a light floor, with a black finish pad at the end. ELXIE drives to the pad. | Reach the pad on a road with a curve | Finish a road that takes 1½ times as long as your first |
 | 4.4 | Road Repair | On ELXIE | Leave a gap in your road. ELXIE gets lost there. Fix the road so ELXIE can reach the finish pad. | Fix a road with 2 breaks, one at a time | Do another repair in a new way |
-| 4.5 | Too Fast! | On ELXIE | Pick a speed with the joystick. Find out when ELXIE is too fast to stay on the big circle, then slow it down. | Start slow and go faster until a speed fails | Do a lap one speed below the one that failed |
-| 4.6 | Twisty Turn | On ELXIE | Try the small circle. Find a speed that is too fast for the tight turn, then one that works. | Do one lap in each direction | Do laps at 2 different speeds |
+| 4.5 | Too Fast! | On ELXIE | Pick a speed with the joystick. Find out when ELXIE is too fast to stay on the big circle, then slow it down. | Do a lap, then go faster until ELXIE leaves the road | Do a lap one speed below the one that failed |
+| 4.6 | Twisty Turn | On ELXIE | Try the small circle. Find a speed that is too fast for the tight turn, then one that works. | Do one lap in each direction | Do laps at 2 different speeds, or a Slow lap after Fast and Medium both fail |
 | 4.7 | **My Road Trip** | On ELXIE | Plan and tape your own road, with a finish pad at the end. ELXIE drives it from start to finish. | Stop at a toll gate, pat to pay and drive on to the finish | Finish a road with 3 curves |
 
 ## Progression and app access

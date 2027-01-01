@@ -4,9 +4,9 @@ import { CleanRoundsArt, CleanStreakArt, CreepInArt, DifferentMoveArt, DriveEver
 import { CatchStarArt, CelebrateArt, ChangeCelebrationArt, FinishFacingUpArt, FirstDanceArt, FiveAndFiveArt, FiveCardDanceArt,
   GoAroundArt, HappyBothEndsArt, HappyEndArt, MakeGuessArt, ReachCakeArt, RemixArt, RightGuessArt, SwapActionArt, TwoRoutesArt,
   TwoSecretsArt, TwoSetsArt } from "./GuideCardArt";
-import { BendRoadArt, DifferentFixArt, DifferentSpotArt, DoubleTroubleArt, EachWayArt, FixItArt, FollowThenLostArt,
+import { BendRoadArt, DifferentFixArt, DifferentSpotArt, DoubleTroubleArt, EachWayArt, FixItArt, FollowThenLostArt, GoodSpeedsArt,
   JustRightArt, LongerRoadArt, OneLapArt, ReachFinishArt, RoadTripArt, RoadblockArt, SmallEachWayArt, ThreeCurvesArt,
-  ThreeLapsArt, TightTurnArt, TollGateArt, TooFastArt, TwoSpeedsArt, WorkUpArt } from "./GuideRoadArt";
+  ThreeLapsArt, TightTurnArt, TollGateArt, TooFastArt, WorkUpArt } from "./GuideRoadArt";
 import { AnotherIdeaArt, DifferentThingArt, FreezeBackwardArt, GuardMinuteArt, LongPeekabooArt, NewPlanArt,
   QuickThinkerArt, StopAgainArt, StopRuleArt, StoryArt, ThreeCatchesArt, ThreeSurprisesArt, TwoGamesArt,
   TwoThingsArt, WinGameArt } from "./GuideSenseArt";
@@ -368,7 +368,7 @@ export const guidePages: Partial<Record<string, GuidePage>> = {
       { title: "Too fast, then slower", Art: TooFastArt,
         text: "ELXIE leaves the road at one speed. Then it does a lap at a lower speed." },
       { title: "Work your way up", Art: WorkUpArt,
-        text: "First do a lap at a lower speed. Then go faster until a speed fails for the first time." },
+        text: "Do a lap. Then pick a faster speed. Go up until ELXIE leaves the road." },
       { title: "Just right", Art: JustRightArt,
         text: "Do a lap at the speed just below one that failed." },
     ],
@@ -378,7 +378,7 @@ export const guidePages: Partial<Record<string, GuidePage>> = {
       "Fast: ELXIE leaves the road!",
       "Medium: do one more lap.",
     ],
-    watchOut: "Start with Slow and go up. If Medium is already too fast, go back to Slow for your last lap.",
+    watchOut: "The learning lap wins no stars. If Medium is too fast, do your last lap at Slow. The mission ends when you have all 3 stars. To stop sooner, win your first star, then press B to save.",
   },
   "4.6": {
     theme: "twisty",
@@ -388,16 +388,16 @@ export const guidePages: Partial<Record<string, GuidePage>> = {
         text: "ELXIE leaves the road at one speed. Then it does a lap at a lower speed." },
       { title: "The other way round", Art: SmallEachWayArt,
         text: "Do one lap in each direction, at a speed that works. The 2 speeds can be different." },
-      { title: "Two good speeds", Art: TwoSpeedsArt,
-        text: "After your first star, have laps at 2 different speeds." },
+      { title: "Find the good speeds", Art: GoodSpeedsArt,
+        text: "Do laps at 2 different speeds. Or see Fast and Medium both leave the road, then do a Slow lap." },
     ],
     plan: [
       "Fast: ELXIE leaves the road!",
-      "Medium: do a lap.",
-      "Turn ELXIE around. Medium: do a lap this way.",
+      "Medium: try it. Does ELXIE stay on?",
       "Slow: do a lap.",
+      "Turn ELXIE around. Slow: do a lap this way.",
     ],
-    watchOut: "Save Slow for last. A lap at a second speed can win the bonus star and end the mission before you turn ELXIE around.",
+    watchOut: "Does ELXIE leave the road at Medium too? That is fine. The plan still works. The mission ends when you have all 3 stars. To stop sooner, win your first star, then press B to save.",
   },
   "4.7": {
     theme: "trip",
@@ -411,11 +411,11 @@ export const guidePages: Partial<Record<string, GuidePage>> = {
         text: "Reach the pad on a road with 3 or more curves. Curves before and after the toll gate count together." },
     ],
     plan: [
-      "Build a road with 3 curves and a finish pad.",
+      "Build a road with 3 quarter-turn curves and a finish pad.",
       "Pat to start. On the way, put your hand in front.",
       "Hand away. Pat its head to pay. ELXIE drives on.",
       "Reach the pad. You win your ELXIE Licence!",
     ],
-    watchOut: "If your road has 3 curves, stop at the toll gate before the finish. The bonus star ends the mission.",
+    watchOut: "Put a straight bit between your curves. Missed a star? Drive again. The mission ends when you have all 3 stars. To stop sooner, win your first star, then press B to save.",
   },
 };

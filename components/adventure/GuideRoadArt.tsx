@@ -210,15 +210,25 @@ function SmallCircles({ runs, arrow = false, caption }:
 }
 
 export function TightTurnArt() {
-  return <SmallCircles arrow caption="Off the road, then a lap" runs={[{ speed: "Fast", left: true }, { speed: "Medium" }]} />;
+  return <SmallCircles arrow caption="Off the road, then a lap" runs={[{ speed: "Fast", left: true }, { speed: "Slow" }]} />;
 }
 
 export function SmallEachWayArt() {
-  return <SmallCircles caption="One lap each way" runs={[{ speed: "Medium", way: "clockwise" }, { speed: "Medium", way: "other" }]} />;
+  return <SmallCircles caption="One lap each way" runs={[{ speed: "Slow", way: "clockwise" }, { speed: "Slow", way: "other" }]} />;
 }
 
-export function TwoSpeedsArt() {
-  return <SmallCircles caption="2 speeds that work" runs={[{ speed: "Medium" }, { speed: "Slow" }]} />;
+export function GoodSpeedsArt() {
+  const results = (rows: [Speed, boolean][]) => rows.map(([speed, stays], index) => <g key={speed} transform={`translate(0 ${64 + index * 46})`}>
+    <SpeedPill x={-22} y={0} speed={speed} />
+    {stays ? <Check x={44} y={0} scale={.7} /> : <Cross x={44} y={0} scale={.7} />}
+  </g>);
+  return <svg viewBox="0 0 340 300" aria-hidden="true">
+    <Panels panels={[
+      { title: "2 speeds work", body: results([["Fast", false], ["Medium", true], ["Slow", true]]) },
+      { title: "Only Slow works", body: results([["Fast", false], ["Medium", false], ["Slow", true]]) },
+    ]} />
+    <text x="170" y="268">Both ways win</text>
+  </svg>;
 }
 
 export function RoadTripArt() {
